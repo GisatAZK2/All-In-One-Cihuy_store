@@ -17,6 +17,7 @@ nextApp
   .prepare()
   .then(() => {
     app.use((req, res) => handle(req, res));
+
     server.listen(serverEnv.port, '0.0.0.0', () => {
       console.log(`Cihuy Backend-Admin ready on http://localhost:${serverEnv.port}`);
     });

@@ -122,7 +122,14 @@ const corsOptions: cors.CorsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use(bodyParser.json({ limit: '10mb' }));
+const jsonParser = bodyParser.json({ limit: '10mb' });
+app.use((req: Request, res: Response, next: NextFunction) => {
+  // Let Next.js App Router parse its own /api/* request stream
+  if (req.path === '/api' || req.path.startsWith('/api/')) {
+    return next();
+  }
+  return jsonParser(req, res, next);
+});
 app.use(cookieParser());
 
 // === Malformed JSON Error Handler ===
