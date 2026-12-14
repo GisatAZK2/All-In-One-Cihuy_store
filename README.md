@@ -5,15 +5,12 @@ Platform marketplace **Cihuy Store** dengan arsitektur modular yang terpisah rap
 ```text
 All-In-One-Cihuy_store/
 ├── backend-admin/              # Fullstack TypeScript (Port 3000)
-│   └── src/
-│       ├── portals/
-│       │   ├── admin/          # Admin Dashboard UI
-│       │   └── seller/         # Seller Portal UI
-│       ├── api/                # Dedicated API Layer (Admin API, Express 5 REST, Seller V1, WebSocket Chat, MVC)
-│       ├── app/                # Thin Next.js App Router entrypoints
-│       ├── components/         # Shared UI primitives
-│       ├── hooks/              # Shared React hooks
-│       └── lib/                # Shared auth & Supabase helpers
+│   ├── api/                    # Dedicated Backend API (di luar src/: Express 5, Seller V1, Admin API, WebSocket, MVC)
+│   └── src/                    # Frontend Admin & Seller (Next.js 16)
+│       ├── admin/              # Frontend khusus Admin (pages/, layout/, components/)
+│       ├── seller/             # Frontend khusus Seller (pages/, Layout/, hooks/, api/, ui/)
+│       ├── shared/             # Komponen UI bersama (components/ui/, hooks/, lib/, types/)
+│       └── app/                # Entrypoint tipis Next.js App Router
 ├── client-user/                # React JS (Vite + Tailwind CSS 4, Port 5173): Storefront Buyer
 ├── database/                   # 7 migrasi SQL berversi + 4 seeder TypeScript otomatis ke Supabase
 └── README.md                   # Panduan setup & menjalankan proyek
@@ -29,7 +26,7 @@ All-In-One-Cihuy_store/
 
 ---
 
-## 1. Setup Environment
+## 1. Setup Environment (Terpisah per Folder)
 
 Masing-masing folder memiliki `.env.example` khusus sesuai kebutuhannya agar secret server tidak pernah tercampur ke frontend client:
 

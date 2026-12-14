@@ -1,1 +1,1 @@
-export { default } from "@/portals/admin/pages/SellerDeletionRequestsPage";
+export { default } from "@/admin/pages/SellerDeletionRequestsPage";

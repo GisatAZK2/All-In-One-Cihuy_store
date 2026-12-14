@@ -3,11 +3,7 @@ import type { Config } from 'tailwindcss';
 const config: Config = {
   darkMode: ['class'],
   content: [
-    './src/app/**/*.{ts,tsx}',
-    './src/components/**/*.{ts,tsx}',
-    './src/portals/**/*.{ts,tsx}',
-    './src/hooks/**/*.{ts,tsx}',
-    './src/lib/**/*.{ts,tsx}',
+    './src/**/*.{ts,tsx}',
   ],
   theme: {
     container: { center: true, padding: '1rem', screens: { '2xl': '1400px' } },

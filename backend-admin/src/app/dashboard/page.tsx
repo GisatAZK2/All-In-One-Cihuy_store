@@ -1,1 +1,1 @@
-export { default } from "@/portals/admin/pages/DashboardOverviewPage";
+export { default } from "@/admin/pages/DashboardOverviewPage";

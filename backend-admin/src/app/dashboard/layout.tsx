@@ -1,1 +1,1 @@
-export { default } from "@/portals/admin/layout/DashboardLayout";
+export { default } from "@/admin/layout/DashboardLayout";

@@ -16,21 +16,20 @@
     "incremental": true,
     "plugins": [{ "name": "next" }],
     "paths": {
+      "@api/*": ["./api/*"],
+      "@/components/layout/sidebar": ["./src/admin/components/layout/sidebar"],
+      "@/components/*": ["./src/shared/components/*"],
+      "@/hooks/*": ["./src/shared/hooks/*"],
+      "@/lib/*": ["./src/shared/lib/*"],
       "@/*": ["./src/*"]
     }
   },
   "include": [
     "next-env.d.ts",
-    "src/types/**/*.d.ts",
-    "src/app/**/*.ts",
-    "src/app/**/*.tsx",
-    "src/portals/**/*.ts",
-    "src/portals/**/*.tsx",
-    "src/api/admin/**/*.ts",
-    "src/components/**/*.ts",
-    "src/components/**/*.tsx",
-    "src/hooks/**/*.ts",
-    "src/lib/**/*.ts",
+    "src/shared/types/**/*.d.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "api/admin/**/*.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],

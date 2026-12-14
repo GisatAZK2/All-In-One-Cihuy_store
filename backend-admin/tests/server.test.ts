@@ -5,9 +5,9 @@ import { z } from 'zod';
 
 process.env.ENABLE_CRONS = 'false';
 
-import '../src/api/config/env';
-import { app } from '../src/api/app';
-import { validateRequest } from '../src/api/middleware/validate';
+import '../api/config/env';
+import { app } from '../api/app';
+import { validateRequest } from '../api/middleware/validate';
 
 function startTestServer(): Promise<{ server: http.Server; baseUrl: string }> {
   return new Promise((resolve) => {

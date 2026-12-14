@@ -1,1 +1,1 @@
-export { POST } from "@/api/admin/railwayHandler";
+export { POST } from "@api/admin/railwayHandler";

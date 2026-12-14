@@ -1,1 +1,1 @@
-export { default } from "@/portals/admin/pages/EventsPage";
+export { default } from "@/admin/pages/EventsPage";

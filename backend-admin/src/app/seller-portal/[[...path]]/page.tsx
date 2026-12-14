@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 
-const SellerPortal = dynamic(() => import('@/portals/seller/App'), { ssr: false })
+const SellerPortal = dynamic(() => import('@/seller/App'), { ssr: false })
 
 export default function SellerEntry() {
   const [ready, setReady] = useState(false)

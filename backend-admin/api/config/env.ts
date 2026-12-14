@@ -2,7 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 
-const packageRoot = path.resolve(__dirname, '..', '..', '..');
+const twoUp = path.resolve(__dirname, '..', '..');
+const packageRoot = fs.existsSync(path.join(twoUp, 'package.json'))
+  ? twoUp
+  : path.resolve(__dirname, '..', '..', '..');
 const repoRoot = path.resolve(packageRoot, '..');
 
 // Load local backend-admin/.env first, fallback to repo root .env if present.

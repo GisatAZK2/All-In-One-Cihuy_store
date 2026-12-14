@@ -1,1 +1,1 @@
-export { GET, POST, PUT, DELETE } from "@/api/admin/adminHandler";
+export { GET, POST, PUT, DELETE } from "@api/admin/adminHandler";

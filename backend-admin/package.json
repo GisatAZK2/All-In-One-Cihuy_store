@@ -4,9 +4,9 @@
   "private": true,
   "description": "Cihuy Store Fullstack TypeScript Backend API, WebSocket Chat, Admin Dashboard, and Seller Portal",
   "scripts": {
-    "dev": "cross-env NODE_ENV=development tsx src/api/server.ts",
-    "build:next": "tsx src/api/config/env.ts && next build",
-    "build:server": "tsc -p tsconfig.server.json && node -e \"const fs=require('fs');fs.copyFileSync('src/api/keys.json','dist/api/keys.json');fs.cpSync('src/api/routes/assets','dist/api/routes/assets',{recursive:true});\"",
+    "dev": "cross-env NODE_ENV=development tsx api/server.ts",
+    "build:next": "tsx api/config/env.ts && next build",
+    "build:server": "tsc -p tsconfig.server.json && node -e \"const fs=require('fs');fs.copyFileSync('api/keys.json','dist/api/keys.json');fs.cpSync('api/routes/assets','dist/api/routes/assets',{recursive:true});\"",
     "build": "npm run build:next && npm run build:server",
     "start": "cross-env NODE_ENV=production node dist/api/server.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
