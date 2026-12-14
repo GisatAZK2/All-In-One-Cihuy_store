@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@config "../tailwind.config.js";
+@theme {
+  --color-yellow-50: #fff9e7;
+  --color-yellow-100: #fff3ca;
+  --color-yellow-200: #ffedb3;
+  --color-yellow-300: #ffe69a;
+  --color-yellow-400: #ffdb70;
+  --color-yellow-500: #f47321;
+  --color-yellow-600: #d85e17;
+  --color-yellow-700: #a84816;
+  --color-yellow-800: #793917;
+  --color-yellow-900: #512912;
+}
+
+:root {
+  --color-butter: #FFEEB3;
+  --color-mint: #B4D7CD;
+  --color-blue: #8EA8C3;
+  --color-orange: #F47321;
+  --color-ink: #24333C;
+  --color-paper: #FFFDF7;
+  --color-butter: #FFEEB3;
+  --color-mint: #B4D7CD;
+  --color-blue: #8EA8C3;
+  --color-orange: #F47321;
+  --color-ink: #24333C;
+  --color-paper: #FFFDF7;
+  --background: 48 100% 98%;
+  --foreground: 202 23% 19%;
+  --card: 0 0% 100%;
+  --card-foreground: 202 23% 19%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 202 23% 19%;
+  --primary: 23 89% 54%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 165 29% 77%;
+  --secondary-foreground: 202 23% 19%;
+  --muted: 210 23% 92%;
+  --muted-foreground: 202 11% 42%;
+  --accent: 48 100% 85%;
+  --accent-foreground: 202 23% 19%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 210 21% 86%;
+  --input: 210 21% 86%;
+  --ring: 23 89% 54%;
+  --radius: 0.65rem;
+  --sidebar-background: 48 100% 98%;
+  --sidebar-foreground: 202 23% 19%;
+  --sidebar-primary: 23 89% 54%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 165 29% 92%;
+  --sidebar-accent-foreground: 202 23% 19%;
+  --sidebar-border: 210 21% 86%;
+  --sidebar-ring: 23 89% 54%;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+body { color: var(--color-ink); background: var(--color-paper); font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+.app-boot { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1rem; background: var(--color-paper); color: #24333C; font-size: .95rem; }
+.boot-mark { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 1rem; background: #F47321; color: #fff; font-weight: 800; font-size: 1.4rem; }
+@media (prefers-reduced-motion: no-preference) { .app-boot::after { content: ''; width: 1.5rem; height: 2px; background: #8EA8C3; animation: boot-pulse 1.1s ease-in-out infinite alternate; } }
+@keyframes boot-pulse { to { transform: scaleX(2); opacity: .4; } }

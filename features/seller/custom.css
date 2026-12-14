@@ -1,0 +1,34 @@
+/*  Body Smooth scrolling */
+body {
+    scroll-behavior: smooth;
+    margin: 0; 
+    width: 100%; 
+    overflow-x: clip; 
+}
+
+
+
+/* Ensure full-width content */
+html, body {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;   
+    scroll-behavior: smooth;
+}
+
+/* Custom animation for sliding down notification alert */
+@keyframes slide-down {
+    0% {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.animate-slide-down {
+    animation: slide-down 0.3s ease-out;
+}

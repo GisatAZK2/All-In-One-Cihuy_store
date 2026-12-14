@@ -1,0 +1,30 @@
+import React from 'react';
+
+class ErrorBoundary extends React.Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-[50vh] text-center">
+          <i className="fas fa-exclamation-triangle text-yellow-500 text-5xl mb-4"></i>
+          <h2 className="text-lg font-poppins font-semibold text-gray-700">Terjadi Kesalahan</h2>
+          <p className="text-sm text-gray-500 font-inter mt-2">Gagal memuat pesanan. Silakan coba lagi.</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-4 bg-yellow-500 text-white font-poppins font-medium py-2 px-6 rounded-full hover:bg-yellow-600 transition-colors"
+          >
+            Muat Ulang
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export default ErrorBoundary;
