@@ -1,0 +1,502 @@
+import { NextResponse } from 'next/server'
+import { v4 as uuidv4 } from 'uuid'
+import { hashPassword, verifyPassword, generateToken, requireAuth } from '@/lib/auth'
+const AdminModel = require('@api/models/AdminModel')
+const SellerModel = require('@api/models/SellerModel')
+const CategoryModel = require('@api/models/CategoryModel')
+const DiscountModel = require('@api/models/DiscountModel')
+const { uploadFile } = require('@api/services/storageService')
+
+// Admin accounts are provisioned via database migration/seeding or existing admin; startup never creates default credentials.
+export async function GET(request, { params }) {
+  const path = (await params)?.path || []
+  const pathname = path.join('/')
+
+  try {
+    if (pathname === 'auth/me') {
+      const authResult = await requireAuth(request)
+      if (authResult.error) {
+        return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+      }
+      return NextResponse.json({ user: authResult.user })
+    }
+
+    if (pathname !== 'setup') {
+      const routeAuth = await requireAuth(request)
+      if (routeAuth.error) {
+        return NextResponse.json({ error: routeAuth.error }, { status: routeAuth.status })
+      }
+    }
+
+    if (pathname === 'sellers') {
+      const data = await SellerModel.findAll('*')
+      const sorted = [...data].sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+      return NextResponse.json(sorted)
+    }
+
+    if (pathname.startsWith('sellers/') && path.length === 2) {
+      const seller = await SellerModel.findById(path[1])
+      if (!seller) return NextResponse.json({ error: 'Seller not found' }, { status: 404 })
+      return NextResponse.json(seller)
+    }
+
+    if (pathname === 'categories') {
+      const data = await CategoryModel.findAll()
+      const sorted = [...data].sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+      return NextResponse.json(sorted)
+    }
+
+    if (pathname.startsWith('categories/') && path.length === 2) {
+      const category = await CategoryModel.findById(path[1])
+      if (!category) return NextResponse.json({ error: 'Category not found' }, { status: 404 })
+      return NextResponse.json(category)
+    }
+
+    if (pathname === 'events') {
+      const data = await DiscountModel.findAllEvents({ orderBy: 'created_at', ascending: false })
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('events/') && path.length === 2) {
+      const event = await DiscountModel.findEventById(path[1])
+      if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 })
+      return NextResponse.json(event)
+    }
+
+    if (pathname === 'admins') {
+      const data = await AdminModel.listAdmins()
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'setup') {
+      return NextResponse.json({
+        message: 'Manual setup or SQL migration available',
+        instructions: [
+          '1. Choose DB_PROVIDER in .env (supabase, postgres, mysql, or sqlite)',
+          '2. For SQL providers, run: npm run db:migrate (or set DB_AUTO_MIGRATE=true)',
+          '3. For Supabase, run SQL setup for superadmin and marketplace tables in SQL Editor:',
+          '',
+          'CREATE TABLE IF NOT EXISTS superadmin (',
+          '  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),',
+          '  username VARCHAR(255) UNIQUE NOT NULL,',
+          '  email VARCHAR(255) UNIQUE NOT NULL,',
+          '  password VARCHAR(255) NOT NULL,',
+          "  role VARCHAR(50) DEFAULT 'admin',",
+          '  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),',
+          '  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()',
+          ');',
+          '',
+          '4. Provision an administrator account using your approved secure process.',
+        ],
+      })
+    }
+
+    if (pathname === 'stats') {
+      const stats = await AdminModel.getStatsCounts()
+      return NextResponse.json(stats)
+    }
+
+    if (pathname === 'analytics') {
+      const analytics = await AdminModel.getAnalytics()
+      return NextResponse.json(analytics)
+    }
+
+    if (pathname === 'seller-deletion-requests') {
+      const data = await AdminModel.listSellerDeletionRequests()
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'seller-balance-transactions') {
+      const data = await AdminModel.listAllSellerBalanceTransactions()
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'seller-balances') {
+      const data = await AdminModel.listAllSellerBalances()
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'railway/status') {
+      try {
+        const response = await fetch('https://backboard.railway.com/graphql/v2', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${process.env.RAILWAY_API_TOKEN}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            query: `
+              query GetProject($projectId: String!) {
+                project(id: $projectId) {
+                  id
+                  name
+                  environments {
+                    nodes {
+                      id
+                      name
+                      deployments {
+                        edges {
+                          node {
+                            id
+                            status
+                            createdAt
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            `,
+            variables: { projectId: process.env.RAILWAY_PROJECT_ID },
+          }),
+        })
+        const data = await response.json()
+        return NextResponse.json(data)
+      } catch (error) {
+        console.error('Railway status error:', error)
+        return NextResponse.json({ error: 'Failed to fetch Railway status' }, { status: 500 })
+      }
+    }
+
+    if (pathname === 'railway/metrics') {
+      try {
+        const response = await fetch('https://backboard.railway.com/graphql/v2', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${process.env.RAILWAY_API_TOKEN}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            query: `
+              query GetServiceMetrics($serviceId: String!) {
+                serviceInstance(serviceId: $serviceId) {
+                  id
+                  serviceName
+                  latestDeployment {
+                    id
+                    status
+                    createdAt
+                  }
+                }
+              }
+            `,
+            variables: { serviceId: process.env.RAILWAY_SERVICE_ID },
+          }),
+        })
+        const data = await response.json()
+        return NextResponse.json(data)
+      } catch (error) {
+        console.error('Railway metrics error:', error)
+        return NextResponse.json({ error: 'Failed to fetch Railway metrics' }, { status: 500 })
+      }
+    }
+
+    if (pathname === 'railway/logs') {
+      try {
+        const response = await fetch('https://backboard.railway.com/graphql/v2', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${process.env.RAILWAY_API_TOKEN}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            query: `
+              query GetLogs($projectId: String!, $environmentId: String!, $serviceId: String!) {
+                logs(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId, filter: {}, limit: 100) {
+                  edges {
+                    node {
+                      timestamp
+                      message
+                      severity
+                    }
+                  }
+                }
+              }
+            `,
+            variables: {
+              projectId: process.env.RAILWAY_PROJECT_ID,
+              environmentId: process.env.RAILWAY_ENVIRONMENT_ID,
+              serviceId: process.env.RAILWAY_SERVICE_ID,
+            },
+          }),
+        })
+        const data = await response.json()
+        return NextResponse.json(data)
+      } catch (error) {
+        console.error('Railway logs error:', error)
+        return NextResponse.json({ error: 'Failed to fetch Railway logs' }, { status: 500 })
+      }
+    }
+
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  } catch (error) {
+    console.error('API Error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+export async function POST(request, { params }) {
+  const path = (await params)?.path || []
+  const pathname = path.join('/')
+
+  try {
+    if (pathname !== 'auth/login' && pathname !== 'auth/logout' && pathname !== 'setup') {
+      const routeAuth = await requireAuth(request)
+      if (routeAuth.error) {
+        return NextResponse.json({ error: routeAuth.error }, { status: routeAuth.status })
+      }
+    }
+
+    if (pathname === 'upload') {
+      try {
+        const formData = await request.formData()
+        const file = formData.get('file')
+        const bucket = formData.get('bucket') || 'uploads'
+        const folder = formData.get('folder') || 'files'
+
+        if (!file) {
+          return NextResponse.json({ error: 'No file provided' }, { status: 400 })
+        }
+
+        const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`
+        const filePath = `${folder}/${fileName}`
+        const bytes = await file.arrayBuffer()
+        const buffer = Buffer.from(bytes)
+
+        const publicUrl = await uploadFile({
+          bucket,
+          filePath,
+          buffer,
+          contentType: file.type || 'application/octet-stream',
+          upsert: false,
+        })
+
+        return NextResponse.json({
+          success: true,
+          url: publicUrl,
+          path: filePath,
+        })
+      } catch (error) {
+        console.error('Upload error:', error)
+        return NextResponse.json({ error: error.message || 'Upload failed' }, { status: 500 })
+      }
+    }
+
+    if (pathname === 'auth/logout') {
+      const res = NextResponse.json({ success: true })
+      res.cookies.set('admin_token', '', { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 0 })
+      return res
+    }
+
+    const body = await request.json()
+
+    if (pathname === 'auth/login') {
+      const { username, password } = body
+      const admin = await AdminModel.findSuperadminByUsername(username)
+      if (!admin) {
+        return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
+      }
+
+      const isValidPassword = await verifyPassword(password, admin.password)
+      if (!isValidPassword) {
+        return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
+      }
+
+      const token = generateToken({
+        id: admin.id,
+        username: admin.username,
+        email: admin.email,
+        role: admin.role,
+      })
+
+      const proto = request.headers.get('x-forwarded-proto') || ''
+      const isHttps = request.url.startsWith('https://') || proto.split(',')[0].trim() === 'https'
+      const res = NextResponse.json({
+        token,
+        user: {
+          id: admin.id,
+          username: admin.username,
+          email: admin.email,
+          role: admin.role,
+        },
+      })
+      res.cookies.set('admin_token', token, {
+        httpOnly: true,
+        secure: isHttps,
+        sameSite: isHttps ? 'none' : 'lax',
+        path: '/',
+        maxAge: 24 * 60 * 60,
+      })
+      return res
+    }
+
+    if (pathname === 'sellers') {
+      const data = await SellerModel.create({
+        id: uuidv4(),
+        ...body,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'categories') {
+      const data = await CategoryModel.create({
+        id: uuidv4(),
+        ...body,
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'events') {
+      const data = await DiscountModel.createEvent({
+        id: uuidv4(),
+        ...body,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'admins') {
+      const hashedPass = await hashPassword(body.password)
+      const data = await AdminModel.createAdmin({
+        id: uuidv4(),
+        username: body.username,
+        email: body.email,
+        password: hashedPass,
+        role: body.role || 'admin',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'seller-deletion-requests') {
+      const data = await AdminModel.createSellerDeletionRequest({
+        id: uuidv4(),
+        seller_id: body.seller_id,
+        reason: body.reason,
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      return NextResponse.json(data)
+    }
+
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  } catch (error) {
+    console.error('API Error:', error)
+    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 })
+  }
+}
+
+export async function PUT(request, { params }) {
+  const path = (await params)?.path || []
+  const pathname = path.join('/')
+
+  try {
+    const authResult = await requireAuth(request)
+    if (authResult.error) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
+
+    if (pathname === 'auth/logout') {
+      const res = NextResponse.json({ success: true })
+      res.cookies.set('admin_token', '', { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 0 })
+      return res
+    }
+
+    const body = await request.json()
+
+    if (pathname.startsWith('sellers/') && path.length === 2) {
+      const data = await SellerModel.updateById(path[1], {
+        ...body,
+        updated_at: new Date().toISOString(),
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('categories/') && path.length === 2) {
+      const data = await CategoryModel.updateById(path[1], {
+        ...body,
+        updated_at: new Date().toISOString(),
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('events/') && path.length === 2) {
+      const data = await DiscountModel.updateEventById(path[1], {
+        ...body,
+        updated_at: new Date().toISOString(),
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('admins/') && path.length === 2) {
+      const updateData: Record<string, any> = {
+        username: body.username,
+        email: body.email,
+        role: body.role,
+        updated_at: new Date().toISOString(),
+      }
+      if (body.password) {
+        updateData.password = await hashPassword(body.password)
+      }
+      const data = await AdminModel.updateAdmin(path[1], updateData)
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('seller-deletion-requests/') && path.length === 2) {
+      const data = await AdminModel.updateSellerDeletionRequest(path[1], {
+        status: body.status,
+        admin_notes: body.admin_notes || null,
+        updated_at: new Date().toISOString(),
+      })
+      return NextResponse.json(data)
+    }
+
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  } catch (error) {
+    console.error('API Error:', error)
+    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 })
+  }
+}
+
+export async function DELETE(request, { params }) {
+  const path = (await params)?.path || []
+  const pathname = path.join('/')
+
+  try {
+    const authResult = await requireAuth(request)
+    if (authResult.error) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
+
+    if (pathname.startsWith('sellers/') && path.length === 2) {
+      await SellerModel.deleteWithMode(path[1], 'account-only')
+      return NextResponse.json({ success: true })
+    }
+
+    if (pathname.startsWith('categories/') && path.length === 2) {
+      await CategoryModel.deleteById(path[1])
+      return NextResponse.json({ success: true })
+    }
+
+    if (pathname.startsWith('events/') && path.length === 2) {
+      await DiscountModel.deleteEventById(path[1])
+      return NextResponse.json({ success: true })
+    }
+
+    if (pathname.startsWith('admins/') && path.length === 2) {
+      await AdminModel.deleteAdmin(path[1])
+      return NextResponse.json({ success: true })
+    }
+
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  } catch (error) {
+    console.error('API Error:', error)
+    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 })
+  }
+}

@@ -1,24 +1,99 @@
 # Cihuy Store Platform
 
-Satu aplikasi Next.js untuk storefront, seller portal, dan AdminWeb, dengan API Express serta chat WebSocket pada server HTTP yang sama.
+Platform marketplace **Cihuy Store** dengan arsitektur modular yang terpisah rapi ke dalam 3 folder mandiri (masing-masing memiliki `package.json`, `node_modules`, dan konfigurasi sendiri):
 
-## Jalankan lokal
+```text
+All-In-One-Cihuy_store/
+├── backend-admin/              # Fullstack TypeScript (Port 3000)
+│   ├── api/                    # Dedicated Backend API (di luar src/: Express 5, Seller V1, Admin API, WebSocket, MVC)
+│   └── src/                    # Frontend Admin & Seller (Next.js 16)
+│       ├── admin/              # Frontend khusus Admin (pages/, layout/, components/)
+│       ├── seller/             # Frontend khusus Seller (pages/, Layout/, hooks/, api/, ui/)
+│       ├── shared/             # Komponen UI bersama (components/ui/, hooks/, lib/, types/)
+│       └── app/                # Entrypoint tipis Next.js App Router
+├── client-user/                # React JS (Vite + Tailwind CSS 4, Port 5173): Storefront Buyer
+├── database/                   # 7 migrasi SQL berversi + 4 seeder TypeScript otomatis ke Supabase
+└── README.md                   # Panduan setup & menjalankan proyek
+```
 
-1. Gunakan Node.js 22.14 atau lebih baru.
-2. Salin `.env.example` menjadi `.env`, lalu isi konfigurasi dari lingkungan pengembangan yang sudah dipakai proyek. Nilai `.env` tidak masuk Git.
-3. Jalankan `npm install` satu kali.
-4. Jalankan `npm run dev` dari root ini.
+---
 
-Route frontend utama: `/` (storefront), `/seller-portal` (seller), `/admin-login` dan `/dashboard` (admin). Endpoint API Express tetap pada path asal seperti `/auth`, `/seller/V1`, dan `/chats`. WebSocket chat berada pada `/ws-customer` dan `/ws-seller`.
+## Prasyarat
 
-Aplikasi memakai Supabase/PostgreSQL, konfigurasi OAuth/CAPTCHA, dan kredensial provider yang ada. `server.js` membaca hanya `.env` root; file `.env` di folder sumber tidak dimuat otomatis karena bisa menunjuk ke production. `WITHDRAW_SECRET` harus dibuat sebagai secret server baru; jangan salin `VITE_WITHDRAW_SECRET` dari frontend lama.
+- **Node.js** `>= 22.14.0`
+- **npm** `>= 10`
+- Akun/project **Supabase** (isi `.env` di dalam `backend-admin/.env`)
 
-## MVC dan database
+---
 
-Backend baru mengikuti alur `routes → controllers → models → database provider`. Model kategori adalah route pertama yang dimigrasikan ke pola tersebut. Provider SQL memakai Knex dan dapat dipilih dengan `DB_PROVIDER=postgres`, `mysql`, atau `sqlite`; default `supabase` mempertahankan perilaku saat ini. Pengaturan provider SQL belum mengganti semua query aplikasi: route lama, Admin API, penyimpanan gambar kategori, dan chat masih bergantung pada Supabase/PostgreSQL. Detail dan batas migrasi ada di `ARCHITECTURE.md`.
+## 1. Setup Environment (Terpisah per Folder)
 
-React dan React DOM sudah menggunakan versi stabil terbaru yang tersedia, `19.3.1`.
+Masing-masing folder memiliki `.env.example` khusus sesuai kebutuhannya agar secret server tidak pernah tercampur ke frontend client:
 
-Admin tidak dibuat otomatis dengan password default. Provision akun admin di Supabase menggunakan proses yang disetujui.
+```bash
+cp backend-admin/.env.example backend-admin/.env   # Server API, Admin/Seller UI, JWT, Supabase, Xendit, Railway
+cp client-user/.env.example client-user/.env       # Khusus variabel publik VITE_* (tanpa secret server)
+cp database/.env.example database/.env             # Khusus DATABASE_URL, Supabase Admin, & opsional SEED_ADMIN_*
+```
 
-Untuk status migrasi, skill, serta aturan keamanan dan query, baca `AGENTS.md`, `DELEGASI.md`, `PRD.md`, dan `DESIGN.md`.
+---
+
+## 2. Setup & Jalankan Database (Migrasi + Seeder)
+
+Pastikan `DATABASE_URL` (Supabase PostgreSQL Connection String dari *Supabase Dashboard → Settings → Database → Connection string → URI*) sudah diisi di `backend-admin/.env` (atau `database/.env`).
+
+```bash
+cd database
+npm install
+
+# Jalankan migrasi SQL + seeder sekaligus ke Supabase
+npm run setup
+
+# Atau jalankan terpisah:
+npm run migrate         # Menjalankan 7 migrasi SQL idempotent ke Supabase
+npm run migrate:status  # Cek status migrasi
+npm run seed            # Menjalankan seeder idempotent (kategori, system_flags, stickers, opsional superadmin)
+npm run test            # Menjalankan unit test migrasi & seeder
+```
+
+---
+
+## 3. Setup & Jalankan `backend-admin` (TypeScript Fullstack — Port `3000`)
+
+Berisi:
+- **Admin Dashboard**: `http://localhost:3000/admin-login` & `http://localhost:3000/dashboard`
+- **Seller Portal**: `http://localhost:3000/seller-portal`
+- **REST API & WebSocket Chat**: `http://localhost:3000/*` (`/auth`, `/product`, `/categories`, `/order`, `/cart`, `/seller/V1/*`, `/chats`, `/ws-customer`, `/ws-seller`, `/health`)
+
+```bash
+cd backend-admin
+npm install
+
+# Development
+npm run dev
+
+# Validasi & Production
+npm run typecheck
+npm run test
+npm run build
+npm start
+```
+
+---
+
+## 4. Setup & Jalankan `client-user` (React JS — Port `5173`)
+
+Berisi **Storefront Buyer** (`http://localhost:5173/`) yang seluruh request API & WebSocket-nya terhubung ke `backend-admin` (`http://localhost:3000`).
+
+```bash
+cd client-user
+npm install
+
+# Development (jalankan setelah backend-admin aktif di port 3000)
+npm run dev
+
+# Test & Production build
+npm run test
+npm run build
+npm run preview
+```
