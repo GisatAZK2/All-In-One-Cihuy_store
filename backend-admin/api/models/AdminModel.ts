@@ -12,6 +12,25 @@ class AdminModel {
     return (await getKnex()('superadmin').where({ username }).first()) || null;
   }
 
+  static async findSuperadminByEmail(email) {
+    const normalized = String(email || '').trim().toLowerCase();
+    if (!normalized) return null;
+    if (getProviderName() === 'supabase') {
+      const { data, error } = await supabase
+        .from('superadmin')
+        .select('*')
+        .ilike('email', normalized)
+        .maybeSingle();
+      if (error) return null;
+      return data;
+    }
+    return (
+      (await getKnex()('superadmin')
+        .whereRaw('LOWER(email) = ?', [normalized])
+        .first()) || null
+    );
+  }
+
   static async listAdmins() {
     if (getProviderName() === 'supabase') {
       const { data, error } = await supabase

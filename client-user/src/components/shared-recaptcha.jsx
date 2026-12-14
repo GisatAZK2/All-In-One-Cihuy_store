@@ -76,6 +76,12 @@ function readValidStoredToken(tokenKey, timeKey) {
   return null
 }
 
+function isLocalDev() {
+  if (typeof window === 'undefined') return false
+  const host = window.location.hostname
+  return Boolean(import.meta.env?.DEV) && (host === 'localhost' || host === '127.0.0.1')
+}
+
 function SharedReCaptcha({
   sitekey,
   onCaptchaChange,
@@ -89,8 +95,13 @@ function SharedReCaptcha({
   const onChangeRef = useRef(onCaptchaChange)
   onChangeRef.current = onCaptchaChange
 
-  const [token, setToken] = useState(() => readValidStoredToken(tokenStorageKey, timeStorageKey))
-  const [showModal, setShowModal] = useState(() => !readValidStoredToken(tokenStorageKey, timeStorageKey))
+  const localDevBypass = isLocalDev()
+  const [token, setToken] = useState(() =>
+    localDevBypass ? 'test-dev-bypass' : readValidStoredToken(tokenStorageKey, timeStorageKey)
+  )
+  const [showModal, setShowModal] = useState(() =>
+    localDevBypass ? false : !readValidStoredToken(tokenStorageKey, timeStorageKey)
+  )
   const [renderError, setRenderError] = useState('')
 
   useEffect(() => {
@@ -100,6 +111,7 @@ function SharedReCaptcha({
   }, [token])
 
   useEffect(() => {
+    if (localDevBypass) return undefined
     const handleInvalidate = () => {
       setToken(null)
       onChangeRef.current?.(null)

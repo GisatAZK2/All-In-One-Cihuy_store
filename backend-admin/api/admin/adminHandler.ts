@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { v4 as uuidv4 } from 'uuid'
+import { OAuth2Client } from 'google-auth-library'
 import { hashPassword, verifyPassword, generateToken, requireAuth } from '@/lib/auth'
 const AdminModel = require('@api/models/AdminModel')
 const SellerModel = require('@api/models/SellerModel')
@@ -241,7 +242,12 @@ export async function POST(request, { params }) {
   const pathname = path.join('/')
 
   try {
-    if (pathname !== 'auth/login' && pathname !== 'auth/logout' && pathname !== 'setup') {
+    if (
+      pathname !== 'auth/login' &&
+      pathname !== 'auth/login/google' &&
+      pathname !== 'auth/logout' &&
+      pathname !== 'setup'
+    ) {
       const routeAuth = await requireAuth(request)
       if (routeAuth.error) {
         return NextResponse.json({ error: routeAuth.error }, { status: routeAuth.status })
@@ -290,6 +296,69 @@ export async function POST(request, { params }) {
     }
 
     const body = await request.json()
+
+    if (pathname === 'auth/login/google') {
+      const credential = body?.credential || body?.idToken
+      if (!credential || typeof credential !== 'string') {
+        return NextResponse.json({ error: 'Token Google tidak ditemukan.' }, { status: 400 })
+      }
+
+      const googleClientId = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
+      if (!googleClientId) {
+        return NextResponse.json({ error: 'GOOGLE_CLIENT_ID belum dikonfigurasi di server.' }, { status: 500 })
+      }
+
+      let payload: any
+      try {
+        const oauthClient = new OAuth2Client(googleClientId)
+        const ticket = await oauthClient.verifyIdToken({
+          idToken: credential,
+          audience: googleClientId,
+        })
+        payload = ticket.getPayload()
+      } catch {
+        return NextResponse.json({ error: 'Token Google tidak valid atau kedaluwarsa.' }, { status: 401 })
+      }
+
+      if (!payload?.email || !payload.email_verified) {
+        return NextResponse.json({ error: 'Email Google belum terverifikasi.' }, { status: 403 })
+      }
+
+      const admin = await AdminModel.findSuperadminByEmail(payload.email)
+      if (!admin || !['admin', 'superadmin'].includes(String(admin.role || '').toLowerCase())) {
+        return NextResponse.json(
+          { error: 'Akun Google ini tidak terdaftar atau tidak memiliki role Admin.' },
+          { status: 403 }
+        )
+      }
+
+      const token = generateToken({
+        id: admin.id,
+        username: admin.username,
+        email: admin.email,
+        role: admin.role,
+      })
+
+      const proto = request.headers.get('x-forwarded-proto') || ''
+      const isHttps = request.url.startsWith('https://') || proto.split(',')[0].trim() === 'https'
+      const res = NextResponse.json({
+        token,
+        user: {
+          id: admin.id,
+          username: admin.username,
+          email: admin.email,
+          role: admin.role,
+        },
+      })
+      res.cookies.set('admin_token', token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isHttps,
+        path: '/',
+        maxAge: 60 * 60 * 24,
+      })
+      return res
+    }
 
     if (pathname === 'auth/login') {
       const { username, password } = body
