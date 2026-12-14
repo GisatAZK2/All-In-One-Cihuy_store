@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { v4 as uuidv4 } from 'uuid'
 import { hashPassword, verifyPassword, generateToken, requireAuth } from '@/lib/auth'
-import AdminModel from '@/Apps/models/AdminModel'
-import SellerModel from '@/Apps/models/SellerModel'
-import CategoryModel from '@/Apps/models/CategoryModel'
-import DiscountModel from '@/Apps/models/DiscountModel'
-import { uploadFile } from '@/Apps/services/storageService'
+import AdminModel from '@/app/models/AdminModel'
+import SellerModel from '@/app/models/SellerModel'
+import CategoryModel from '@/app/models/CategoryModel'
+import DiscountModel from '@/app/models/DiscountModel'
+import { uploadFile } from '@/app/services/storageService'
 
 // Admin accounts are provisioned via database migration/seeding or existing admin; startup never creates default credentials.
 export async function GET(request, { params }) {

@@ -4,8 +4,8 @@
 
 | Agent | Fokus | Area kerja utama |
 |---|---|---|
-| Backend | Business logic, API, auth middleware, controller dan integrasi provider | `Apps/controllers/`, `Apps/routes/`, `server.js`, fallback API Next yang ditugaskan |
-| Database | Model/query, provider PostgreSQL/MySQL/SQLite, schema, index, transaction, migration | `Apps/models/`, `Apps/database/`, query SQL dan service chat; gunakan dua skill database wajib |
+| Backend | Business logic, API, auth middleware, controller dan integrasi provider | `app/controllers/`, `app/routes/`, `server.js`, fallback API Next yang ditugaskan |
+| Database | Model/query, provider PostgreSQL/MySQL/SQLite, schema, index, transaction, migration | `app/models/`, `app/database/`, query SQL dan service chat; gunakan dua skill database wajib |
 | Security | Authn/authz, API, token/session, upload, vulnerability review terfokus | Review lintas area; perubahan file dengan owner terkait |
 | Frontend | UI/UX, route Next, accessibility, komponen bersama | `app/`, `components/`, `features/`, `hooks/`, `lib/`, `DESIGN.md` |
 | QA | Validasi, regression, reproduksi, laporan hasil | Pemeriksaan lintas pembeli/seller/admin; jangan edit implementasi tanpa koordinasi |
@@ -15,9 +15,9 @@ Tabel menetapkan tanggung jawab, tidak menyatakan agent tertentu sedang berjalan
 ## Pemilik file dan batas kerja
 
 - `server.js`, `package.json`, `next.config.js`, `postcss.config.js`, `tailwind.config.js`, root `.env.example`, dan `app/globals.css` adalah file integrasi bersama; satu koordinator menggabungkan perubahan berurutan.
-- `Apps/routes/chatRoutes.js` dimiliki Backend; perubahan query perlu review Database, auth/upload perlu review Security, konsumen UI diberi tahu.
-- `Apps/database/provider.js` dan `Apps/models/` adalah kontrak data bersama; perubahan provider/query dimiliki Database dan perlu review Backend sebelum model dipakai controller.
-- `Apps/routes/seller/finance.js` dan `features/seller/api/FinanceGet.js` terkait langsung. Backend mengubah kontrak server, Frontend menyesuaikan klien, Security mengecek ownership dan secret; koordinasikan agar signing dan batch selalu sinkron.
+- `app/routes/chatRoutes.js` dimiliki Backend; perubahan query perlu review Database, auth/upload perlu review Security, konsumen UI diberi tahu.
+- `app/database/provider.js` dan `app/models/` adalah kontrak data bersama; perubahan provider/query dimiliki Database dan perlu review Backend sebelum model dipakai controller.
+- `app/routes/seller/finance.js` dan `features/seller/api/FinanceGet.js` terkait langsung. Backend mengubah kontrak server, Frontend menyesuaikan klien, Security mengecek ownership dan secret; koordinasikan agar signing dan batch selalu sinkron.
 - Route/wrapper `app/[[...storefront]]`, `app/seller-portal/[[...path]]`, serta `features/*/App.jsx` perlu satu pemilik selama perubahan basename/route.
 - `components/ui` dan token CSS memakai satu pemilik desain/integrasi untuk mencegah konflik antar role.
 - Source project lama dipertahankan selama migrasi; jangan menghapusnya atau membuat salinan yang mengubah konfigurasi tanpa mencatat pemilik.

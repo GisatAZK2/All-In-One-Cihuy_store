@@ -9,7 +9,7 @@
         "dev": "cross-env NODE_ENV=development node server.js",
         "start": "cross-env NODE_ENV=production node server.js",
         "build": "node -r ./config/load-env.js ./node_modules/next/dist/bin/next build",
-        "db:migrate": "node -r ./config/load-env.js Apps/database/migrate.js"
+        "db:migrate": "node -r ./config/load-env.js app/database/migrate.js"
     },
     "dependencies": {
         "@heroicons/react": "^2.2.0",

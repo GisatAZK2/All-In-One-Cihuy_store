@@ -1,7 +1,7 @@
 require('./config/load-env.js')
 const path = require('path')
 const root = __dirname
-const { app, server } = require('./Apps/index.js')
+const { app, server } = require('./app/index.js')
 const next = require('next')
 const dev = process.env.NODE_ENV !== 'production'
 const port = Number(process.env.PORT || 3000)

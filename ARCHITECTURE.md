@@ -18,7 +18,7 @@ Query baru ditempatkan di model. Controller mengatur alur HTTP dan tidak membang
 
 ## Provider database
 
-`Apps/database/provider.js` memilih provider SQL Knex melalui `DB_PROVIDER`:
+`app/database/provider.js` memilih provider SQL Knex melalui `DB_PROVIDER`:
 
 | `DB_PROVIDER` | Driver | Konfigurasi |
 |---|---|---|
