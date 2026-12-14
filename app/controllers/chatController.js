@@ -85,7 +85,7 @@ function createChatController(server) {
   const webSocketTickets = new Map();
   let stopping = false;
 
-  const pgListenerStarted = ChatModel.startPgListener({
+  ChatModel.startPgListener({
     isStopping: () => stopping,
     onMessage: (message) => {
       hub.broadcastChat(message.chat_id, { action: 'new_message', ...message });
@@ -93,9 +93,9 @@ function createChatController(server) {
   });
 
   function broadcastNewMessage(message) {
-    if (!pgListenerStarted) {
-      hub.broadcastChat(message.chat_id, { action: 'new_message', ...message });
-    }
+    // The message is already committed before this runs. Broadcast now so
+    // connected participants receive it even when DB notifications are enabled.
+    hub.broadcastChat(message.chat_id, { action: 'new_message', ...message });
   }
 
   const webSocketServer = new WebSocket.Server({ noServer: true, maxPayload: 64 * 1024 });
@@ -227,6 +227,21 @@ function createChatController(server) {
       } catch (error) {
         console.error('Failed to list chats:', error.code || error.message);
         return safeError(res, 500, 'db error');
+      }
+    },
+
+    async getHistory(req, res) {
+      const principal = await resolvePrincipal(req);
+      if (!principal) return safeError(res, 401, 'valid bearer token required');
+      if (!UUID_RE.test(req.params.id)) return safeError(res, 400, 'invalid chat id');
+
+      try {
+        const chat = await ChatModel.findChatById(req.params.id);
+        if (!ownsChat(chat, principal)) return safeError(res, 404, 'chat not found');
+        return res.json(await ChatModel.getHistory(req.params.id));
+      } catch (error) {
+        console.error('Failed to load chat history:', error.code || error.message);
+        return safeError(res, 500, 'failed to load chat history');
       }
     },
 

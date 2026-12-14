@@ -225,6 +225,9 @@ const Messages = () => {
     currentTheme,
     currentLanguage,
     selectedImage,
+    isHistoryLoading,
+    historyError,
+    retryHistory,
     setSelectedFile,
     setSelectedImage,
     setSelectedChat,
@@ -471,7 +474,7 @@ const Messages = () => {
               height: 'calc(100vh - 80px - 80px)',
             }}
           >
-            {isLoading ? (
+            {isHistoryLoading ? (
               <div className="space-y-4">
                 {[...Array(3)].map((_, index) => (
                   <div key={index} className={`flex ${index % 2 === 0 ? 'justify-start' : 'justify-end'}`}>
@@ -489,6 +492,17 @@ const Messages = () => {
                     </div>
                   </div>
                 ))}
+              </div>
+            ) : historyError && messages.length === 0 ? (
+              <div className={`rounded-lg border p-6 text-center mt-10 ${currentTheme === 'dark' ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-200 text-gray-700'}`}>
+                <p className="text-sm">{historyError}</p>
+                <button
+                  type="button"
+                  onClick={retryHistory}
+                  className="mt-3 text-sm font-medium text-blue-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  {translations[currentLanguage].retry}
+                </button>
               </div>
             ) : messages.length === 0 ? (
               <div

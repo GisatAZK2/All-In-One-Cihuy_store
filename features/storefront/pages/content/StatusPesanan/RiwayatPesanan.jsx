@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FaBox, FaBoxOpen, FaSpinner } from 'react-icons/fa';
 import { HelmetProvider, Helmet } from '@/components/legacy-head';
 import { useNavigate } from 'react-router-dom';
 import SweetAlert from '../../../Ui/SweetAlert';
@@ -155,12 +156,12 @@ function RiwayatPesanan() {
 
         {loading ? (
           <div className="flex flex-col items-center justify-center min-h-[50vh]">
-            <i className="fas fa-spinner fa-spin text-yellow-500 text-4xl"></i>
+            <FaSpinner className="animate-spin text-yellow-500 text-4xl" aria-hidden="true" />
             <span className="mt-4 text-lg font-poppins text-yellow-600">Memuat Riwayat Pesanan...</span>
           </div>
         ) : orders.length === 0 ? (
           <div className="flex flex-col items-center justify-center min-h-[50vh] text-center">
-            <i className="fas fa-box-open text-yellow-500 text-6xl mb-4"></i>
+            <FaBoxOpen className="text-yellow-500 text-6xl mb-4" aria-hidden="true" />
             <h2 className="text-lg sm:text-xl font-poppins font-semibold text-gray-700">
               Tidak Ada Pesanan {historyTab === 'received' ? 'Diterima' : 'Dibatalkan'}
             </h2>
@@ -188,7 +189,7 @@ function RiwayatPesanan() {
                 >
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <i className="fas fa-box text-yellow-500 text-lg"></i>
+                      <FaBox className="text-yellow-500 text-lg" aria-hidden="true" />
                       <span className="font-poppins text-sm font-medium text-gray-700">Order ID: {order.id}</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -224,7 +225,7 @@ function RiwayatPesanan() {
             <div className="bg-white rounded-lg max-w-lg w-full mx-4 max-h-[80vh] overflow-y-auto">
               {modalState.loading ? (
                 <div className="p-6 flex flex-col items-center">
-                  <i className="fas fa-spinner fa-spin text-yellow-500 text-4xl"></i>
+                  <FaSpinner className="animate-spin text-yellow-500 text-4xl" aria-hidden="true" />
                   <span className="mt-4 text-lg font-poppins text-yellow-600">Memuat Detail...</span>
                 </div>
               ) : modalState.details ? (

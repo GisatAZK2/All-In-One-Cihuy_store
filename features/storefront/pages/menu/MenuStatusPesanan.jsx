@@ -1,5 +1,6 @@
 import { HelmetProvider, Helmet } from '@/components/legacy-head';
 import { motion } from 'framer-motion';
+import { FaBox, FaBoxOpen, FaSpinner } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom'; 
 import SweetAlert from '../../Ui/SweetAlert';
 import ErrorBoundary from '../content/StatusPesanan/ErrorBoundary';
@@ -44,7 +45,7 @@ const StatusPesanan = () => {
         >
           {modalState.loading ? (
             <div className="p-6 flex flex-col items-center">
-              <i className="fas fa-spinner fa-spin text-yellow-500 text-4xl"></i>
+              <FaSpinner className="animate-spin text-yellow-500 text-4xl" aria-hidden="true" />
               <span className="mt-4 text-lg font-poppins text-yellow-600">Memuat Detail...</span>
             </div>
           ) : modalState.details ? (
@@ -265,12 +266,12 @@ const StatusPesanan = () => {
           </div>
           {loading ? (
             <div className="flex flex-col items-center justify-center min-h-[50vh]">
-              <i className="fas fa-spinner fa-spin text-yellow-500 text-4xl"></i>
+              <FaSpinner className="animate-spin text-yellow-500 text-4xl" aria-hidden="true" />
               <span className="mt-4 text-lg font-poppins text-yellow-600">Memuat Pesanan...</span>
             </div>
           ) : orders.length === 0 ? (
             <div className="flex flex-col items-center justify-center min-h-[50vh] text-center">
-              <i className="fas fa-box-open text-yellow-500 text-5xl mb-4"></i>
+              <FaBoxOpen className="text-yellow-500 text-5xl mb-4" aria-hidden="true" />
               <h2 className="text-lg font-poppins font-semibold text-gray-700">Tidak Ada Pesanan</h2>
               <p className="text-sm text-gray-500 font-inter mt-2">Mulai belanja sekarang!</p>
               <button
@@ -299,7 +300,7 @@ const StatusPesanan = () => {
                         >
                           <div className="flex justify-between mb-3">
                             <div className="flex gap-2 items-center">
-                              <i className="fas fa-box text-yellow-500"></i>
+                              <FaBox className="text-yellow-500" aria-hidden="true" />
                               <span className="font-poppins text-sm text-gray-700">Order ID: {order.id}</span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -380,7 +381,7 @@ const StatusPesanan = () => {
                         )}
                         <div className="flex justify-between mb-3">
                           <div className="flex gap-2 items-center">
-                            <i className="fas fa-box text-yellow-500"></i>
+                            <FaBox className="text-yellow-500" aria-hidden="true" />
                             <span className="font-poppins text-sm text-gray-700">Order ID: {order.id}</span>
                           </div>
                           <div className="flex items-center gap-2">

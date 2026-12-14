@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { FaEnvelope, FaEye, FaEyeSlash, FaLock, FaSpinner } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import RequiredPass from '../../Ui/RequiredPass';
 import AuthGoogle from './AuthGoogle';
@@ -54,7 +55,7 @@ const Login = () => {
           <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
           <div className="relative input-icon">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <i className="fas fa-envelope text-gray-400"></i>
+              <FaEnvelope className="text-gray-400" aria-hidden="true" />
             </div>
             <input
               className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
@@ -72,7 +73,7 @@ const Login = () => {
           <label className="block text-sm font-medium text-gray-700 mb-1">Kata Sandi</label>
           <div className="relative input-icon">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <i className="fas fa-lock text-gray-400"></i>
+              <FaLock className="text-gray-400" aria-hidden="true" />
             </div>
             <input
               className="w-full pl-10 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
@@ -90,7 +91,7 @@ const Login = () => {
               onClick={() => setShowPassword(!showPassword)}
               disabled={isLoading}
             >
-              <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-gray-400`}></i>
+              {showPassword ? <FaEyeSlash className="text-gray-400" aria-hidden="true" /> : <FaEye className="text-gray-400" aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -125,7 +126,7 @@ const Login = () => {
         >
           {isLoading ? (
             <span className="flex items-center justify-center">
-              <i className="fas fa-spinner fa-spin mr-2"></i>
+              <FaSpinner className="mr-2 animate-spin" aria-hidden="true" />
               Sedang Memproses...
             </span>
           ) : (

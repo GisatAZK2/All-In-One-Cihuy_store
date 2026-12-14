@@ -1,5 +1,22 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
+import {
+  FaBars,
+  FaChevronDown,
+  FaEdit,
+  FaEnvelope,
+  FaHome,
+  FaInfoCircle,
+  FaMapMarkerAlt,
+  FaQuestionCircle,
+  FaSearch,
+  FaSignInAlt,
+  FaSignOutAlt,
+  FaTimes,
+  FaTrashAlt,
+  FaUser,
+  FaWallet,
+} from 'react-icons/fa';
 import PropTypes from 'prop-types';
 import Swal from 'sweetalert2';
 import { getUser, deleteUser } from '../api/AuthGet';
@@ -50,14 +67,15 @@ function DropdownLokasi({ isOpen, onToggle }) {
         className="flex items-center space-x-2 cursor-pointer group bg-gray-100 rounded-full px-4 py-2 transition-all duration-300 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white shadow-md"
         onClick={handleToggle}
       >
-        <i className="fas fa-map-marker-alt text-base group-hover:text-white"></i>
+        <FaMapMarkerAlt className="text-base group-hover:text-white" aria-hidden="true" />
         <span className="font-poppins font-semibold text-sm text-gray-800 group-hover:text-white">
           {selectedOption}
         </span>
-        <i
-          className="fas fa-chevron-down text-base transition-transform duration-300 group-hover:text-white"
+        <FaChevronDown
+          className="text-base transition-transform duration-300 group-hover:text-white"
           style={{ transform: `rotate(${arrowRotation}deg)` }}
-        ></i>
+          aria-hidden="true"
+        />
       </div>
       <div
         className={`absolute top-full left-0 mt-2 w-44 bg-white border border-gray-200 rounded-xl shadow-xl z-20 transform transition-all duration-300 ease-in-out ${isOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
@@ -97,7 +115,7 @@ function IcUser() {
           className="w-full h-full rounded-full object-cover"
         />
       ) : (
-        <i className="fas fa-user text-gray-600 text-xl hover:text-[#FBBF24] transition-colors duration-300"></i>
+        <FaUser className="text-gray-600 text-xl hover:text-[#FBBF24] transition-colors duration-300" aria-hidden="true" />
       )}
     </div>
   );
@@ -163,28 +181,28 @@ function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onD
               className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-blue-600 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
               onClick={handleEditProfile}
             >
-              <i className="fas fa-edit text-base"></i>
+              <FaEdit className="text-base" aria-hidden="true" />
               <span>Edit Profil</span>
             </button>
             <button
               className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-blue-600 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
               onClick={handleFinance}
             >
-              <i className="fas fa-wallet text-base"></i>
+              <FaWallet className="text-base" aria-hidden="true" />
               <span>Keuangan</span>
             </button>
             <button
               className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-red-600 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
               onClick={handleLogoutClick}
             >
-              <i className="fas fa-sign-out-alt text-base"></i>
+              <FaSignOutAlt className="text-base" aria-hidden="true" />
               <span>Keluar</span>
             </button>
             <button
               className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-red-700 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
               onClick={handleDeleteClick}
             >
-              <i className="fas fa-trash-alt text-base"></i>
+              <FaTrashAlt className="text-base" aria-hidden="true" />
               <span>Hapus Akun</span>
             </button>
           </>
@@ -193,7 +211,7 @@ function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onD
             className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-green-600 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
             onClick={handleLogin}
           >
-            <i className="fas fa-sign-in-alt text-base"></i>
+            <FaSignInAlt className="text-base" aria-hidden="true" />
             <span>Masuk</span>
           </button>
         )}
@@ -261,14 +279,20 @@ export default function Header() {
           setIsProfileIncomplete(!data.user.username || !data.user.avatar || !data.user.alamat_lengkap || !data.user.kode_pos);
         })
         .catch((error) => {
-          console.error('Gagal mengambil data pengguna:', error);
-          if (error.status === 401 || error.error === 'Tidak ada sesi login atau tidak boleh akses data user lain.') {
+          const isAuthenticationError = error?.status === 401 || (
+            error?.status === 403 && [
+              'Sesi login tidak valid.',
+              'Tidak ada sesi login atau tidak boleh akses data user lain.',
+            ].includes(error?.error)
+          );
+          if (isAuthenticationError) {
             clearBuyerSession();
             setIsLoggedIn(false);
             setUsername('');
             setIsProfileIncomplete(false);
             navigate('/login');
           } else {
+            console.warn('Gagal mengambil data pengguna:', error);
             setUsername(storedUsername || '');
             setIsProfileIncomplete(!storedUsername || !storedAvatar);
           }
@@ -507,7 +531,7 @@ export default function Header() {
               <SearchComponent
                 className="w-full border border-gray-200 rounded-full pl-10 pr-4 py-2 focus-within:ring-2 focus-within:ring-[#FBBF24] focus-within:shadow-md transition-all duration-300 bg-gray-50"
               />
-              <i className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-base"></i>
+              <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-base" aria-hidden="true" />
             </div>
           </div>
           <div className="flex items-center space-x-4">
@@ -516,7 +540,7 @@ export default function Header() {
                 to="/home"
                 className="relative flex items-center space-x-2 font-poppins font-semibold text-gray-800 text-sm hover:text-[#FBBF24] hover:bg-gray-100 px-3 py-2 rounded-lg transition-all duration-300 group"
               >
-                <i className="fas fa-home text-base group-hover:text-[#FBBF24]"></i>
+                <FaHome className="text-base group-hover:text-[#FBBF24]" aria-hidden="true" />
                 <span>HOME</span>
                 <span
                   className={`absolute bottom-0 left-0 h-0.5 bg-[#FBBF24] transition-all duration-300 ${location.pathname === '/home' ? 'w-full' : 'w-0 group-hover:w-full'
@@ -527,7 +551,7 @@ export default function Header() {
                 to="/about"
                 className="relative flex items-center space-x-2 font-poppins font-semibold text-gray-800 text-sm hover:text-[#FBBF24] hover:bg-gray-100 px-3 py-2 rounded-lg transition-all duration-300 group"
               >
-                <i className="fas fa-info-circle text-base group-hover:text-[#FBBF24]"></i>
+                <FaInfoCircle className="text-base group-hover:text-[#FBBF24]" aria-hidden="true" />
                 <span>ABOUT US</span>
                 <span
                   className={`absolute bottom-0 left-0 h-0.5 bg-[#FBBF24] transition-all duration-300 ${location.pathname === '/about' ? 'w-full' : 'w-0 group-hover:w-full'
@@ -538,7 +562,7 @@ export default function Header() {
                 to="/faq"
                 className="relative flex items-center space-x-2 font-poppins font-semibold text-gray-800 text-sm hover:text-[#FBBF24] hover:bg-gray-100 px-3 py-2 rounded-lg transition-all duration-300 group"
               >
-                <i className="fas fa-question-circle text-base group-hover:text-[#FBBF24]"></i>
+                <FaQuestionCircle className="text-base group-hover:text-[#FBBF24]" aria-hidden="true" />
                 <span>FAQ</span>
                 <span
                   className={`absolute bottom-0 left-0 h-0.5 bg-[#FBBF24] transition-all duration-300 ${location.pathname === '/faq' ? 'w-full' : 'w-0 group-hover:w-full'
@@ -549,7 +573,7 @@ export default function Header() {
                 to="/contact"
                 className="relative flex items-center space-x-2 font-poppins font-semibold text-gray-800 text-sm hover:text-[#FBBF24] hover:bg-gray-100 px-3 py-2 rounded-lg transition-all duration-300 group"
               >
-                <i className="fas fa-envelope text-base group-hover:text-[#FBBF24]"></i>
+                <FaEnvelope className="text-base group-hover:text-[#FBBF24]" aria-hidden="true" />
                 <span>CONTACT</span>
                 <span
                   className={`absolute bottom-0 left-0 h-0.5 bg-[#FBBF24] transition-all duration-300 ${location.pathname === '/contact' ? 'w-full' : 'w-0 group-hover:w-full'
@@ -569,7 +593,7 @@ export default function Header() {
               }}
               aria-label={isSearchOpen ? 'Tutup Pencarian' : 'Buka Pencarian'}
             >
-              <i className="fas fa-search text-gray-600 text-lg hover:text-[#FBBF24]"></i>
+              <FaSearch className="text-gray-600 text-lg hover:text-[#FBBF24]" aria-hidden="true" />
             </button>
             <div ref={profileDropdownRef}>
               <ProfileDropdown
@@ -600,10 +624,11 @@ export default function Header() {
               }}
               aria-label={isMobileMenuOpen ? 'Tutup Menu' : 'Buka Menu'}
             >
-              <i
-                className={`fas ${isMobileMenuOpen ? 'fa-times' : 'fa-bars'} text-gray-600 text-lg hover:text-[#FBBF24] transition-transform duration-300 ${isMobileMenuOpen ? 'rotate-180' : ''
-                  }`}
-              ></i>
+              {isMobileMenuOpen ? (
+                <FaTimes className="text-gray-600 text-lg hover:text-[#FBBF24] transition-transform duration-300 rotate-180" aria-hidden="true" />
+              ) : (
+                <FaBars className="text-gray-600 text-lg hover:text-[#FBBF24] transition-transform duration-300" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
@@ -615,7 +640,7 @@ export default function Header() {
             <SearchComponent
               className="w-full border border-gray-200 rounded-full pl-10 pr-4 py-2 focus-within:ring-2 focus-within:ring-[#FBBF24] focus-within:shadow-md transition-all duration-300 bg-gray-50"
             />
-            <i className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-base"></i>
+            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-base" aria-hidden="true" />
           </div>
         </div>
         <SidebarMobile

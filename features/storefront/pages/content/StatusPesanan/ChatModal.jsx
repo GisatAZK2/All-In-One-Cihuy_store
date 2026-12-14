@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { FaArrowLeft, FaBox, FaPaperclip, FaSmile, FaTimes, FaTrashAlt } from 'react-icons/fa';
 import { getStickers, sendMessage, deleteChat, requestChatSocketTicket, chatSocketUrl } from '../../../api/ChatGet';
 import { formatDate } from '../../../utils/StatusOrderUtils';
 
@@ -202,7 +203,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
       <div className="bg-white rounded-2xl w-full max-w-md h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         <div className="p-4 bg-gradient-to-r from-yellow-400 to-yellow-600 text-white flex items-center gap-3">
           <button onClick={onClose} className="text-white hover:text-gray-200 transition-colors">
-            <i className="fas fa-arrow-left text-lg"></i>
+            <FaArrowLeft className="text-lg" aria-hidden="true" />
           </button>
           <img
             src={storeImage || '/placeholder-store.png'}
@@ -218,7 +219,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
             className="text-white hover:text-gray-200 transition-colors"
             disabled={isLoading}
           >
-            <i className="fas fa-trash-alt text-lg"></i>
+            <FaTrashAlt className="text-lg" aria-hidden="true" />
           </button>
         </div>
         <div
@@ -271,7 +272,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                   )}
                   {msg.type === 'order' && (
                     <div className="flex gap-2 items-center">
-                      <i className="fas fa-box text-yellow-600"></i>
+                      <FaBox className="text-yellow-600" aria-hidden="true" />
                       <div>
                         <p className="text-sm font-semibold font-poppins">Pesanan ID: {msg.body}</p>
                       </div>
@@ -300,7 +301,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                 className="absolute top-2 right-2 bg-yellow-500/80 text-white rounded-full p-2 hover:bg-yellow-600 transition-colors"
                 onClick={handleCloseZoom}
               >
-                <i className="fas fa-times text-lg"></i>
+                <FaTimes className="text-lg" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -338,7 +339,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-600 hover:text-yellow-600"
                   onClick={() => setMessageType('text')}
                 >
-                  <i className="fas fa-times"></i>
+                  <FaTimes aria-hidden="true" />
                 </button>
               </div>
             ) : messageType === 'image' ? (
@@ -380,7 +381,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                       if (fileInputRef.current) fileInputRef.current.value = '';
                     }}
                   >
-                    <i className="fas fa-times"></i>
+                    <FaTimes aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -398,14 +399,14 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                   className="p-2 text-gray-600 hover:text-yellow-600"
                   onClick={() => setMessageType('image')}
                 >
-                  <i className="fas fa-paperclip"></i>
+                  <FaPaperclip aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   className="p-2 text-gray-600 hover:text-yellow-600"
                   onClick={() => setMessageType('sticker')}
                 >
-                  <i className="fas fa-smile"></i>
+                  <FaSmile aria-hidden="true" />
                 </button>
               </div>
             )}

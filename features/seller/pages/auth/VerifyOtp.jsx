@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { FaKey, FaSpinner } from 'react-icons/fa';
 import { verifyOtp, getSellerProfile } from '../../api/AuthGet';
 import FormAuth from '../../ui/FormAuth';
 
@@ -229,7 +230,7 @@ const VerifyOtp = () => {
           <label className="block text-sm font-medium text-gray-700 mb-1">Kode OTP</label>
           <div className="relative input-icon">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <i className="fas fa-key text-gray-400"></i>
+              <FaKey className="text-gray-400" aria-hidden="true" />
             </div>
             <input
               className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
@@ -268,7 +269,7 @@ const VerifyOtp = () => {
         >
           {isLoading ? (
             <span className="flex items-center justify-center">
-              <i className="fas fa-spinner fa-spin mr-2"></i>
+              <FaSpinner className="mr-2 animate-spin" aria-hidden="true" />
               Sedang Memproses...
             </span>
           ) : (

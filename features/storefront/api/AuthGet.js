@@ -126,10 +126,14 @@ export const getUser = async (userId) => {
     const response = await axiosInstance.get(`/auth/user/${userId}`);
     return response.data;
   } catch (error) {
-    throw error.response?.data || {
-      error: 'Gagal mengambil data pengguna.',
-      status: error.response?.status || 500,
-    };
+    const status = error.response?.status || 500;
+    const responseData = error.response?.data;
+    throw responseData && typeof responseData === 'object'
+      ? { ...responseData, status: responseData.status || status }
+      : {
+          error: typeof responseData === 'string' ? responseData : 'Gagal mengambil data pengguna.',
+          status,
+        };
   }
 };
 

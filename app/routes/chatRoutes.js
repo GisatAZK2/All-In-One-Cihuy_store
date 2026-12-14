@@ -32,6 +32,7 @@ module.exports = function registerChatRoutes(app, server) {
   router.get('/health', controller.health);
   router.post('/chats/ws-ticket', controller.issueWsTicket);
   router.get('/chats/list', controller.listChats);
+  router.get('/chats/:id/messages', controller.getHistory);
   router.post('/chats/create', controller.createChat);
   router.post(
     '/messages/send',

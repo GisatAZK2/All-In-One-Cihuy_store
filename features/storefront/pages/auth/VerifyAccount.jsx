@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { FaEnvelope, FaKey, FaSpinner } from 'react-icons/fa';
 import FormAuth from '../../Ui/FormAuth';
 import { useVerifyAccount } from '../../hooks/Auth/useAuthVerifyAccount';
 
@@ -41,7 +42,7 @@ const VerifyAccount = () => {
           <div className="relative input-icon">
             {/* Email icon */}
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <i className="fas fa-envelope text-gray-400"></i>
+              <FaEnvelope className="text-gray-400" aria-hidden="true" />
             </div>
             <input
               className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
@@ -60,7 +61,7 @@ const VerifyAccount = () => {
           <div className="relative input-icon">
             {/* OTP icon */}
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <i className="fas fa-key text-gray-400"></i>
+              <FaKey className="text-gray-400" aria-hidden="true" />
             </div>
             <input
               className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
@@ -85,7 +86,7 @@ const VerifyAccount = () => {
         >
           {isLoading ? (
             <span className="flex items-center justify-center">
-              <i className="fas fa-spinner fa-spin mr-2"></i>
+              <FaSpinner className="mr-2 animate-spin" aria-hidden="true" />
               Sedang Memproses...
             </span>
           ) : (

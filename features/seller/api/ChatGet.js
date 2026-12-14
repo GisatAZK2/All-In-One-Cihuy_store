@@ -15,6 +15,15 @@ export const getAllChats = async () => {
   if (!response.ok) throw new Error(result.message || `Gagal mengambil daftar chat (${response.status}).`);
   return result;
 };
+export const getChatHistory = async (chatId) => {
+  const response = await fetch(`${APP_URL}/seller/V1/chats/chats/${encodeURIComponent(chatId)}/messages`, {
+    headers: authHeaders(),
+    credentials: 'include',
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || `Gagal memuat riwayat chat (${response.status}).`);
+  return Array.isArray(result) ? result : [];
+};
 export const getAllStickers = async () => {
   const response = await fetch(`${APP_URL}/sticker/all`, { headers: authHeaders(), credentials: 'include' });
   const result = await response.json().catch(() => ({}));

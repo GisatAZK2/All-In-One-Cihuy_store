@@ -1,4 +1,5 @@
 import { HelmetProvider, Helmet } from '@/components/legacy-head';
+import { FaImage, FaShoppingCart, FaSpinner } from 'react-icons/fa';
 import SweetAlert from '../../Ui/SweetAlert';
 import { useMenuKeranjang } from '../../hooks/Menu/useMenuKeranjang';
 import { formatPrice, parseImageUrls, sanitizeName } from '../../utils/Menu/MenuKeranjangUtils';
@@ -73,7 +74,7 @@ const MenuKeranjang = () => {
         )}
         {loading ? (
           <div className="flex flex-col items-center justify-center min-h-[50vh]">
-            <i className="fas fa-spinner fa-spin text-yellow-500 text-4xl"></i>
+            <FaSpinner className="animate-spin text-yellow-500 text-4xl" aria-hidden="true" />
             <span className="mt-4 text-yellow-600 text-lg font-poppins font-medium">
               Memuat Keranjang...
             </span>
@@ -125,7 +126,7 @@ const MenuKeranjang = () => {
                         />
                       ) : (
                         <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-                          <i className="fas fa-image text-gray-400 text-3xl"></i>
+                          <FaImage className="text-gray-400 text-3xl" aria-hidden="true" />
                         </div>
                       )}
                       {images.length > 1 && (
@@ -163,7 +164,7 @@ const MenuKeranjang = () => {
                           className={`flex items-center text-red-500 hover:text-red-600 text-sm font-inter transition-colors ${deletingItemId === item.id ? 'opacity-50 cursor-not-allowed' : ''}`}
                         >
                           {deletingItemId === item.id ? (
-                            <i className="fas fa-spinner fa-spin mr-2"></i>
+                            <FaSpinner className="mr-2 animate-spin" aria-hidden="true" />
                           ) : null}
                           {deletingItemId === item.id ? 'Menghapus...' : 'Hapus'}
                         </button>
@@ -253,7 +254,7 @@ const MenuKeranjang = () => {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center min-h-[50vh] text-center">
-            <i className="fas fa-shopping-cart text-yellow-500 text-6xl mb-4"></i>
+            <FaShoppingCart className="text-yellow-500 text-6xl mb-4" aria-hidden="true" />
             <h2 className="text-lg sm:text-xl font-poppins font-semibold text-gray-700">
               Keranjang Anda Kosong
             </h2>

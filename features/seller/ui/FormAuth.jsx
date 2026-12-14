@@ -102,7 +102,7 @@ const FormAuth = ({ children, alertConfig, setAlertConfig, title, subtitle, isLo
       )}
       <div className="container mx-auto flex flex-col md:flex-row items-center justify-center gap-8">
         <div className="hidden md:flex flex-col items-center justify-center w-full md:w-1/2 ">
-          <img alt="CIHUY Store Logo" className="w-64 h-64 mb-6" src="./Logo-Aplikasi.svg" />
+          <img alt="CIHUY Store Logo" className="w-64 h-64 mb-6" src="/Logo-Aplikasi.svg" />
           <TypingAnimation text={title} isLoading={isLoading} isCaptchaValid={isCaptchaValid} />
           <p className="text-lg text-gray-600">{subtitle}</p>
         </div>
@@ -112,7 +112,7 @@ const FormAuth = ({ children, alertConfig, setAlertConfig, title, subtitle, isLo
           }`}
         >
           <div className="md:hidden flex justify-center mb-6">
-            <img alt="CIHUY Store Logo" className="w-32 h-32" src="./Logo-Aplikasi.svg" />
+            <img alt="CIHUY Store Logo" className="w-32 h-32" src="/Logo-Aplikasi.svg" />
           </div>
           {children}
         </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { FaFacebook, FaInstagram, FaTwitter } from 'react-icons/fa';
 import { initialCategories } from '../Ui/MenuKategori';
 
 const sanitizeName = (name) => {
@@ -118,7 +119,7 @@ const Footer = () => {
                             alt={`${category.name} icon`}
                             className="w-4 h-4 object-contain"
                             onError={(e) => {
-                              e.target.src = '/assets/fallback-icon.svg';
+                              e.target.src = '/assets/icon/Ic-NoKategori.svg';
                               console.log(`Image error for category: ${category.name}`);
                             }}
                           />
@@ -251,9 +252,9 @@ const Footer = () => {
         <div className="border-t border-gray-700 pt-4 flex flex-col sm:flex-row justify-between items-center">
           <div className="flex space-x-4 mb-4 sm:mb-0">
             {[
-              { href: 'https://instagram.com/cihuystore', icon: 'fab fa-instagram' },
-              { href: 'https://twitter.com/cihuystore', icon: 'fab fa-twitter' },
-              { href: 'https://facebook.com/cihuystore', icon: 'fab fa-facebook' },
+              { href: 'https://instagram.com/cihuystore', icon: FaInstagram },
+              { href: 'https://twitter.com/cihuystore', icon: FaTwitter },
+              { href: 'https://facebook.com/cihuystore', icon: FaFacebook },
             ].map((social, index) => (
               <motion.a
                 key={index}
@@ -263,7 +264,7 @@ const Footer = () => {
                 initial="rest"
                 whileHover="hover"
               >
-                <i className={`${social.icon} fa-lg`}></i>
+                <social.icon className="text-lg" aria-hidden="true" />
               </motion.a>
             ))}
           </div>

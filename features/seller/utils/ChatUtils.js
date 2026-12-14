@@ -56,7 +56,7 @@ export const loadChats = async (setChats, setCurrentTheme, setCurrentLanguage) =
     };
     setCurrentTheme(settings.theme);
     setCurrentLanguage(settings.language);
-    return settings;
+    return { ...settings, chats: Array.isArray(data) ? data : [] };
   } catch (err) {
     throw new Error(err.message || translations[localStorage.getItem('language') || 'id'].errorLoadChats);
   }
@@ -88,7 +88,7 @@ export const getButtonStyles = (theme, color, disabled) => {
 };
 
 // Establish WebSocket connection
-export const connectWebSocket = (socketRef, selectedChat, setMessages, setChats, setNewMessageChats) => {
+export const connectWebSocket = (socketRef, selectedChatRef, setMessages, setChats, setNewMessageChats) => {
   let stopped = false;
   let retryTimer;
   const connect = async () => {
@@ -102,6 +102,7 @@ export const connectWebSocket = (socketRef, selectedChat, setMessages, setChats,
       const socket = new WebSocket(socketURL.toString());
       socketRef.current = socket;
       socket.onopen = () => {
+        const selectedChat = selectedChatRef.current;
         if (selectedChat) {
           socket.send(JSON.stringify({ action: 'subscribe', chat_id: selectedChat.id }));
           socket.send(JSON.stringify({ action: 'history', chat_id: selectedChat.id }));
@@ -110,13 +111,23 @@ export const connectWebSocket = (socketRef, selectedChat, setMessages, setChats,
       socket.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          if (data.action === 'history') setMessages(data.messages || []);
+          if (data.action === 'history') {
+            setMessages((previous) => {
+              const messagesById = new Map((data.messages || []).map((message) => [message.id, message]));
+              previous.forEach((message) => {
+                if (message.chat_id !== data.chat_id) return;
+                if (String(message.id).startsWith('temp-')) messagesById.set(message.id, message);
+                else if (!messagesById.has(message.id)) messagesById.set(message.id, message);
+              });
+              return [...messagesById.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            });
+          }
           else if (data.action === 'new_chat') {
             setChats((previous) => previous.some((chat) => chat.id === data.chat.id) ? previous : [...previous, data.chat]);
             setNewMessageChats((previous) => new Set(previous).add(data.chat.id));
           } else if (data.action === 'new_message') {
             setMessages((previous) => previous.some((message) => message.id === data.id) ? previous : [...previous, data]);
-            if (data.chat_id !== selectedChat?.id) setNewMessageChats((previous) => new Set(previous).add(data.chat_id));
+            if (data.chat_id !== selectedChatRef.current?.id) setNewMessageChats((previous) => new Set(previous).add(data.chat_id));
           }
         } catch { /* Ignore malformed server events. */ }
       };

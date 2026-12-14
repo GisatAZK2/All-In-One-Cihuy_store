@@ -62,7 +62,7 @@ const FormAuth = ({ children, alertConfig, setAlertConfig, title, subtitle }) =>
           <img
             alt="CIHUY Store Logo"
             className="w-64 h-64 mb-6"
-            src="./Logo-Aplikasi.svg"
+            src="/Logo-Aplikasi.svg"
           />
           <TypingAnimation text={title} />
           <p className="text-lg text-gray-600">{subtitle}</p>
@@ -72,7 +72,7 @@ const FormAuth = ({ children, alertConfig, setAlertConfig, title, subtitle }) =>
             <img
               alt="CIHUY Store Logo"
               className="w-32 h-32"
-              src="./Logo-Aplikasi.svg"
+              src="/Logo-Aplikasi.svg"
             />
           </div>
           {children}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { FaChevronUp } from 'react-icons/fa';
 
 function ButtonUp() {
   const [isVisible, setIsVisible] = useState(false);
@@ -29,7 +30,7 @@ function ButtonUp() {
       }`}
       aria-label="Scroll to top"
     >
-      <i className="fas fa-chevron-up text-base"></i>
+      <FaChevronUp className="text-base" aria-hidden="true" />
     </button>
   );
 }

@@ -1,21 +1,32 @@
 import { Link, useLocation } from 'react-router-dom';
 import PropTypes from 'prop-types';
+import {
+  FaCheckCircle,
+  FaEnvelope,
+  FaFacebook,
+  FaHome,
+  FaInfoCircle,
+  FaInstagram,
+  FaQuestionCircle,
+  FaTimes,
+  FaTwitter,
+} from 'react-icons/fa';
 
 function SidebarMobile({ isOpen, onClose }) {
   const location = useLocation();
 
   const navItems = [
-    { path: '/home', label: 'HOME', icon: 'home' },
-    { path: '/about', label: 'ABOUT US', icon: 'info-circle' },
-    { path: '/faq', label: 'FAQ', icon: 'question-circle' },
-    { path: '/contact', label: 'CONTACT', icon: 'envelope' }
+    { path: '/home', label: 'HOME', icon: FaHome },
+    { path: '/about', label: 'ABOUT US', icon: FaInfoCircle },
+    { path: '/faq', label: 'FAQ', icon: FaQuestionCircle },
+    { path: '/contact', label: 'CONTACT', icon: FaEnvelope }
   ];
 
   // Social media links from environment variables
   const socialLinks = [
-    { platform: 'facebook-f', url: (process.env.NEXT_PUBLIC_FACEBOOK_URL || ''), label: 'Follow us on Facebook' },
-    { platform: 'instagram', url: (process.env.NEXT_PUBLIC_INSTAGRAM_URL || ''), label: 'Follow us on Instagram' },
-    { platform: 'twitter', url: (process.env.NEXT_PUBLIC_TWITTER_URL || ''), label: 'Follow us on Twitter' }
+    { platform: 'facebook', icon: FaFacebook, url: (process.env.NEXT_PUBLIC_FACEBOOK_URL || ''), label: 'Follow us on Facebook' },
+    { platform: 'instagram', icon: FaInstagram, url: (process.env.NEXT_PUBLIC_INSTAGRAM_URL || ''), label: 'Follow us on Instagram' },
+    { platform: 'twitter', icon: FaTwitter, url: (process.env.NEXT_PUBLIC_TWITTER_URL || ''), label: 'Follow us on Twitter' }
   ];
 
   return (
@@ -52,7 +63,7 @@ function SidebarMobile({ isOpen, onClose }) {
             onClick={onClose}
             aria-label="Close Menu"
           >
-            <i className="fas fa-times text-gray-500 hover:text-gray-700 text-lg"></i>
+            <FaTimes className="text-gray-500 hover:text-gray-700 text-lg" aria-hidden="true" />
           </button>
         </div>
         
@@ -69,10 +80,10 @@ function SidebarMobile({ isOpen, onClose }) {
               }`}
               onClick={onClose}
             >
-              <i className={`fas fa-${item.icon} mr-3 text-lg`}></i>
+              <item.icon className="mr-3 text-lg" aria-hidden="true" />
               <span className="flex-grow font-['Roboto']">{item.label}</span>
               {location.pathname === item.path && (
-                <i className="fas fa-check-circle text-amber-500"></i>
+                <FaCheckCircle className="text-amber-500" aria-hidden="true" />
               )}
             </Link>
           ))}
@@ -93,7 +104,7 @@ function SidebarMobile({ isOpen, onClose }) {
                 target="_blank" // Open in new tab
                 rel="noopener noreferrer" // Security best practice
               >
-                <i className={`fab fa-${social.platform}`}></i>
+                <social.icon aria-hidden="true" />
               </a>
             ))}
           </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { showError } from '../../ui/SwetAlert';
 import { loadChats, fetchStickers, connectWebSocket, handleSendMessage } from '../../utils/ChatUtils';
+import { getChatHistory } from '../../api/ChatGet';
 import { translations } from '../../translations/ChatTranslate';
 
 // Custom hook for managing chat functionality
@@ -19,9 +20,14 @@ const useMessages = () => {
   const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'light');
   const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getItem('language') || 'id');
   const [selectedImage, setSelectedImage] = useState(null);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [historyReloadKey, setHistoryReloadKey] = useState(0);
   const socketRef = useRef(null);
+  const selectedChatRef = useRef(selectedChat);
   const messagesEndRef = useRef(null);
   const stickerPickerRef = useRef(null);
+  selectedChatRef.current = selectedChat;
 
   // Apply theme to document
   useEffect(() => {
@@ -38,8 +44,16 @@ const useMessages = () => {
       try {
         const settings = await loadChats(setChats, setCurrentTheme, setCurrentLanguage);
         localStorage.setItem('theme', settings.theme || 'light');
+        const lastChatId = sessionStorage.getItem('seller-selected-chat-id');
+        const lastChat = settings.chats.find((chat) => chat.id === lastChatId);
+        if (lastChat && !cancelled) {
+          setSelectedChat(lastChat);
+          setIsChatListOpen(false);
+        } else if (!cancelled) {
+          sessionStorage.removeItem('seller-selected-chat-id');
+        }
         await fetchStickers(setStickers);
-        if (!cancelled) disconnectRef.current = connectWebSocket(socketRef, selectedChat, setMessages, setChats, setNewMessageChats);
+        if (!cancelled) disconnectRef.current = connectWebSocket(socketRef, selectedChatRef, setMessages, setChats, setNewMessageChats);
       } catch (err) {
         showError({ title: translations[currentLanguage].errorMessage, text: err.message || translations[currentLanguage].errorLoadChats });
       } finally {
@@ -56,7 +70,31 @@ const useMessages = () => {
 
   // Subscribe to WebSocket for selected chat
   useEffect(() => {
-    if (selectedChat && socketRef.current?.readyState === WebSocket.OPEN) {
+    if (!selectedChat) {
+      setIsHistoryLoading(false);
+      setHistoryError('');
+      return undefined;
+    }
+
+    const chatId = selectedChat.id;
+    let cancelled = false;
+    sessionStorage.setItem('seller-selected-chat-id', chatId);
+    setMessages([]);
+    setIsHistoryLoading(true);
+    setHistoryError('');
+
+    getChatHistory(chatId)
+      .then((history) => {
+        if (!cancelled) setMessages(history);
+      })
+      .catch((error) => {
+        if (!cancelled) setHistoryError(error.message || translations[currentLanguage].errorLoadMessages);
+      })
+      .finally(() => {
+        if (!cancelled) setIsHistoryLoading(false);
+      });
+
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify({ action: 'subscribe', chat_id: selectedChat.id }));
       socketRef.current.send(JSON.stringify({ action: 'history', chat_id: selectedChat.id }));
       setNewMessageChats((prev) => {
@@ -65,7 +103,11 @@ const useMessages = () => {
         return updated;
       });
     }
-  }, [selectedChat]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedChat?.id, historyReloadKey, currentLanguage]);
 
   // Scroll to the latest message
   useEffect(() => {
@@ -85,6 +127,7 @@ const useMessages = () => {
 
   // Close chat and reset state
   const handleCloseChat = () => {
+    sessionStorage.removeItem('seller-selected-chat-id');
     setSelectedChat(null);
     setMessages([]);
     setIsChatListOpen(true);
@@ -116,6 +159,9 @@ const useMessages = () => {
     currentTheme,
     currentLanguage,
     selectedImage,
+    isHistoryLoading,
+    historyError,
+    retryHistory: () => setHistoryReloadKey((current) => current + 1),
     setSelectedImage,
     socketRef,
     messagesEndRef,
