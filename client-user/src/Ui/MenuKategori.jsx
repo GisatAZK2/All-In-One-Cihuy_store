@@ -1,5 +1,6 @@
-import { Link, useLocation } from 'react-router-dom';
-import { Award, Package, Sparkles, Tag } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Tag } from 'lucide-react';
 
 export const initialCategories = [
   {
@@ -29,93 +30,67 @@ export const initialCategories = [
   },
 ];
 
-const MenuKategoriUI = ({
-  categories = initialCategories,
-  loading,
-  onCategoryClick,
-}) => {
-  const location = useLocation();
-  const isAllActive = location.pathname === '/home' || location.pathname === '/';
+const categorySlug = (name) =>
+  String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
-  if (loading) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
-        <div className="flex flex-wrap gap-2">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-9 w-28 rounded-xl bg-white border border-[#DDE5EA] animate-pulse" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+function CategoryTile({ category }) {
+  const [imageError, setImageError] = useState(false);
+  const imageUrl = category.icon;
+  const categoryPath = `/kategori/${categorySlug(category.name)}/${category.category_id}?categoryName=${encodeURIComponent(category.name)}`;
 
   return (
-    <section id="kategori-bar" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-      {/* Combined Horizontal Filter & Quick-Access Bar */}
-      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2">
-        {/* Category Filter Pills */}
-        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5">
-          <Link
-            to="/home?sort=Terdekat"
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[7px] text-[11px] font-semibold border transition-colors whitespace-nowrap ${
-              isAllActive
-                ? 'bg-[#24333C] border-[#24333C] text-[#FFEEB3]'
-                : 'bg-white border-[#DCE3E9] text-[#24333C] hover:border-[#24333C]'
-            }`}
-          >
-            <Tag className="w-3 h-3" />
-            <span>Semua Produk</span>
-          </Link>
+    <Link
+      to={categoryPath}
+      className="min-h-44 border-r border-b border-[#E7EAED] px-2.5 py-5 flex flex-col items-center justify-start text-center hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F47321]"
+    >
+      <span className="w-[76px] h-[76px] flex items-center justify-center shrink-0">
+        {imageUrl && !imageError ? (
+          <img
+            src={imageUrl}
+            alt=""
+            loading="lazy"
+            className="w-full h-full object-contain"
+            onError={() => setImageError(true)}
+          />
+        ) : (
+          <Tag className="w-9 h-9 text-[#8EA8C3]" aria-hidden="true" />
+        )}
+      </span>
+      <span className="mt-3 text-sm leading-5 font-medium text-[#24333C]">{category.name}</span>
+    </Link>
+  );
+}
 
-          {categories.map((category) => (
-            <button
-              key={category.category_id}
-              type="button"
-              onClick={() => onCategoryClick(category.category_id, category.name)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[7px] text-[11px] font-medium bg-white border border-[#DCE3E9] text-[#24333C] hover:bg-[#FFEEB3] hover:border-[#24333C] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {category.icon ? (
-                <img
-                  src={category.icon}
-                  alt=""
-                  className="w-3.5 h-3.5 object-contain shrink-0"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
-                />
-              ) : null}
-              <span>{category.name}</span>
-            </button>
+const MenuKategoriUI = ({ categories = initialCategories, loading = false }) => (
+  <section id="kategori-bar" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 scroll-mt-24">
+    <div className="bg-white border border-[#E7EAED]">
+      <h2 className="h-[74px] px-6 flex items-center border-b border-[#E7EAED] text-base font-semibold text-[#526470]">
+        KATEGORI
+      </h2>
+
+      {loading ? (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))]">
+          {Array.from({ length: 10 }).map((_, index) => (
+            <div key={index} className="min-h-44 border-r border-b border-[#E7EAED] px-2.5 py-5 flex flex-col items-center gap-4">
+              <div className="w-[76px] h-[76px] rounded-full bg-[#F1F4F6] animate-pulse" />
+              <div className="h-4 w-20 rounded bg-[#F1F4F6] animate-pulse" />
+            </div>
           ))}
         </div>
-
-        {/* Quick Access Action Strip */}
-        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
-          <Link
-            to="/Trending"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[7px] text-[11px] font-semibold bg-white border border-[#DCE3E9] text-[#24333C] hover:border-[#24333C] transition-colors whitespace-nowrap"
-          >
-            <Sparkles className="w-3 h-3 text-[#F47321]" />
-            <span>Trending →</span>
-          </Link>
-          <Link
-            to="/loyalty"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[7px] text-[11px] font-semibold bg-white border border-[#DCE3E9] text-[#24333C] hover:border-[#24333C] transition-colors whitespace-nowrap"
-          >
-            <Award className="w-3 h-3 text-[#0D7A52]" />
-            <span>Loyalty &amp; Afiliasi</span>
-          </Link>
-          <Link
-            to="/StatusPesanan"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[7px] text-[11px] font-semibold bg-[#24333C] border border-[#24333C] text-white hover:bg-[#1B272E] transition-colors whitespace-nowrap"
-          >
-            <Package className="w-3 h-3 text-[#FFEEB3]" />
-            <span>Status Pesanan</span>
-          </Link>
+      ) : categories.length > 0 ? (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))]">
+          {categories.map((category) => (
+            <CategoryTile key={category.category_id} category={category} />
+          ))}
         </div>
-      </div>
-    </section>
-  );
-};
+      ) : (
+        <p className="px-6 py-10 text-center text-sm text-[#526470]">Kategori belum tersedia.</p>
+      )}
+    </div>
+  </section>
+);
 
 export default MenuKategoriUI;

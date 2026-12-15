@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { HelmetProvider, Helmet } from '@/components/legacy-head';
-import { ShoppingCart, CreditCard, Store, ChevronLeft, ChevronRight, X, Loader2, Star, CircleX, Tag, Truck, Heart, Share2, ShieldCheck } from 'lucide-react';
+import { ShoppingCart, CreditCard, Store, ChevronLeft, ChevronRight, X, Loader2, Star, CircleX, Tag, Truck, Heart, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import SweetAlert from '../../../Ui/SweetAlert';
@@ -28,7 +28,6 @@ const SellerSkeleton = () => (
 export default function DetailProduk({ initialProduct = null }) {
   const navigate = useNavigate();
   const [wishlisted, setWishlisted] = React.useState(false);
-  const [affiliateStatus, setAffiliateStatus] = React.useState('');
 
   const {
     product,
@@ -122,32 +121,6 @@ export default function DetailProduk({ initialProduct = null }) {
     }
   };
 
-  const handleCreateAffiliate = async () => {
-    if (!product?.id) return;
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setShowLoginAlert(true);
-      return;
-    }
-    try {
-      const res = await fetch('/growth/affiliate/links', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        credentials: 'include',
-        body: JSON.stringify({ product_id: product.id }),
-      });
-      const data = await res.json();
-      if (res.ok && data?.link?.code) {
-        const shareUrl = `${window.location.origin}${window.location.pathname}?ref=${data.link.code}`;
-        navigator.clipboard?.writeText(shareUrl);
-        setAffiliateStatus(`Link affiliate ${data.link.code} disalin!`);
-        setTimeout(() => setAffiliateStatus(''), 3000);
-      }
-    } catch {
-      // ignore
-    }
-  };
-
   // Get category name for display, with fallback for null/undefined product
   const categoryName = product ? getCategoryName(product.category_id) : 'Unknown Category';
 
@@ -186,6 +159,29 @@ export default function DetailProduk({ initialProduct = null }) {
     ? validVariants 
     : product.images.map(img => ({ image: img }));
 
+  const handleImageStep = (direction) => {
+    if (validVariants.length > 1) {
+      const activeVariantId = product.variants[currentVariantIndex]?.id;
+      const currentVisibleIndex = validVariants.findIndex((variant) => variant.id === activeVariantId);
+      const safeCurrentIndex = currentVisibleIndex >= 0 ? currentVisibleIndex : 0;
+      const nextVisibleIndex = (safeCurrentIndex + direction + validVariants.length) % validVariants.length;
+      const nextVariantIndex = product.variants.findIndex(
+        (variant) => variant.id === validVariants[nextVisibleIndex].id
+      );
+
+      if (nextVariantIndex >= 0) {
+        setCurrentVariantIndex(nextVariantIndex);
+        setCurrentImageIndex(0);
+        setQuantity(1);
+      }
+      return;
+    }
+
+    if (product.images.length > 1) {
+      (direction > 0 ? handleNextImage : handlePrevImage)();
+    }
+  };
+
   return (
     <HelmetProvider>
       <Helmet>
@@ -194,14 +190,27 @@ export default function DetailProduk({ initialProduct = null }) {
       </Helmet>
       <div className="min-h-screen bg-[#FFFDF7] py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
-          <div className="bg-white border border-[#DDE5EA] rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row gap-6">
+          <div className="relative bg-white border border-[#DDE5EA] rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row gap-6">
+            <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
+              <Share product={product} />
+              <button
+                type="button"
+                onClick={handleToggleWishlist}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                  wishlisted ? 'bg-red-50 border-red-200 text-red-600' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${wishlisted ? 'fill-red-500 text-red-500' : ''}`} />
+                {wishlisted ? 'Tersimpan di Wishlist' : 'Simpan Wishlist'}
+              </button>
+            </div>
             {/* Image Section */}
-            <div className="lg:w-1/2">
+            <div className="lg:w-1/2 pt-12 lg:pt-0">
               <div className="relative w-full aspect-square overflow-hidden rounded-lg">
                 <img
                   src={currentImage}
                   alt={product.name}
-                  className="w-full h-full object-cover cursor-zoom-in"
+                  className="w-full h-full object-contain cursor-zoom-in"
                   loading="lazy"
                   onClick={() => handleZoomOpen(currentImage)}
                   onError={(e) => (e.target.src = 'https://placehold.co/300x200?text=Product')}
@@ -209,15 +218,17 @@ export default function DetailProduk({ initialProduct = null }) {
                 {thumbnailItems.length > 1 && (
                   <>
                     <button
-                      onClick={handlePrevImage}
-                      className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white p-3 rounded-full hover:bg-opacity-70 transition"
+                      type="button"
+                      onClick={() => handleImageStep(-1)}
+                      className="absolute left-2 top-1/2 z-10 transform -translate-y-1/2 bg-black bg-opacity-50 text-white p-3 rounded-full opacity-100 hover:bg-opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition cursor-pointer"
                       aria-label="Previous image"
                     >
                       <ChevronLeft className="w-6 h-6" />
                     </button>
                     <button
-                      onClick={handleNextImage}
-                      className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white p-3 rounded-full hover:bg-opacity-70 transition"
+                      type="button"
+                      onClick={() => handleImageStep(1)}
+                      className="absolute right-2 top-1/2 z-10 transform -translate-y-1/2 bg-black bg-opacity-50 text-white p-3 rounded-full opacity-100 hover:bg-opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition cursor-pointer"
                       aria-label="Next image"
                     >
                       <ChevronRight className="w-6 h-6" />
@@ -231,7 +242,7 @@ export default function DetailProduk({ initialProduct = null }) {
                     key={index}
                     src={item.image}
                     alt={`Thumbnail ${index}`}
-                    className={`w-16 h-16 object-cover rounded-md cursor-pointer ${
+                    className={`w-16 h-16 object-contain rounded-md cursor-pointer ${
                       index === (validVariants.length > 0 ? currentVariantIndex : currentImageIndex)
                         ? 'border-2 border-yellow-500'
                         : 'border border-gray-200 hover:border-yellow-300 transition'
@@ -247,21 +258,10 @@ export default function DetailProduk({ initialProduct = null }) {
             </div>
 
             {/* Product Details Section */}
-            <div className="lg:w-1/2 flex flex-col gap-4">
+            <div className="lg:w-1/2 flex flex-col gap-4 lg:pt-12">
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-poppins font-semibold text-gray-900">{product.name}</h1>
                 {isOwnStore && <span className="text-sm text-gray-500 ml-2">(Produk Anda)</span>}
-              </div>
-              <div className="flex items-center gap-2">
-                <Tag className="w-5 h-5 text-emerald-600" />
-                <span className="text-sm font-inter text-gray-700">{categoryName}</span>
-                <button
-                  onClick={handleCategoryClick}
-                  className="ml-2 px-3.5 py-1.5 text-xs font-bold bg-[#FFEEB3] border border-[#24333C]/20 text-[#24333C] rounded-[6px] hover:border-[#24333C] transition-colors flex items-center cursor-pointer"
-                  disabled={!product.category_id}
-                >
-                  Lihat Kategori Produk
-                </button>
               </div>
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center">
@@ -284,14 +284,14 @@ export default function DetailProduk({ initialProduct = null }) {
                 <span className="text-2xl font-robotoSlab font-bold text-red-600">
                   Rp {formatPrice(price.discounted)}
                 </span>
-                {product.discount > 0 && (
+                {price.original > price.discounted && (
                   <span className="text-sm text-gray-400 line-through">
                     Rp {formatPrice(price.original)}
                   </span>
                 )}
-                {product.discount > 0 && (
+                {price.discountPercentage > 0 && (
                   <span className="text-sm bg-red-600 text-white px-3 py-1 rounded-full">
-                    {product.discount}% OFF
+                    {price.discountPercentage}% OFF
                   </span>
                 )}
               </div>
@@ -456,27 +456,6 @@ export default function DetailProduk({ initialProduct = null }) {
                   onClose={() => setShowOwnStoreAlert(false)}
                 />
               )}
-              <Share product={product} />
-              <div className="mt-3 flex flex-wrap gap-2 items-center">
-                <button
-                  type="button"
-                  onClick={handleToggleWishlist}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                    wishlisted ? 'bg-red-50 border-red-200 text-red-600' : 'border-gray-200 text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  <Heart className={`w-4 h-4 ${wishlisted ? 'fill-red-500 text-red-500' : ''}`} />
-                  {wishlisted ? 'Tersimpan di Wishlist' : 'Simpan Wishlist'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCreateAffiliate}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#FFEEB3] bg-[#FFFDF7] text-[#24333C] text-xs font-semibold hover:bg-[#FFEEB3]"
-                >
-                  <Share2 className="w-4 h-4 text-[#F47321]" /> Bagikan Link Affiliate (Komisi 3%)
-                </button>
-                {affiliateStatus && <span className="text-xs text-emerald-700 font-medium">{affiliateStatus}</span>}
-              </div>
             </div>
           </div>
 
@@ -492,7 +471,7 @@ export default function DetailProduk({ initialProduct = null }) {
                 <img
                   src={product.seller.store_image_url}
                   alt={product.seller.store_name}
-                  className="w-14 h-14 rounded-full object-cover border border-gray-200"
+                  className="w-14 h-14 rounded-full object-contain border border-gray-200"
                   loading="lazy"
                   onError={(e) => (e.target.src = 'https://via.placeholder.com/150?text=No+Image')}
                 />
@@ -546,6 +525,17 @@ export default function DetailProduk({ initialProduct = null }) {
           {/* Product Description */}
           <div className="mt-4 bg-white rounded-2xl shadow-sm p-4 sm:p-6">
             <h2 className="text-lg font-poppins font-semibold text-gray-900 mb-4">Deskripsi Produk</h2>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <Tag className="w-5 h-5 text-emerald-600" />
+              <span className="text-sm font-inter text-gray-700">{categoryName}</span>
+              <button
+                onClick={handleCategoryClick}
+                className="ml-2 px-3.5 py-1.5 text-xs font-bold bg-[#FFEEB3] border border-[#24333C]/20 text-[#24333C] rounded-[6px] hover:border-[#24333C] transition-colors flex items-center cursor-pointer"
+                disabled={!product.category_id}
+              >
+                Lihat Kategori Produk
+              </button>
+            </div>
             <p className="text-sm text-gray-600 font-inter whitespace-pre-wrap">
               {product.description || 'Tidak ada deskripsi tersedia.'}
             </p>
@@ -585,7 +575,7 @@ export default function DetailProduk({ initialProduct = null }) {
                           <img
                             src={review.avatar || '/Logo-Aplikasi.svg'}
                             alt={review.user_name}
-                            className="w-8 h-8 rounded-full object-cover"
+                            className="w-8 h-8 rounded-full object-contain"
                             loading="lazy"
                             onError={(e) => (e.target.src = 'https://via.placeholder.com/40?text=User')}
                           />
@@ -614,7 +604,7 @@ export default function DetailProduk({ initialProduct = null }) {
                                 key={idx}
                                 src={image}
                                 alt={`Review image ${idx + 1}`}
-                                className="w-16 h-16 object-cover rounded-md border border-gray-200 cursor-zoom-in hover:opacity-90 transition"
+                                className="w-16 h-16 object-contain rounded-md border border-gray-200 cursor-zoom-in hover:opacity-90 transition"
                                 loading="lazy"
                                 onClick={() => handleZoomOpen(image)}
                                 onError={(e) => (e.target.src = 'https://placehold.co/80x80?text=Review')}
@@ -634,7 +624,7 @@ export default function DetailProduk({ initialProduct = null }) {
                                       <img
                                         src={reply.sellers.store_image_url || 'https://via.placeholder.com/32?text=Store'}
                                         alt={reply.sellers.store_name}
-                                        className="w-6 h-6 rounded-full object-cover"
+                                        className="w-6 h-6 rounded-full object-contain"
                                         loading="lazy"
                                         onError={(e) => (e.target.src = 'https://via.placeholder.com/32?text=Store')}
                                       />

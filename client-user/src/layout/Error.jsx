@@ -16,7 +16,7 @@ export default function Error({ message }) {
         <p className="text-sm text-[#526470] mb-6">Silakan kembali ke beranda atau hubungi tim dukungan kami untuk bantuan lebih lanjut.</p>
         <div className="flex items-center justify-center gap-2.5">
           <Link
-            to="/home?sort=Terdekat"
+            to="/home?sort=Semua"
             className="inline-block bg-[#24333C] text-[#FFEEB3] font-bold text-xs px-5 py-2.5 rounded-[8px] hover:bg-[#1B272E] transition-colors"
           >
             Beranda

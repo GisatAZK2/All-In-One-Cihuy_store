@@ -115,7 +115,7 @@ export default function DetailSeller() {
                   <img
                     src={sellerData.store_image_url}
                     alt={sellerData.store_name}
-                    className="w-full h-full object-cover cursor-zoom-in"
+                    className="w-full h-full object-contain cursor-zoom-in"
                     onClick={handleImageZoomOpen}
                   />
                 ) : (
@@ -365,7 +365,7 @@ export default function DetailSeller() {
                           <img
                             src={review.users?.avatar || '/Logo-Aplikasi.svg'}
                             alt={review.users?.username || 'Pengguna Anonim'}
-                            className="w-10 h-10 rounded-full object-cover border border-[#DCE3E9]"
+                            className="w-10 h-10 rounded-full object-contain border border-[#DCE3E9]"
                             onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
                           />
                         </div>
@@ -401,7 +401,7 @@ export default function DetailSeller() {
                                   key={idx}
                                   src={image}
                                   alt={`Review image ${idx + 1}`}
-                                  className="w-16 h-16 object-cover rounded-lg border border-[#DCE3E9] hover:opacity-90 cursor-pointer transition-opacity"
+                                  className="w-16 h-16 object-contain rounded-lg border border-[#DCE3E9] hover:opacity-90 cursor-pointer transition-opacity"
                                   onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
                                 />
                               ))}

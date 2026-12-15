@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import { Menu, X, User, LogOut, Edit, Award, History, Trash2, Heart, ShoppingCart, Package, MapPin, Zap } from 'lucide-react';
+import { X, User, LogOut, Edit, Award, Trash2, Heart, ShoppingCart, Package, MapPin } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getUser, deleteUser } from '../api/AuthGet';
 import { getSellerPortalUrl } from '../config/portalUrl';
@@ -56,6 +56,15 @@ function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onD
 
       {isOpen ? (
         <div className="absolute right-0 mt-2 w-56 bg-white border border-[#DDE5EA] rounded-2xl shadow-xl py-2 z-50">
+          <Link
+            to="/akun"
+            onClick={onToggle}
+            className="w-full px-4 py-2 text-xs font-bold text-[#24333C] hover:bg-[#FFFDF7] flex items-center gap-2.5"
+          >
+            <User className="w-3.5 h-3.5 text-[#F47321]" />
+            <span>Akun &amp; Menu</span>
+          </Link>
+          <div className="my-1 border-t border-[#DDE5EA]" />
           {isLoggedIn ? (
             <>
               <div className="px-4 py-2.5 border-b border-[#DDE5EA] bg-[#FFFDF7]">
@@ -88,13 +97,13 @@ function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onD
               <button
                 type="button"
                 onClick={() => {
-                  navigate('/RiwayatPesanan');
+                  navigate('/StatusPesanan');
                   onToggle();
                 }}
                 className="w-full text-left px-4 py-2 text-xs font-semibold text-[#24333C] hover:bg-[#FFFDF7] flex items-center gap-2.5 cursor-pointer"
               >
-                <History className="w-3.5 h-3.5 text-[#526470]" />
-                <span>Riwayat Pesanan</span>
+                <Package className="w-3.5 h-3.5 text-[#526470]" />
+                <span>Pesanan</span>
               </button>
               <div className="my-1 border-t border-[#DDE5EA]" />
               <button
@@ -140,7 +149,6 @@ function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onD
 }
 
 export default function Header() {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -250,22 +258,6 @@ export default function Header() {
   };
 
   const navItems = [
-    { label: 'Beranda', to: '/home?sort=Terdekat', activeMatch: (p) => p === '/home' || p === '/' },
-    { label: 'Flash Sale', to: '/flash-sale/active', activeMatch: (p) => p.startsWith('/flash-sale') },
-    {
-      label: 'Kategori',
-      to: '/home#kategori-bar',
-      activeMatch: (p, h) => (p === '/home' && h === '#kategori-bar') || p.startsWith('/produk/kategori'),
-      onClick: (e) => {
-        if (location.pathname === '/home') {
-          const el = document.getElementById('kategori-bar');
-          if (el) {
-            e.preventDefault();
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }
-      },
-    },
     { label: 'Peta UMKM', to: '/peta-umkm', icon: MapPin, activeMatch: (p) => p === '/peta-umkm' },
     { label: 'Wishlist', to: '/wishlist', icon: Heart, activeMatch: (p) => p === '/wishlist' },
     {
@@ -274,7 +266,12 @@ export default function Header() {
       icon: ShoppingCart,
       activeMatch: (p) => p === '/keranjang',
     },
-    { label: 'Pesanan', to: '/StatusPesanan', icon: Package, activeMatch: (p) => p === '/StatusPesanan' },
+    {
+      label: 'Pesanan',
+      to: '/StatusPesanan',
+      icon: Package,
+      activeMatch: (p) => ['/statuspesanan', '/riwayatpesanan'].includes(p.toLowerCase()),
+    },
   ];
 
   return (
@@ -321,7 +318,7 @@ export default function Header() {
       <header className="sticky top-0 z-40 bg-white border-b border-[#DCE3E9] shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2.5">
           {/* Logo */}
-          <Link to="/home?sort=Terdekat" className="flex items-center gap-2 shrink-0">
+          <Link to="/home?sort=Semua" className="flex items-center gap-2 shrink-0">
             <div className="h-9 w-9 rounded-lg bg-[#FFEEB3] border border-[#24333C] p-1.5 flex items-center justify-center">
               <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-full w-full object-contain" />
             </div>
@@ -338,7 +335,7 @@ export default function Header() {
             <SearchComponent />
           </div>
 
-          {/* Nav Pills Desktop (All 7 Figma pills + ProfileDropdown) */}
+          {/* Desktop navigation */}
           <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi Utama">
             {navItems.map((item) => {
               const active = item.activeMatch(location.pathname, location.hash);
@@ -367,8 +364,7 @@ export default function Header() {
               className="md:hidden h-9 w-9 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] inline-flex items-center justify-center text-[#24333C]"
               aria-label="Cari produk"
             >
-              {isSearchOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4 hidden" />}
-              {!isSearchOpen ? <span className="text-xs font-bold">Cari</span> : null}
+              {isSearchOpen ? <X className="w-4 h-4" /> : <span className="text-xs font-bold">Cari</span>}
             </button>
 
             <div ref={profileDropdownRef}>
@@ -389,14 +385,6 @@ export default function Header() {
               />
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen((p) => !p)}
-              className="lg:hidden h-9 w-9 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] inline-flex items-center justify-center text-[#24333C]"
-              aria-label="Buka menu navigasi"
-            >
-              {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
           </div>
         </div>
 
@@ -407,8 +395,8 @@ export default function Header() {
           </div>
         ) : null}
 
-        <SidebarMobile isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
       </header>
+      <SidebarMobile />
     </>
   );
 }

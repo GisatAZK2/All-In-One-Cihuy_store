@@ -36,7 +36,7 @@ export default function About() {
             >
               <img
                 alt="Young girl with curly hair writing in a notebook at a desk in a classroom"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
                 src="https://storage.googleapis.com/a1aa/image/7b563a04-d554-43b3-d194-e4e0f37554e5.jpg"
                 onError={(e) => {
                   e.target.src = 'https://via.placeholder.com/300';
@@ -52,7 +52,7 @@ export default function About() {
             >
               <img
                 alt="Young girl with curly hair using a tablet device while sitting at a table"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
                 src="https://storage.googleapis.com/a1aa/image/7cacf0c3-8c11-4773-7d89-9087bf90956d.jpg"
                 onError={(e) => {
                   e.target.src = 'https://via.placeholder.com/300';
@@ -86,7 +86,7 @@ export default function About() {
             >
               <img
                 alt="Young girl with curly hair writing in a notebook at a desk in a classroom"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
                 src="https://storage.googleapis.com/a1aa/image/7b563a04-d554-43b3-d194-e4e0f37554e5.jpg"
                 onError={(e) => {
                   e.target.src = 'https://via.placeholder.com/300';

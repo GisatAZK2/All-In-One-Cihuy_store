@@ -3,6 +3,7 @@ import { HelmetProvider, Helmet } from '@/components/legacy-head';
 import SweetAlert from '../../Ui/SweetAlert';
 import { Loader2 } from 'lucide-react';
 import { useMenuFlashSale } from '../../hooks/Menu/useMenuFlashSale';
+import Error from '../../layout/Error';
 
 const ProductDesign = lazy(() => import('../../Ui/ProductDesign'));
 
@@ -18,14 +19,7 @@ const ProductCardSkeleton = () => (
 
 // Komponen utama Flash Sale Menu
 const MenuFlashSale = () => {
-  const { flashSale, products, loading, error, showErrorAlert, setShowErrorAlert, timeLeft } = useMenuFlashSale();
-
-  // Fungsi buat text header berdasarkan status
-  const getHeaderText = () => {
-    if (loading) return 'Loading Flash Sale...';
-    if (!flashSale) return 'FLASH SALE';
-    return flashSale.display_status === 'ongoing' ? 'FLASH SALE SEDANG BERLANGSUNG!' : 'FLASH SALE SEGERA DIMULAI!';
-  };
+  const { products, loading, error, showErrorAlert, setShowErrorAlert, timeLeft } = useMenuFlashSale();
 
   return (
     <HelmetProvider>
@@ -65,7 +59,7 @@ const MenuFlashSale = () => {
                   Penawaran Terbatas UMKM
                 </span>
                 <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#24333C]">
-                  {getHeaderText()}
+                  FLASH SALE
                 </h1>
               </div>
             </div>

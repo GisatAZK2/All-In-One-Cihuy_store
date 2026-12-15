@@ -9,6 +9,7 @@ import RatingItem from '../content/StatusPesanan/RatingItem';
 import ChatModal from '../content/StatusPesanan/ChatModal';
 import { useStatusPesanan } from '../../hooks/Menu/useMenuStatusPesanan';
 import { formatDate, formatPrice, getStatusText, getProgressWidth, slugify } from '../../utils/Menu/MenustatusPesananUtils';
+import OrderSectionTabs from '../content/StatusPesanan/OrderSectionTabs';
 
 const StatusPesanan = () => {
   const navigate = useNavigate();
@@ -302,17 +303,7 @@ const StatusPesanan = () => {
               onClose={modalState.alert.type === 'success' ? closeModal : () => setModalState((prev) => ({ ...prev, alert: null }))}
             />
           )}
-          <div className="flex gap-2 mb-6 bg-white border border-[#DDE5EA] rounded-2xl p-1.5">
-            <button className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#FFEEB3] border border-[#24333C] text-[#24333C]">
-              Status Pesanan
-            </button>
-            <button
-              onClick={() => navigate('/riwayatpesanan')}
-              className="flex-1 py-2.5 rounded-xl text-xs font-bold text-[#526470] hover:text-[#24333C] hover:bg-[#F8FAFC] transition-colors cursor-pointer"
-            >
-              Riwayat Pesanan
-            </button>
-          </div>
+          <OrderSectionTabs />
           {loading ? (
             <div className="flex flex-col items-center justify-center min-h-[40vh] bg-white border border-[#DDE5EA] rounded-2xl">
               <FaSpinner className="animate-spin text-[#F47321] text-3xl" aria-hidden="true" />

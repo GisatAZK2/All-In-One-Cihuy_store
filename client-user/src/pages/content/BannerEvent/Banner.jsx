@@ -107,7 +107,7 @@ function Banner() {
     if (slide.target.startsWith('#')) {
       const el = document.querySelector(slide.target);
       if (el) el.scrollIntoView({ behavior: 'smooth' });
-      else navigate('/home?sort=Terdekat');
+      else navigate('/home?sort=Semua');
       return;
     }
     navigate(slide.target);
@@ -191,7 +191,7 @@ function Banner() {
               <img
                 src={activeSlide.image}
                 alt={activeSlide.title}
-                className="w-full h-full object-cover rounded-xl"
+                className="w-full h-full object-contain rounded-xl"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}

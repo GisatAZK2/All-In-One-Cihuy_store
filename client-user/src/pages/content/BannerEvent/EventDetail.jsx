@@ -151,7 +151,7 @@ const BannerEventDetail = () => {
           <h3 className="text-lg font-bold text-[#24333C]">{error}</h3>
           <button
             type="button"
-            onClick={() => navigate('/home?sort=Terdekat')}
+            onClick={() => navigate('/home?sort=Semua')}
             className="px-5 py-2.5 bg-[#F47321] hover:bg-[#D96218] text-white rounded-[8px] text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
           >
             Kembali ke Beranda
@@ -260,7 +260,7 @@ const BannerEventDetail = () => {
                                 loading="lazy"
                                 src={allImages[0]}
                                 alt={`Gambar produk ${product.product_name}`}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-contain"
                                 onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
                               />
                             ) : (
@@ -342,7 +342,7 @@ const BannerEventDetail = () => {
                   <img
                     src={eventDetails.banner_url}
                     alt={eventDetails.title}
-                    className="w-full h-auto object-cover"
+                    className="w-full h-auto object-contain"
                   />
                 </div>
 

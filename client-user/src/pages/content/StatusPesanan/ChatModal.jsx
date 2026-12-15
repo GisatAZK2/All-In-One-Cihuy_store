@@ -208,7 +208,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
           <img
             src={storeImage || '/placeholder-store.png'}
             alt={storeName}
-            className="w-12 h-12 rounded-full object-cover border-2 border-white"
+            className="w-12 h-12 rounded-full object-contain border-2 border-white"
             onError={(e) => (e.target.src = '/placeholder-store.png')}
           />
           <div className="flex-1">
@@ -254,7 +254,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                     <img
                       src={msg.meta?.url || msg.body}
                       alt="Chat image"
-                      className="max-w-full h-auto rounded-lg max-h-48 object-cover cursor-pointer"
+                      className="max-w-full h-auto rounded-lg max-h-48 object-contain cursor-pointer"
                       onClick={() => handleImageClick(msg.meta?.url || msg.body)}
                       onError={(e) => {
                         e.target.src = '/placeholder-image.png';
@@ -349,7 +349,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                     <img
                       src={URL.createObjectURL(selectedFile)}
                       alt="Selected image"
-                      className="w-12 h-12 object-cover rounded-lg border border-yellow-300 mr-2"
+                      className="w-12 h-12 object-contain rounded-lg border border-yellow-300 mr-2"
                     />
                     <span className="text-sm font-poppins text-gray-700 truncate max-w-[150px]">
                       {selectedFile.name}

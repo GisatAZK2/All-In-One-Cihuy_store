@@ -91,19 +91,24 @@ export const generateRandomCode = () => {
 // Format product data
 export const formatProduct = (data) => {
   if (!data || !data.product) throw new Error('Data produk tidak valid');
-  const rawSold = data.product.terjual;
+  const rawProduct = data.product;
+  const rawSold = rawProduct.terjual;
   const formattedProduct = {
-    id: data.product.id,
-    name: data.product.product_name,
-    description: data.product.product_description,
-    price: data.product.product_price,
-    stock: data.product.stock,
-    category_id: data.product.category_id,
-    discount: data.product.discountPercentage || 0,
+    id: rawProduct.id,
+    name: rawProduct.product_name,
+    description: rawProduct.product_description,
+    price: rawProduct.product_price,
+    originalPrice: rawProduct.originalPrice ?? rawProduct.original_price ?? rawProduct.product_price,
+    finalPrice: rawProduct.finalPrice ?? rawProduct.final_price ?? rawProduct.product_final_price ?? rawProduct.product_price,
+    stock: rawProduct.stock,
+    category_id: rawProduct.category_id,
+    discount: rawProduct.applied_discount || rawProduct.discountPercentage || rawProduct.discount_percentage || rawProduct.discount || 0,
+    discount_source: rawProduct.discount_source || rawProduct.discountSource || [],
+    discount_details: rawProduct.discount_details || rawProduct.discountDetails || {},
     sold: Number(rawSold) || 0,
-    rating: data.product.rating || 0,
+    rating: rawProduct.rating || 0,
     images: (() => {
-      let images = data.product.product_image_url;
+      let images = rawProduct.product_image_url;
       if (typeof images === 'string') {
         try {
           images = JSON.parse(images);
@@ -115,11 +120,17 @@ export const formatProduct = (data) => {
         ? images.filter(Boolean).map((url) => (url.startsWith('/images') ? `/proxy${url}` : url))
         : [images].filter(Boolean).map((url) => (url.startsWith('/images') ? `/proxy${url}` : url));
     })(),
-    keywords: data.product.keywords || [],
-    variants: (data.product.variants || []).map((variant) => ({
+    keywords: rawProduct.keywords || [],
+    variants: (rawProduct.variants || []).map((variant) => ({
       id: variant.id,
       name: variant.variant_name,
       price: variant.variant_price,
+      original_price: variant.original_price ?? variant.originalPrice ?? variant.variant_price,
+      final_price: variant.final_price ?? variant.finalPrice ?? variant.variant_final_price ?? variant.variant_price,
+      applied_discount: variant.applied_discount || variant.discountPercentage || variant.variant_discount_percentage || variant.discount_percentage || 0,
+      discountPercentage: variant.discountPercentage || variant.applied_discount || variant.variant_discount_percentage || variant.discount_percentage || 0,
+      discount_source: variant.discount_source || variant.discountSource || [],
+      discount_details: variant.discount_details || variant.discountDetails || {},
       stock: variant.variant_stock,
       image: variant.variant_image_url
         ? variant.variant_image_url.startsWith('/images')
@@ -128,17 +139,17 @@ export const formatProduct = (data) => {
         : null,
     })),
     seller: {
-      id: data.product.seller?.id || null,
-      store_name: data.product.seller?.store_name || 'Unknown Store',
-      store_image_url: data.product.seller?.store_image_url
-        ? data.product.seller.store_image_url.startsWith('/images')
-          ? `/proxy${data.product.seller.store_image_url}`
-          : data.product.seller.store_image_url
+      id: rawProduct.seller?.id || null,
+      store_name: rawProduct.seller?.store_name || 'Unknown Store',
+      store_image_url: rawProduct.seller?.store_image_url
+        ? rawProduct.seller.store_image_url.startsWith('/images')
+          ? `/proxy${rawProduct.seller.store_image_url}`
+          : rawProduct.seller.store_image_url
         : 'https://via.placeholder.com/150?text=No+Image',
-      store_address: data.product.seller?.store_address || 'Unknown Address',
-      is_official: data.product.seller?.is_official || false,
-  is_delivery_available: data.product.seller?.is_delivery_available || false,
-  delivery_fee: Number(data.product.seller?.delivery_fee) || 0,
+      store_address: rawProduct.seller?.store_address || 'Unknown Address',
+      is_official: rawProduct.seller?.is_official || false,
+      is_delivery_available: rawProduct.seller?.is_delivery_available || false,
+      delivery_fee: Number(rawProduct.seller?.delivery_fee) || 0,
     },
   };
   return formattedProduct;

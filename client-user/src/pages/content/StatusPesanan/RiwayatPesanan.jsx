@@ -6,6 +6,7 @@ import SweetAlert from '../../../Ui/SweetAlert';
 import { getCanceledOrders, getReceivedOrders, getOrderById } from '../../../api/CartGet';
 import OrderItem from './OrderItem';
 import { formatDate, formatPrice, getStatusText } from '../../../utils/StatusOrderUtils';
+import OrderSectionTabs from './OrderSectionTabs';
 
 function RiwayatPesanan() {
   const navigate = useNavigate();
@@ -138,6 +139,7 @@ function RiwayatPesanan() {
             />
           )}
 
+          <OrderSectionTabs />
           <div className="flex bg-white border border-[#DCE3E9] rounded-xl p-1.5 gap-1.5">
             <button
               type="button"
@@ -179,7 +181,7 @@ function RiwayatPesanan() {
               </p>
               <button
                 type="button"
-                onClick={() => navigate('/home?sort=Terdekat')}
+                onClick={() => navigate('/home?sort=Semua')}
                 className="mt-4 bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold py-2.5 px-6 rounded-[8px] transition-colors cursor-pointer"
               >
                 Belanja Sekarang

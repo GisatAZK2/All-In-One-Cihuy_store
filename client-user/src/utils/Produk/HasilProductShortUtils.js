@@ -1,4 +1,30 @@
-import { getNearbyProducts, getCheapestProducts, getBestSellingProducts } from '../../api/ProductGet';
+import {
+  getAllProducts,
+  getNearbyProducts,
+  getCheapestProducts,
+  getBestSellingProducts,
+} from '../../api/ProductGet';
+
+const normalizeDiscountSources = (sources) => {
+  if (Array.isArray(sources)) return sources.map(String);
+  return sources ? [String(sources)] : [];
+};
+
+const hasFlashSale = (product) =>
+  product.flashSale ||
+  normalizeDiscountSources(product.discountSource).includes('flash_sale') ||
+  product.variants?.some(
+    (variant) =>
+      variant.flashSale || normalizeDiscountSources(variant.discount_source).includes('flash_sale')
+  );
+
+const hasStoreDiscount = (product) =>
+  normalizeDiscountSources(product.discountSource).includes('store_discount') ||
+  product.variants?.some((variant) =>
+    normalizeDiscountSources(variant.discount_source).includes('store_discount')
+  );
+
+const promoPriority = (product) => (hasFlashSale(product) ? 0 : hasStoreDiscount(product) ? 1 : 2);
 
 // Map products from API response to formatted structure
 const mapProducts = (products) => {
@@ -8,20 +34,25 @@ const mapProducts = (products) => {
     name: product.product_name,
     price: product.finalPrice || product.product_price,
     originalPrice: product.product_price,
-    discountPercentage: product.discountPercentage || 0,
+    discountPercentage: Number(product.discountPercentage || 0),
+    discountSource: normalizeDiscountSources(product.discountSource),
+    flashSale: normalizeDiscountSources(product.discountSource).includes('flash_sale'),
     images: parseImageUrls(product.product_image_url),
-    variants: product.variants.map((variant) => ({
+    variants: (Array.isArray(product.variants) ? product.variants : []).map((variant) => ({
       ...variant,
       id: variant.id,
       variant_image_url: variant.variant_image_url || product.product_image_url,
       variant_name: variant.variant_name,
       final_price: variant.final_price || variant.variant_price,
       original_price: variant.original_price || variant.variant_price,
+      discountPercentage: Number(variant.applied_discount || variant.discountPercentage || 0),
+      discount_source: normalizeDiscountSources(variant.discount_source),
+      flashSale: normalizeDiscountSources(variant.discount_source).includes('flash_sale'),
     })),
-    distanceInKm: product.distanceInKm || null,
+    distanceInKm: product.distanceInKm ?? null,
     seller_name: product.seller_name || product.sellerName || 'Unknown Seller',
     stock: product.finalStock || product.stock || 0,
-    sold: product.sold || product.terjual || 0,
+    sold: Number(product.sold || product.terjual || product.total_terjual || product.total_sold || 0),
   }));
 };
 
@@ -109,17 +140,33 @@ const fetchProducts = async (option, userLocation, setProducts, setLoading, setE
         limit: 20,
         offset: 0,
       });
+    } else if (option === 'Promo' || option === 'Semua') {
+      response = await getAllProducts({ limit: 50, offset: 0 });
     }
-    if (!response.products || response.products.length === 0) {
-      throw new Error('Tidak ada produk ditemukan');
-    }
-    const mappedProducts = mapProducts(response.products);
+    const mappedProducts = mapProducts(Array.isArray(response?.products) ? response.products : []);
     let filteredProducts = mappedProducts;
     if (option === 'Terlaris') {
       filteredProducts = mappedProducts.filter((product) => (product.sold || 0) > 0);
     }
+    if (option === 'Promo') {
+      filteredProducts = mappedProducts
+        .filter((product) => hasFlashSale(product) || hasStoreDiscount(product))
+        .sort((a, b) => {
+          return promoPriority(a) - promoPriority(b) || (b.sold || 0) - (a.sold || 0);
+        });
+    }
+    if (option === 'Terdekat') {
+      filteredProducts = mappedProducts.sort((a, b) => {
+        return (
+          promoPriority(a) - promoPriority(b) ||
+          (a.distanceInKm ?? Number.POSITIVE_INFINITY) - (b.distanceInKm ?? Number.POSITIVE_INFINITY) ||
+          (b.sold || 0) - (a.sold || 0)
+        );
+      });
+    }
     if (!filteredProducts || filteredProducts.length === 0) {
-      throw new Error('Tidak ada produk ditemukan');
+      setProducts([]);
+      return;
     }
     setProducts(filteredProducts);
   } catch (err) {

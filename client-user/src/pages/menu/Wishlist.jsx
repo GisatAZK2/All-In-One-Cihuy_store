@@ -103,7 +103,7 @@ export default function Wishlist() {
                 >
                   <div className="aspect-[4/3] bg-[#F8FAFC] border-b border-[#DDE5EA] flex items-center justify-center overflow-hidden">
                     {img ? (
-                      <img src={img} alt={p?.product_name || 'Produk'} className="w-full h-full object-cover" />
+                      <img src={img} alt={p?.product_name || 'Produk'} className="w-full h-full object-contain" />
                     ) : (
                       <ImageOff className="w-8 h-8 text-[#8EA8C3]" />
                     )}

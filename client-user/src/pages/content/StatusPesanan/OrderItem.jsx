@@ -38,7 +38,7 @@ const OrderItem = ({ item, index, itemPrice }) => {
       <img
         src={productImage}
         alt={productName}
-        className="w-20 h-20 rounded-md object-cover"
+        className="w-20 h-20 rounded-md object-contain"
         onError={(e) => (e.target.src = 'https://placehold.co/400x400?text=No+Image')}
         loading="lazy"
       />

@@ -171,7 +171,7 @@ const SellerDesign = ({ seller }) => {
             <img
               src={imageError || !seller.store_image_url ? '/Logo-Aplikasi.svg' : seller.store_image_url}
               alt={`${seller.store_name} logo`}
-              className="w-14 h-14 rounded-full object-cover border border-[#DCE3E9] hover:border-[#24333C] transition-colors cursor-pointer bg-[#FFFDF7]"
+              className="w-14 h-14 rounded-full object-contain border border-[#DCE3E9] hover:border-[#24333C] transition-colors cursor-pointer bg-[#FFFDF7]"
               onError={handleImageError}
               onClick={handleImageClick}
               tabIndex={0}

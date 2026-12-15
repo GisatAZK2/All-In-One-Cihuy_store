@@ -16,7 +16,7 @@ const FormAuth = ({ children, alertConfig, setAlertConfig, title, subtitle }) =>
 
       {/* White Top Header */}
       <header className="h-16 bg-white border-b border-[#DCE3E9] px-4 sm:px-12 lg:px-16 flex items-center justify-between shrink-0">
-        <Link to="/home?sort=Terdekat" className="flex items-center gap-3">
+        <Link to="/home?sort=Semua" className="flex items-center gap-3">
           <div className="h-9 w-9 rounded-lg bg-[#FFEEB3] border border-[#24333C] p-1.5 flex items-center justify-center shrink-0">
             <img alt="CIHUY Store Logo" className="w-full h-full object-contain" src="/Logo-Aplikasi.svg" />
           </div>
@@ -45,7 +45,7 @@ const FormAuth = ({ children, alertConfig, setAlertConfig, title, subtitle }) =>
             Pusat Bantuan
           </Link>
           <Link
-            to="/home?sort=Terdekat"
+            to="/home?sort=Semua"
             className="px-3 py-1.5 rounded-[6px] border border-[#DCE3E9] bg-[#F8FAFC] hover:border-[#24333C] text-[#24333C] transition-colors"
           >
             ← Beranda

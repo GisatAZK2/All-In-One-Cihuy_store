@@ -74,7 +74,7 @@ export default function ProdukKategori() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => (window.location.href = '/home?sort=Terdekat')}
+                  onClick={() => (window.location.href = '/home?sort=Semua')}
                   className="bg-[#F47321] hover:bg-[#D96218] text-white font-bold px-5 py-2.5 rounded-[8px] transition-colors text-xs cursor-pointer"
                 >
                   Kembali ke Beranda

@@ -738,7 +738,7 @@ export default function EditProfile() {
                         console.log('EditProfile: Profile image load error');
                       }}
                       alt="Pratinjau Avatar"
-                      className="rounded-full w-32 h-32 object-cover border-4 border-yellow-100"
+                      className="rounded-full w-32 h-32 object-contain border-4 border-yellow-100"
                       loading="lazy"
                     />
                     {isProfileImageLoading && (

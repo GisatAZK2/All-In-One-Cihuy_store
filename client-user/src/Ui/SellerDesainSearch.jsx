@@ -55,7 +55,7 @@ function SellerDesign({ seller }) {
           <img
             src={imageError || !seller.store_image_url ? 'https://via.placeholder.com/80' : seller.store_image_url}
             alt={seller.store_name}
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-white shadow-sm hover:scale-105 transition-transform duration-200 cursor-pointer"
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-contain border-2 border-white shadow-sm hover:scale-105 transition-transform duration-200 cursor-pointer"
             onError={handleImageError}
             onClick={handleImageClick}
           />

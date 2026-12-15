@@ -724,6 +724,11 @@ async function ensureSchema(knex = getKnex()) {
   await addColumnIfMissing('orders', 'delivery_proof_url', (t) => t.text('delivery_proof_url'));
   await addColumnIfMissing('orders', 'delivery_confirmed_at', (t) => t.timestamp('delivery_confirmed_at'));
   await addColumnIfMissing('orders', 'distance_km', (t) => t.double('distance_km'));
+
+  await addColumnIfMissing('user_balances', 'withdrawable_balance', (t) => t.double('withdrawable_balance'));
+  await knex('user_balances')
+    .whereNull('withdrawable_balance')
+    .update({ withdrawable_balance: knex.ref('balance') });
 }
 
 module.exports = { ensureSchema };
