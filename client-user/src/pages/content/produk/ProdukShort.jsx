@@ -1,111 +1,125 @@
 import { lazy, Suspense } from 'react';
-import { Loader2, MapPin } from 'lucide-react';
+import { MapPin, Package } from 'lucide-react';
 import Error from '../../../layout/Error';
 import { useHasilShort } from '../../../hooks/Produk/useProdukHasilShort';
 
 const ProductDesign = lazy(() => import('../../../Ui/ProductDesign'));
 const SkeletonProductCard = lazy(() => import('../../../Ui/SkeletonProductCard'));
 
-// HasilShort component for displaying sorted products
+const productTabs = [
+  { value: 'Terdekat', label: 'Terdekat' },
+  { value: 'Promo', label: 'Produk Promo' },
+  { value: 'Terlaris', label: 'Terlaris' },
+  { value: 'Terhemat', label: 'Terhemat' },
+  { value: 'Semua', label: 'Semua produk' },
+];
+
 export default function HasilShort() {
-  // Initialize state and handlers from custom hook
   const {
     selectedOption,
     products,
     loading,
     error,
-    locationPermission,
+    userLocation,
     locationError,
-    showSpinner,
     titleMap,
     requestLocationPermission,
+    selectOption,
   } = useHasilShort();
 
+  const needsLocation = selectedOption === 'Terdekat';
+  const needsLocationPermission = needsLocation && !userLocation;
+  const isLoading = loading;
+
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" aria-labelledby="home-product-heading">
       <div className="bg-white border border-[#DDE5EA] rounded-3xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE5EA] pb-3.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-lg sm:text-xl font-extrabold text-[#24333C] tracking-tight">
-              {titleMap[selectedOption] || 'Produk UMKM Terdekat'}
+        <div className="border-b border-[#DDE5EA] pb-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="home-product-heading" className="text-lg sm:text-xl font-extrabold text-[#24333C] tracking-tight">
+              {titleMap[selectedOption] || titleMap.Terdekat}
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFEEB3] border border-[#24333C]/20 text-[#24333C]">
-              {selectedOption || 'Terdekat'}
-            </span>
+            {selectedOption === 'Terdekat' ? (
+              <span className="text-xs font-semibold text-[#526470]">
+                Flash sale, diskon toko, lalu terlaris
+              </span>
+            ) : null}
+          </div>
+
+          <div className="-mx-1 overflow-x-auto px-1 pb-1">
+            <div className="flex w-max min-w-full gap-2" role="group" aria-label="Filter produk">
+              {productTabs.map((tab) => {
+                const isSelected = selectedOption === tab.value;
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => selectOption(tab.value)}
+                    className={`min-h-10 rounded-lg border px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] focus-visible:ring-offset-2 ${
+                      isSelected
+                        ? 'border-[#24333C] bg-[#FFEEB3] text-[#24333C]'
+                        : 'border-[#DDE5EA] bg-white text-[#526470] hover:border-[#24333C]/50 hover:text-[#24333C]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
-        {showSpinner || loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="h-72 rounded-2xl bg-[#F8FAFC] border border-[#DDE5EA] animate-pulse" />
+
+        {isLoading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4" aria-label="Memuat produk">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Suspense key={index} fallback={<div className="h-72 rounded-2xl bg-[#F8FAFC] border border-[#DDE5EA] animate-pulse" />}>
+                <SkeletonProductCard />
+              </Suspense>
             ))}
           </div>
-        ) : locationPermission === 'prompt' || locationPermission === 'denied' ? (
-          selectedOption === 'Terdekat' ? (
-            <div className="flex flex-col items-center justify-center py-12 px-4 text-center space-y-3">
-              <div className="h-14 w-14 rounded-2xl bg-[#FFEEB3] border border-[#24333C]/15 flex items-center justify-center">
-                <MapPin className="w-7 h-7 text-[#F47321]" />
-              </div>
-              <p className="text-sm font-semibold text-[#526470] max-w-md">
-                Aktifkan izin lokasi untuk melihat produk UMKM terdekat dari posisi Anda secara otomatis.
-              </p>
-              <button
-                type="button"
-                onClick={requestLocationPermission}
-                className="px-5 py-2.5 rounded-xl bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold transition-colors cursor-pointer"
-              >
-                Izinkan Akses Lokasi
-              </button>
-            </div>
-          ) : (
-            <>
-              {locationError ? (
-                <p className="text-center text-xs font-semibold text-[#F47321] mb-3">{locationError}</p>
-              ) : null}
-              {error ? (
-                <div className="mt-4">
-                  <Error message={error} />
-                </div>
-              ) : products.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-fr">
-                  {products.map((product) => (
-                    <Suspense key={product.id} fallback={<SkeletonProductCard />}>
-                      <ProductDesign product={product} showDistance={selectedOption === 'Terdekat'} />
-                    </Suspense>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center text-xs font-semibold text-[#526470] py-10">
-                  {`Tidak ada produk ${selectedOption.toLowerCase()} ditemukan`}
-                </div>
-              )}
-            </>
-          )
-        ) : (
+        ) : needsLocationPermission ? (
+          <div className="flex flex-col items-center justify-center py-10 px-4 text-center space-y-3">
+            <MapPin className="w-8 h-8 text-[#F47321]" aria-hidden="true" />
+            <p className="text-sm font-semibold text-[#526470] max-w-md">
+              Izinkan akses lokasi untuk mengurutkan produk UMKM dari yang paling dekat.
+            </p>
+            {locationError ? <p className="text-xs font-semibold text-[#C82828]">{locationError}</p> : null}
+            <button
+              type="button"
+              onClick={requestLocationPermission}
+              className="min-h-10 px-5 py-2.5 rounded-xl bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24333C] focus-visible:ring-offset-2 cursor-pointer"
+            >
+              Izinkan akses lokasi
+            </button>
+          </div>
+        ) : error ? (
+          <div className="py-6">
+            <Error message={error} />
+          </div>
+        ) : products.length > 0 ? (
           <>
-            {locationError ? (
-              <p className="text-center text-xs font-semibold text-[#F47321] mb-3">{locationError}</p>
+            {locationError && needsLocation ? (
+              <p className="text-xs font-semibold text-[#C82828]">{locationError}</p>
             ) : null}
-            {error ? (
-              <div className="mt-4">
-                <Error message={error} />
-              </div>
-            ) : products.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-fr">
-                {products.map((product) => (
-                  <Suspense key={product.id} fallback={<SkeletonProductCard />}>
-                    <ProductDesign product={product} showDistance={selectedOption === 'Terdekat'} />
-                  </Suspense>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center text-xs font-semibold text-[#526470] py-10">
-                {selectedOption === 'Terdekat'
-                  ? 'Tidak ada produk ditemukan'
-                  : `Tidak ada produk ${selectedOption.toLowerCase()} ditemukan`}
-              </div>
-            )}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-fr">
+              {products.map((product) => (
+                <Suspense key={product.id} fallback={<SkeletonProductCard />}>
+                  <ProductDesign product={product} showDistance={needsLocation} />
+                </Suspense>
+              ))}
+            </div>
           </>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-10 px-4 text-center space-y-2">
+            <Package className="w-8 h-8 text-[#8EA8C3]" aria-hidden="true" />
+            <p className="text-sm font-bold text-[#24333C]">
+              {selectedOption === 'Promo' ? 'Belum ada promo aktif' : `Belum ada produk ${selectedOption.toLowerCase()}`}
+            </p>
+            <p className="text-xs text-[#526470] max-w-md">
+              Coba pilihan produk lain untuk melihat penawaran UMKM yang tersedia.
+            </p>
+          </div>
         )}
       </div>
     </section>

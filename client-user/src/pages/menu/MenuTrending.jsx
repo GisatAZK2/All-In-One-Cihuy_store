@@ -113,7 +113,7 @@ const ProductDesign = ({ product, trending = false }) => {
               loading="lazy"
               src={allImages[0]}
               alt={`Gambar produk ${productName}`}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain"
               onLoad={() => setIsImageLoading(false)}
               onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
             />

@@ -137,7 +137,7 @@ const MenuKeranjang = () => {
                             <img
                               src={currentImage}
                               alt={item.productName}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-contain"
                               loading="lazy"
                             />
                           ) : (

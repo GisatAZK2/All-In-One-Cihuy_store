@@ -92,7 +92,7 @@ const RatingItem = ({ item, ratingItem, handleRatingChange, handleImageUpload })
           <img
             src={productImage}
             alt={productName}
-            className="w-16 h-16 rounded-md object-cover"
+            className="w-16 h-16 rounded-md object-contain"
             onError={(e) => {
               console.error('RatingItem image load error:', {
                 productName,
@@ -119,7 +119,7 @@ const RatingItem = ({ item, ratingItem, handleRatingChange, handleImageUpload })
         <img
           src={productImage}
           alt={productName}
-          className="w-16 h-16 rounded-md object-cover"
+          className="w-16 h-16 rounded-md object-contain"
           onError={(e) => {
             console.error('RatingItem image load error:', {
               productName,
@@ -175,7 +175,7 @@ const RatingItem = ({ item, ratingItem, handleRatingChange, handleImageUpload })
                 key={idx}
                 src={URL.createObjectURL(image)}
                 alt={`Preview ${idx}`}
-                className="w-16 h-16 object-cover rounded"
+                className="w-16 h-16 object-contain rounded"
               />
             ))}
           </div>

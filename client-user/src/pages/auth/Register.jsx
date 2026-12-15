@@ -72,7 +72,7 @@ const Register = () => {
               <img
                 src={typeof formData.avatar === 'string' ? formData.avatar : URL.createObjectURL(formData.avatar)}
                 alt="Avatar Preview"
-                className="w-full h-full rounded-full object-cover"
+                className="w-full h-full rounded-full object-contain"
               />
             ) : (
               <div className="flex flex-col items-center justify-center h-full">

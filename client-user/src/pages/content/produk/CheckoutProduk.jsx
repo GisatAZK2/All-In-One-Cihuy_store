@@ -374,7 +374,7 @@ const OrderSummary = ({
                 >
                   <div className="w-16 h-16 rounded-xl bg-white border border-[#DDE5EA] overflow-hidden shrink-0">
                     {imageSrc ? (
-                      <img src={imageSrc} alt={product.name} className="w-full h-full object-cover" />
+                      <img src={imageSrc} alt={product.name} className="w-full h-full object-contain" />
                     ) : null}
                   </div>
                   <div className="flex-1 min-w-0">

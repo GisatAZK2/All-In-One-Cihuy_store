@@ -86,6 +86,23 @@ export async function getCategoryById(id) {
   }
 }
 
+export async function getAllCategories() {
+  try {
+    const response = await fetch(`${APP_URL}/categories/all`, {
+      method: 'GET',
+      headers: HEADERS,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Gagal mengambil daftar kategori: ${response.status} ${response.statusText}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    throw new Error(error.message);
+  }
+}
+
 export const getSellerByName = async (name) => {
   try {
     const response = await fetch(`/api/sellers?name=${encodeURIComponent(name)}`, {

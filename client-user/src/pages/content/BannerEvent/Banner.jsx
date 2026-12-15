@@ -191,7 +191,7 @@ function Banner() {
               <img
                 src={activeSlide.image}
                 alt={activeSlide.title}
-                className="w-full h-full object-cover rounded-xl"
+                className="w-full h-full object-contain rounded-xl"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}

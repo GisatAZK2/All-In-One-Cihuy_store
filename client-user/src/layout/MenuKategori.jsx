@@ -1,40 +1,44 @@
-import React, { useState } from 'react';
-import MenuKategoriUI from '../Ui/MenuKategori';
+import { useEffect, useState } from 'react';
+import MenuKategoriUI, { initialCategories } from '../Ui/MenuKategori';
+import { getAllCategories } from '../api/ProductGet';
 
-// Function to sanitize name for URL
-const sanitizeName = (name) => {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-};
+export default function MenuKategori() {
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-const MenuKategori = ({ categories, loading }) => {
-  const [imageErrors, setImageErrors] = useState({});
-  const [hoveredItem, setHoveredItem] = useState(null);
+  useEffect(() => {
+    let active = true;
 
-  const handleCategoryClick = (categoryId, categoryName) => {
-    const sanitizedName = sanitizeName(categoryName);
-    window.location.href = `/kategori/${sanitizedName}/${categoryId}?categoryName=${encodeURIComponent(categoryName)}`;
-  };
+    const loadCategories = async () => {
+      try {
+        const response = await getAllCategories();
+        const loadedCategories = Array.isArray(response?.categories)
+          ? response.categories
+              .filter((category) => category?.id && category?.name)
+              .map((category) => ({
+                category_id: String(category.id),
+                name: String(category.name),
+                icon:
+                  initialCategories.find(
+                    (localCategory) =>
+                      localCategory.name.toLowerCase() === String(category.name).toLowerCase()
+                  )?.icon || '',
+              }))
+          : [];
 
-  const handleImageError = (categoryName) => {
-    setImageErrors((prev) => ({ ...prev, [categoryName]: true }));
-  };
+        if (active) setCategories(loadedCategories.length ? loadedCategories : initialCategories);
+      } catch {
+        if (active) setCategories(initialCategories);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
 
-  return (
-    <MenuKategoriUI
-      categories={categories ? categories.map(category => ({
-        ...category,
-        icon: imageErrors[category.name] ? 'https://via.placeholder.com/80' : category.icon
-      })) : undefined}
-      loading={loading}
-      onCategoryClick={handleCategoryClick}
-      onImageError={handleImageError}
-      hoveredItem={hoveredItem}
-      setHoveredItem={setHoveredItem}
-    />
-  );
-};
+    loadCategories();
+    return () => {
+      active = false;
+    };
+  }, []);
 
-export default React.memo(MenuKategori);
+  return <MenuKategoriUI categories={categories} loading={loading} />;
+}

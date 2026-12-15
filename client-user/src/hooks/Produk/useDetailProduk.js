@@ -56,14 +56,41 @@ export const useProductDetail = ({ initialProduct }) => {
 
   // Calculate product price
   const calculatePrice = useCallback(() => {
-    if (!product) return { original: 0, discounted: 0 };
-    const basePrice = hasVariants
-      ? product.variants[currentVariantIndex]?.price || product.price
-      : product.price;
-    const discount = product.discount || 0;
+    if (!product) return { original: 0, discounted: 0, discountPercentage: 0 };
+
+    const activeVariant = hasVariants ? product.variants[currentVariantIndex] : null;
+    const original = Number(
+      activeVariant?.original_price ??
+        activeVariant?.price ??
+        product.originalPrice ??
+        product.price ??
+        0
+    );
+    const discount = Number(
+      activeVariant?.applied_discount ||
+        activeVariant?.discountPercentage ||
+        product.discount ||
+        0
+    );
+    const reportedFinalPrice = Number(
+      activeVariant?.final_price ??
+        activeVariant?.finalPrice ??
+        (!hasVariants ? product.finalPrice ?? product.final_price : undefined)
+    );
+    const discounted = Number.isFinite(reportedFinalPrice) && reportedFinalPrice < original
+      ? reportedFinalPrice
+      : discount > 0
+        ? original * (1 - discount / 100)
+        : Number.isFinite(reportedFinalPrice)
+          ? reportedFinalPrice
+          : original;
+
     return {
-      original: basePrice,
-      discounted: discount > 0 ? basePrice * (1 - discount / 100) : basePrice,
+      original,
+      discounted,
+      discountPercentage: original > discounted
+        ? Math.round(((original - discounted) / original) * 100)
+        : 0,
     };
   }, [product, hasVariants, currentVariantIndex]);
 

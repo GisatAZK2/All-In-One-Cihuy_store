@@ -260,7 +260,7 @@ const BannerEventDetail = () => {
                                 loading="lazy"
                                 src={allImages[0]}
                                 alt={`Gambar produk ${product.product_name}`}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-contain"
                                 onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
                               />
                             ) : (
@@ -342,7 +342,7 @@ const BannerEventDetail = () => {
                   <img
                     src={eventDetails.banner_url}
                     alt={eventDetails.title}
-                    className="w-full h-auto object-cover"
+                    className="w-full h-auto object-contain"
                   />
                 </div>
 
