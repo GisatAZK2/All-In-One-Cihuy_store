@@ -53,3 +53,4 @@ export function validateRequest(schemas: ValidationSchemas) {
   };
 }
 
+module.exports = { validateRequest };

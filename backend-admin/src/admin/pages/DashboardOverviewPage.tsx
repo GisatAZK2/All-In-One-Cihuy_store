@@ -1,298 +1,295 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Users,
   Tag,
   Calendar,
-  TrendingUp,
   Activity,
   DollarSign,
   Eye,
   RefreshCw,
   AlertCircle,
-  CheckCircle
-} from 'lucide-react'
-import { toast } from 'sonner'
+  CheckCircle,
+  ShieldCheck,
+  ArrowRight,
+  Store,
+} from 'lucide-react';
+import {
+  KpiStrip,
+  PageHeader,
+  StatusBadge,
+  enterprisePrimaryButtonClass,
+  enterpriseSecondaryButtonClass,
+} from '@/components/ui/enterprise-kit';
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
     sellers: 0,
     categories: 0,
-    events: 0
-  })
-  const [loading, setLoading] = useState(true)
-  const [recentActivity, setRecentActivity] = useState<any[]>([])
-  const [setupNeeded, setSetupNeeded] = useState(false)
+    events: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [setupNeeded, setSetupNeeded] = useState(false);
 
   useEffect(() => {
-    fetchStats()
-    checkSetupStatus()
-  }, [])
+    fetchStats();
+    checkSetupStatus();
+  }, []);
 
   const fetchStats = async () => {
     try {
-      const token = localStorage.getItem('admin_token')
+      const token = localStorage.getItem('admin_token');
       const response = await fetch('/api/stats', {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       if (response.ok) {
-        const data = await response.json()
-        setStats(data)
+        const data = await response.json();
+        setStats(data);
       } else {
-        console.error('Failed to fetch stats')
+        console.error('Failed to fetch stats');
       }
     } catch (error) {
-      console.error('Error fetching stats:', error)
+      console.error('Error fetching stats:', error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const checkSetupStatus = async () => {
     try {
-      const token = localStorage.getItem('admin_token')
-      const response = await fetch('/api/setup', { headers: { Authorization: `Bearer ${token}` } })
+      const token = localStorage.getItem('admin_token');
+      const response = await fetch('/api/setup', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (response.ok) {
-        const data = await response.json()
+        const data = await response.json();
         if (data.message === 'Manual setup required') {
-          setSetupNeeded(true)
+          setSetupNeeded(true);
         }
       }
     } catch (error) {
-      console.error('Error checking setup:', error)
+      console.error('Error checking setup:', error);
     }
-  }
+  };
 
   const handleRefresh = () => {
-    setLoading(true)
-    fetchStats()
-  }
-
-  const StatCard = ({ title, value, icon: Icon, trend, color = 'primary' }: any) => (
-    <Card className="relative overflow-hidden">
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">{title}</p>
-            <p className="text-2xl font-bold">{loading ? '...' : value}</p>
-            {trend && (
-              <div className="flex items-center mt-1 text-sm">
-                <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
-                <span className="text-green-500">{trend}</span>
-              </div>
-            )}
-          </div>
-          <div className={`p-3 rounded-full bg-${color}/10`}>
-            <Icon className={`h-6 w-6 text-${color}`} />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
+    setLoading(true);
+    fetchStats();
+  };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground">
-            Welcome to your admin dashboard. Manage your platform from here.
-          </p>
-        </div>
-        <Button onClick={handleRefresh} variant="outline" size="sm">
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh
-        </Button>
-      </div>
+      <PageHeader
+        badge="ADMIN CONSOLE"
+        title="Ringkasan Platform"
+        subtitle="Pantau pertumbuhan toko UMKM, kategori katalog, kampanye promo global, dan status layanan inti."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className={enterpriseSecondaryButtonClass}
+              disabled={loading}
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <span>Muat Ulang</span>
+            </button>
+            <Link href="/dashboard/kyc" className={enterprisePrimaryButtonClass}>
+              <ShieldCheck className="w-4 h-4" />
+              <span>Antrian KYC UMKM</span>
+            </Link>
+          </>
+        }
+      />
 
-      {/* Setup Alert */}
-      {setupNeeded && (
-        <Card className="border-orange-200 bg-orange-50 dark:bg-orange-900/10">
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <AlertCircle className="h-5 w-5 text-orange-500" />
-              <div className="flex-1">
-                <h3 className="font-semibold text-orange-800 dark:text-orange-200">
-                  Setup Required
-                </h3>
-                <p className="text-sm text-orange-700 dark:text-orange-300 mt-1">
-                  The superadmin table needs to be created in Supabase. Visit{' '}
-                  <code className="bg-orange-100 dark:bg-orange-800 px-1 rounded text-xs">
-                    /api/setup
-                  </code>
-                  {' '}for instructions.
-                </p>
-              </div>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => window.open('/api/setup', '_blank')}
-              >
-                View Setup
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Stats Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Sellers"
-          value={stats.sellers}
-          icon={Users}
-          trend="+12% from last month"
-          color="blue"
-        />
-        <StatCard
-          title="Categories"
-          value={stats.categories}
-          icon={Tag}
-          trend="+3 new this week"
-          color="green"
-        />
-        <StatCard
-          title="Global Events"
-          value={stats.events}
-          icon={Calendar}
-          trend="2 active events"
-          color="purple"
-        />
-        <StatCard
-          title="System Status"
-          value="Healthy"
-          icon={Activity}
-          color="emerald"
-        />
-      </div>
-
-      {/* Recent Activity & Quick Actions */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center">
-              <Activity className="h-5 w-5 mr-2" />
-              Quick Actions
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Button className="w-full justify-start" variant="outline" onClick={() => window.location.href = '/dashboard/categories'}>
-              <Tag className="h-4 w-4 mr-2" />
-              Create Category
-            </Button>
-            <Button className="w-full justify-start" variant="outline" onClick={() => window.location.href = '/dashboard/events'}>
-              <Calendar className="h-4 w-4 mr-2" />
-              Schedule Event
-            </Button>
-            <Button className="w-full justify-start" variant="outline" onClick={() => window.location.href = '/dashboard/reports'}>
-              <Eye className="h-4 w-4 mr-2" />
-              View Reports
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>System Health</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center">
-                <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                Database Connection
-              </span>
-              <Badge variant="success">Online</Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="flex items-center">
-                <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                API Services
-              </span>
-              <Badge variant="success">Healthy</Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="flex items-center">
-                <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                Authentication
-              </span>
-              <Badge variant="success">Active</Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="flex items-center">
-                {setupNeeded ? (
-                  <AlertCircle className="h-4 w-4 text-orange-500 mr-2" />
-                ) : (
-                  <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                )}
-                Admin Setup
-              </span>
-              <Badge variant={setupNeeded ? 'warning' : 'success'}>
-                {setupNeeded ? 'Pending' : 'Complete'}
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Additional Info */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Getting Started</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <p className="text-muted-foreground">
-              Welcome to your comprehensive admin dashboard! Here's what you can manage:
-            </p>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <div className="space-y-2">
-                <h4 className="font-semibold flex items-center">
-                  <Users className="h-4 w-4 mr-2" />
-                  Sellers
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  Manage seller accounts, store information, and delivery settings.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <h4 className="font-semibold flex items-center">
-                  <Tag className="h-4 w-4 mr-2" />
-                  Categories
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  Organize products with categories and manage category images.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <h4 className="font-semibold flex items-center">
-                  <Calendar className="h-4 w-4 mr-2" />
-                  Events
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  Create and manage global promotional events and campaigns.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <h4 className="font-semibold flex items-center">
-                  <DollarSign className="h-4 w-4 mr-2" />
-                  Analytics
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  View detailed analytics and generate comprehensive reports.
-                </p>
-              </div>
+      {setupNeeded ? (
+        <div className="bg-[#FFEEB3] border border-[#24333C] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-[#F47321] shrink-0 mt-0.5" />
+            <div>
+              <h3 className="text-sm font-bold text-[#24333C]">Setup Konfigurasi Diperlukan</h3>
+              <p className="text-xs text-[#24333C]/85 mt-0.5">
+                Tabel superadmin perlu diverifikasi pada Supabase. Buka endpoint{' '}
+                <code className="px-1.5 py-0.5 rounded bg-white border border-[#24333C]/20 font-mono text-[11px]">
+                  /api/setup
+                </code>{' '}
+                untuk melihat panduan inisialisasi.
+              </p>
             </div>
           </div>
-        </CardContent>
-      </Card>
+          <button
+            type="button"
+            onClick={() => window.open('/api/setup', '_blank')}
+            className={enterpriseSecondaryButtonClass}
+          >
+            Lihat Setup
+          </button>
+        </div>
+      ) : null}
+
+      <KpiStrip
+        items={[
+          {
+            label: 'Total Sellers UMKM',
+            value: loading ? '...' : stats.sellers,
+            hint: 'Toko terdaftar dalam ekosistem',
+            icon: <Users className="w-4 h-4" />,
+            tone: 'blue',
+          },
+          {
+            label: 'Kategori Produk',
+            value: loading ? '...' : stats.categories,
+            hint: 'Klasifikasi katalog aktif',
+            icon: <Tag className="w-4 h-4" />,
+            tone: 'mint',
+          },
+          {
+            label: 'Event Global',
+            value: loading ? '...' : stats.events,
+            hint: 'Kampanye promo platform',
+            icon: <Calendar className="w-4 h-4" />,
+            tone: 'orange',
+          },
+          {
+            label: 'Status Layanan',
+            value: setupNeeded ? 'Perlu Setup' : 'Operasional',
+            hint: 'API, Database, dan Auth aktif',
+            icon: <Activity className="w-4 h-4" />,
+            tone: setupNeeded ? 'butter' : 'mint',
+          },
+        ]}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Quick Actions Card */}
+        <section className="bg-white border border-[#DDE5EA] rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#DDE5EA] pb-3.5">
+            <div>
+              <h2 className="text-base font-bold text-[#24333C]">Aksi Cepat Operasional</h2>
+              <p className="text-xs text-[#526470]">Akses pintas modul pengelolaan paling sering dipakai.</p>
+            </div>
+            <Activity className="w-4 h-4 text-[#F47321]" />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              { href: '/dashboard/sellers', label: 'Kelola Sellers UMKM', icon: Store },
+              { href: '/dashboard/categories', label: 'Atur Kategori Produk', icon: Tag },
+              { href: '/dashboard/events', label: 'Jadwalkan Event Global', icon: Calendar },
+              { href: '/dashboard/reports', label: 'Lihat Laporan & Export', icon: Eye },
+              { href: '/dashboard/vouchers', label: 'Voucher & Komisi', icon: DollarSign },
+              { href: '/dashboard/chat', label: 'Buka Live Chat CS', icon: Users },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex items-center justify-between px-4 py-3 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] hover:bg-[#FFEEB3]/40 hover:border-[#24333C] text-xs font-bold text-[#24333C] transition-colors group"
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    <Icon className="w-4 h-4 text-[#526470] group-hover:text-[#F47321] shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#8EA8C3] group-hover:text-[#24333C] shrink-0" />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* System Health Card */}
+        <section className="bg-white border border-[#DDE5EA] rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#DDE5EA] pb-3.5">
+            <div>
+              <h2 className="text-base font-bold text-[#24333C]">Kesehatan Sistem</h2>
+              <p className="text-xs text-[#526470]">Monitoring koneksi infrastruktur runtime terpadu.</p>
+            </div>
+            <StatusBadge variant="success">Semua Normal</StatusBadge>
+          </div>
+
+          <div className="space-y-3">
+            {[
+              { label: 'Koneksi Database & Supabase', status: 'Online', ok: true },
+              { label: 'Layanan Express Business API', status: 'Healthy', ok: true },
+              { label: 'Autentikasi JWT & Google OAuth', status: 'Active', ok: true },
+              {
+                label: 'Konfigurasi Admin & RBAC',
+                status: setupNeeded ? 'Perlu Setup' : 'Terpasang',
+                ok: !setupNeeded,
+              },
+            ].map((row) => (
+              <div
+                key={row.label}
+                className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]"
+              >
+                <span className="flex items-center gap-2.5 text-xs font-semibold text-[#24333C]">
+                  {row.ok ? (
+                    <CheckCircle className="w-4 h-4 text-[#0D7A52] shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-[#F47321] shrink-0" />
+                  )}
+                  <span>{row.label}</span>
+                </span>
+                <StatusBadge variant={row.ok ? 'success' : 'warning'}>{row.status}</StatusBadge>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Platform Guide Cards */}
+      <section className="bg-white border border-[#DDE5EA] rounded-2xl p-6 space-y-4">
+        <div className="border-b border-[#DDE5EA] pb-3.5">
+          <h2 className="text-base font-bold text-[#24333C]">Cakupan Modul Admin</h2>
+          <p className="text-xs text-[#526470]">
+            Empat pilar manajemen utama yang tersedia pada panel Administrator Cihuy Store.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              icon: Users,
+              title: 'Kurasi UMKM',
+              desc: 'Kelola akun toko, review dokumen KYC NIB/KTP, dan aktifkan atau tangguhkan operasional toko.',
+            },
+            {
+              icon: Tag,
+              title: 'Katalog & Kategori',
+              desc: 'Susun kategori produk marketplace agar pencarian pembeli tetap rapi dan mudah ditelusuri.',
+            },
+            {
+              icon: Calendar,
+              title: 'Event & Promo Global',
+              desc: 'Jadwalkan kampanye diskon lintas toko dengan syarat minimum stok dan besaran potongan.',
+            },
+            {
+              icon: DollarSign,
+              title: 'Komisi, Voucher & Analitik',
+              desc: 'Atur voucher platform, tarif komisi transaksi QRIS/Xendit, serta ekspor laporan keuangan.',
+            },
+          ].map((guide) => {
+            const Icon = guide.icon;
+            return (
+              <div
+                key={guide.title}
+                className="rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] p-4 space-y-2"
+              >
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-[#24333C]">
+                  <Icon className="w-4 h-4 text-[#F47321]" />
+                  <span>{guide.title}</span>
+                </div>
+                <p className="text-xs text-[#526470] leading-relaxed">{guide.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
-  )
+  );
 }

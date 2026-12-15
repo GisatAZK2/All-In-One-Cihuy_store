@@ -443,19 +443,16 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
 
   return (
     <div
-      className="relative w-full max-w-md mx-auto sm:max-w-lg md:max-w-xl lg:max-w-2xl"
+      className="relative w-full"
       data-name="Search-Input-komponen"
       role="search"
     >
-      <div className="relative bg-white rounded-full shadow-md border border-gray-200 hover:border-orange-400 focus-within:ring-2 focus-within:ring-orange-400 transition-all duration-300 ease-in-out">
-        <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center space-x-2">
-          {isLoading && <SpinnerIcon className="w-4 h-4 text-gray-400" />}
-          <SearchIcon className="w-5 h-5 text-gray-500" />
-        </div>
+      <div className="flex items-center bg-[#F8FAFC] rounded-xl border border-[#DDE5EA] hover:border-[#24333C] focus-within:bg-white focus-within:border-[#24333C] transition-colors p-1">
+        <SearchIcon className="w-4 h-4 text-[#8EA8C3] ml-2.5 shrink-0" />
         <input
           type="text"
-          className="w-full bg-transparent font-inter text-sm text-gray-900 pl-4 pr-12 py-2.5 outline-none placeholder-gray-400 transition-all duration-200 ease-in-out rounded-full"
-          placeholder="Cari Nama Makanan atau Toko"
+          className="w-full bg-transparent text-xs sm:text-sm text-[#24333C] px-2.5 py-1.5 outline-none placeholder-[#526470]"
+          placeholder="Cari produk UMKM, kopi, batik..."
           value={query}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
@@ -466,16 +463,24 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
           aria-controls="suggestions-list"
           aria-expanded={showSuggestions}
         />
+        <button
+          type="button"
+          onClick={() => (query.trim() ? onSearch(query.trim()) : inputRef.current?.focus())}
+          disabled={isLoading}
+          className="px-3.5 py-1.5 rounded-lg bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold transition-colors shrink-0 cursor-pointer"
+        >
+          {isLoading ? '...' : 'Cari'}
+        </button>
       </div>
       {showSuggestions && (
         <div
           id="suggestions-list"
           ref={suggestionsRef}
-          className="absolute top-full left-0 mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-xl z-30 max-h-80 overflow-y-auto transition-all duration-300 ease-in-out transform scale-100 origin-top"
+          className="absolute top-full left-0 mt-2 w-full bg-white border border-[#DDE5EA] rounded-2xl shadow-xl z-40 max-h-80 overflow-y-auto"
           role="listbox"
         >
           {isLoading ? (
-            <div className="px-4 py-2.5 text-sm text-gray-500 font-inter">
+            <div className="px-4 py-2.5 text-xs text-[#526470]">
               Memuat saran...
             </div>
           ) : (
@@ -535,39 +540,35 @@ export function SearchComponent() {
     if (location.pathname.startsWith('/hasil-search') && urlQuery) {
       setQuery(decodeURIComponent(urlQuery));
     }
-}, [urlQuery, location.pathname]);
+  }, [urlQuery, location.pathname]);
 
-useEffect(() => {
-  if (!location.pathname.startsWith('/hasil-search') && !location.pathname.startsWith('/seller')) {
-    setQuery('');
-    setSuggestions([]);
-  }
-}, [location.pathname]);
+  useEffect(() => {
+    if (!location.pathname.startsWith('/hasil-search') && !location.pathname.startsWith('/seller')) {
+      setQuery('');
+      setSuggestions([]);
+    }
+  }, [location.pathname]);
 
-const onSearch = async (query, targetName = '', searchType = 'all') => {
-  setIsLoading(true);
-  const results = await handleSearch(query, targetName, searchType);
-  navigate(`/hasil-search/all/${encodeURIComponent(query)}`, {
-    state: { searchResults: results, suggestionType: searchType },
-  });
-  setIsLoading(false);
-};
+  const onSearch = async (searchText, targetName = '', searchType = 'all') => {
+    setIsLoading(true);
+    const results = await handleSearch(searchText, targetName, searchType);
+    navigate(`/hasil-search/all/${encodeURIComponent(searchText)}`, {
+      state: { searchResults: results, suggestionType: searchType },
+    });
+    setIsLoading(false);
+  };
 
-return (
-  <div
-    ref={searchRef}
-    className="w-full sm:max-w-[200px] md:max-w-[300px] lg:max-w-[360px] px-2 sm:mx-1 md:mx-2 relative"
-    data-name="Search Component"
-  >
-    <SearchInputKomponen
-      onSearch={onSearch}
-      onSuggest={handleSuggest}
-      suggestions={suggestions}
-      onClearSuggestions={handleClearSuggestions}
-      isLoading={isLoading}
-      query={query}
-      setQuery={setQuery}
-    />
-  </div>
-);
+  return (
+    <div ref={searchRef} className="w-full relative" data-name="Search Component">
+      <SearchInputKomponen
+        onSearch={onSearch}
+        onSuggest={handleSuggest}
+        suggestions={suggestions}
+        onClearSuggestions={handleClearSuggestions}
+        isLoading={isLoading}
+        query={query}
+        setQuery={setQuery}
+      />
+    </div>
+  );
 }

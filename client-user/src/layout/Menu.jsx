@@ -290,7 +290,7 @@ function Menu() {
             {/* Trending Button */}
             <div className="flex-shrink-0 snap-start">
               <button
-                className="relative flex items-center gap-1 sm:gap-2 text-sm sm:text-base md:text-lg font-poppins font-semibold bg-gradient-to-r from-yellow-400 to-yellow-500 text-white px-6 sm:px-6 py-2 sm:py-3 rounded-full hover:from-yellow-500 hover:to-yellow-600 transition-all duration-300 transform hover:scale-105 border border-gray-800 whitespace-nowrap active:scale-95 cursor-pointer"
+                className="relative flex items-center gap-1 sm:gap-2 text-sm sm:text-base font-bold bg-[#F47321] hover:bg-[#D96218] text-white px-5 py-2.5 rounded-full transition-colors border border-[#24333C] whitespace-nowrap cursor-pointer"
                 onClick={() => handleButtonClick('Trending')}
                 aria-label="Lihat produk trending"
               >
@@ -313,8 +313,8 @@ function Menu() {
               <button
                 className={`relative flex items-center justify-between text-sm sm:text-base md:text-lg font-poppins font-semibold ${
                   isFlashSaleLoading || !flashSaleId
-                    ? 'bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600'
-                    : 'bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-500 hover:to-yellow-600'
+                    ? 'bg-[#C82828] hover:bg-[#A61E1E]'
+                    : 'bg-[#F47321] hover:bg-[#D96218]'
                 } text-white px-1 py-2 sm:py-3 rounded-full transition-all duration-300 transform hover:scale-105 border border-gray-800 whitespace-nowrap w-40 sm:w-55 md:w-55 active:scale-100 ${
                   !isFlashSaleLoading && flashSaleId ? 'cursor-pointer' : 'cursor-not-allowed'
                 }`}

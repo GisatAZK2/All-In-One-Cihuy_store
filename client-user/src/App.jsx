@@ -22,12 +22,14 @@ import DetailSeller from './pages/content/Selller/DetailSeller';
 import EditProfile from './pages/auth/Edit-Profile';
 import { HasilSearch } from './pages/content/Search/ResultSearch';
 import MenuFlashSale from './pages/menu/MenuFlashSale';
-import MenuFinance from './pages/menu/MenuFinance';
 import MenuKeranjang from './pages/menu/MenuKeranjang';
 import ProdukKategori from './pages/content/produk/ListProdukKategori';
 import Trending from './pages/menu/MenuTrending';
 import StatusPesanan from './pages/menu/MenuStatusPesanan';
 import RiwayatPesanan from './pages/content/StatusPesanan/RiwayatPesanan';
+import PetaUmkm from './pages/menu/PetaUmkm';
+import Wishlist from './pages/menu/Wishlist';
+import LoyaltyAffiliate from './pages/menu/LoyaltyAffiliate';
 
 // Components and Utilities
 import Error from './layout/Error';
@@ -64,6 +66,23 @@ function App() {
       { path: '/flash-sale/:id', component: MenuFlashSale },
       { path: '/seller/:sellerName/:id', component: DetailSeller },
       { path: '/event/:eventId', component: BannerEventDetail },
+      { path: '/peta-umkm', component: PetaUmkm },
+      {
+        path: '/wishlist',
+        element: (
+          <PrivateRoute>
+            <Wishlist />
+          </PrivateRoute>
+        ),
+      },
+      {
+        path: '/loyalty',
+        element: (
+          <PrivateRoute>
+            <LoyaltyAffiliate />
+          </PrivateRoute>
+        ),
+      },
       {
         path: '/keranjang',
         element: (
@@ -97,14 +116,6 @@ function App() {
         ),
       },
       {
-        path: '/finance',
-        element: (
-          <PrivateRoute>
-            <MenuFinance />
-          </PrivateRoute>
-        ),
-      },
-      {
         path: '*',
         component: Error,
         props: { message: '404 - Halaman Tidak Ditemukan' }
@@ -114,30 +125,32 @@ function App() {
 
   return (
     <CartProvider>
-      <InstallPrompt />
-      <Routes>
-        {routes.public.map(({ path, component: Component }) => (
-          <Route
-            key={path}
-            path={path}
-            element={
-              <PublicRoute>
-                <Component />
-              </PublicRoute>
-            }
-          />
-        ))}
-        <Route element={<MainContent />}>
-          {routes.main.map(({ path, component: Component, element, props }) => (
+      <div className="min-h-screen flex flex-col bg-[#FFFDF7] text-[#24333C]">
+        <InstallPrompt />
+        <Routes>
+          {routes.public.map(({ path, component: Component }) => (
             <Route
               key={path}
               path={path}
-              element={element || <Component {...props} />}
+              element={
+                <PublicRoute>
+                  <Component />
+                </PublicRoute>
+              }
             />
           ))}
-        </Route>
-      </Routes>
-      <Footer />
+          <Route element={<MainContent />}>
+            {routes.main.map(({ path, component: Component, element, props }) => (
+              <Route
+                key={path}
+                path={path}
+                element={element || <Component {...props} />}
+              />
+            ))}
+          </Route>
+        </Routes>
+        <Footer />
+      </div>
     </CartProvider>
   );
 }

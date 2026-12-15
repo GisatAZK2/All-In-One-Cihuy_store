@@ -5,11 +5,11 @@ import PropTypes from 'prop-types';
 import { CheckCircle, MapPin, Star, Truck, Users } from 'lucide-react';
 
 export const SellerSkeleton = () => (
-  <div className="bg-white rounded-xl shadow-md p-4 w-[280px] flex-shrink-0 animate-pulse">
-    <div className="w-16 h-16 bg-gray-200 rounded-full mb-3"></div>
-    <div className="h-5 w-3/4 bg-gray-200 rounded mb-2"></div>
-    <div className="h-4 w-full bg-gray-200 rounded mb-2"></div>
-    <div className="h-4 w-1/2 bg-gray-200 rounded"></div>
+  <div className="bg-white rounded-2xl border border-[#DCE3E9] p-4 w-[280px] flex-shrink-0 animate-pulse space-y-3">
+    <div className="w-14 h-14 bg-[#F8FAFC] rounded-full border border-[#DCE3E9]" />
+    <div className="h-4 w-3/4 bg-[#F8FAFC] rounded" />
+    <div className="h-3 w-full bg-[#F8FAFC] rounded" />
+    <div className="h-8 w-full bg-[#F8FAFC] rounded-lg" />
   </div>
 );
 
@@ -117,22 +117,21 @@ const SellerDesign = ({ seller }) => {
 
   return (
     <motion.div
-      className=" rounded-xl shadow-md overflow-hidden border border-black hover:shadow-lg transition-all duration-200 cursor-pointer w-[280px] flex-shrink-0 h-full flex flex-col"
-      whileHover={{ scale: 1.01 }}
-      whileTap={{ scale: 0.99 }}
+      className="bg-white rounded-2xl overflow-hidden border border-[#DCE3E9] hover:border-[#24333C] transition-colors cursor-pointer w-[280px] flex-shrink-0 h-full flex flex-col justify-between"
+      whileHover={{ y: -2 }}
       onClick={handleClick}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => e.key === 'Enter' && handleClick()}
       aria-label={`Visit ${seller.store_name} store`}
     >
-      <div className="p-5 relative">
+      <div className="p-4 relative">
         {isImageZoomed && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black bg-opacity-80 flex items-center justify-center z-10 p-4"
+            className="absolute inset-0 bg-[#24333C]/85 flex items-center justify-center z-10 p-4"
             onClick={handleImageZoomClose}
             role="dialog"
             aria-label="Image zoom modal"
@@ -147,7 +146,7 @@ const SellerDesign = ({ seller }) => {
               ref={zoomImageRef}
             >
               <img
-                src={imageError || !seller.store_image_url ? 'https://placehold.co/80x80?text=Store' : seller.store_image_url}
+                src={imageError || !seller.store_image_url ? '/Logo-Aplikasi.svg' : seller.store_image_url}
                 alt={`Zoomed ${seller.store_name} logo`}
                 className="w-full h-full object-contain"
                 style={{
@@ -157,8 +156,9 @@ const SellerDesign = ({ seller }) => {
                 onError={handleImageError}
               />
               <button
+                type="button"
                 onClick={handleImageZoomClose}
-                className="absolute top-2 right-2 bg-yellow-500 text-white rounded-full w-8 h-8 flex items-center justify-center text-lg shadow-md hover:bg-yellow-600 transition-colors"
+                className="absolute top-2 right-2 bg-[#F47321] text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold hover:bg-[#D96218] transition-colors"
                 aria-label="Close zoom"
               >
                 ×
@@ -166,12 +166,12 @@ const SellerDesign = ({ seller }) => {
             </div>
           </motion.div>
         )}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3.5">
           <div className="relative flex-shrink-0">
             <img
-              src={imageError || !seller.store_image_url ? 'https://placehold.co/80x80?text=Store' : seller.store_image_url}
+              src={imageError || !seller.store_image_url ? '/Logo-Aplikasi.svg' : seller.store_image_url}
               alt={`${seller.store_name} logo`}
-              className="w-16 h-16 rounded-full object-cover border border-yellow-300 hover:scale-105 transition-transform duration-200 cursor-pointer"
+              className="w-14 h-14 rounded-full object-cover border border-[#DCE3E9] hover:border-[#24333C] transition-colors cursor-pointer bg-[#FFFDF7]"
               onError={handleImageError}
               onClick={handleImageClick}
               tabIndex={0}
@@ -179,44 +179,46 @@ const SellerDesign = ({ seller }) => {
               aria-label={`Zoom ${seller.store_name} logo`}
             />
             {seller.is_official && (
-              <div className="absolute -bottom-1 -right-1 bg-yellow-500 text-white text-xs px-2 py-1 rounded-full flex items-center shadow-sm">
-                <CheckCircle className="w-3 h-3 mr-1" aria-hidden="true" />
-                Official
+              <div className="absolute -bottom-1 -right-1 bg-[#E8F9F2] border border-[#B4D7CD] text-[#059669] text-[10px] font-bold px-1.5 py-0.5 rounded-full flex items-center">
+                <CheckCircle className="w-2.5 h-2.5 mr-0.5" aria-hidden="true" />
+                Resmi
               </div>
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="font-inter font-bold text-lg text-gray-900 truncate">{seller.store_name}</h3>
-            <div className="flex items-center gap-2 mt-1 text-sm text-gray-700">
-              <div className="flex items-center">
-                <Star className="w-4 h-4 text-yellow-500 fill-yellow-500 mr-1" aria-hidden="true" />
+            <h3 className="font-bold text-sm text-[#24333C] truncate">{seller.store_name}</h3>
+            <div className="flex items-center gap-2 mt-1 text-xs text-[#526470]">
+              <div className="flex items-center font-semibold text-[#24333C]">
+                <Star className="w-3.5 h-3.5 text-[#F47321] fill-[#F47321] mr-1" aria-hidden="true" />
                 <span>{parseFloat(seller.average_rating || 0).toFixed(1)}</span>
               </div>
-              <span className="text-gray-400">|</span>
-              <span>{formatNumber(seller.total_sold)}</span>
-              <span className="text-gray-400">|</span>
+              <span className="text-[#DCE3E9]">|</span>
+              <span>{formatNumber(seller.total_sold)} terjual</span>
+              <span className="text-[#DCE3E9]">|</span>
               <div className="flex items-center">
-                <Users className="w-4 h-4 text-gray-500 mr-1" aria-hidden="true" />
+                <Users className="w-3 h-3 text-[#526470] mr-1" aria-hidden="true" />
                 <span>{formatNumber(seller.total_followers)}</span>
               </div>
             </div>
           </div>
         </div>
       </div>
+
       {seller.store_address && (
-        <div className="px-5 py-4 border-t border-yellow-200">
-          <div className="flex items-start gap-3">
-            <MapPin className="w-5 h-5 text-gray-400 mt-0.5 flex-shrink-0" aria-hidden="true" />
-            <div className="text-sm text-gray-600">
+        <div className="px-4 py-3 border-t border-[#DCE3E9] space-y-2">
+          <div className="flex items-start gap-2">
+            <MapPin className="w-4 h-4 text-[#F47321] mt-0.5 flex-shrink-0" aria-hidden="true" />
+            <div className="text-xs text-[#526470] min-w-0">
               {showFullAddress ? (
                 <p className="break-words">{seller.store_address}</p>
               ) : (
-                <p className="truncate">{seller.store_address.substring(0, 40)}{seller.store_address.length > 40 ? '...' : ''}</p>
+                <p className="truncate">{seller.store_address.substring(0, 38)}{seller.store_address.length > 38 ? '...' : ''}</p>
               )}
-              {seller.store_address.length > 40 && (
+              {seller.store_address.length > 38 && (
                 <button
+                  type="button"
                   onClick={toggleAddress}
-                  className="text-yellow-600 text-sm font-medium hover:underline focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  className="text-[#F47321] text-[11px] font-semibold hover:underline"
                   aria-label={showFullAddress ? 'Hide full address' : 'Show full address'}
                 >
                   {showFullAddress ? 'Sembunyikan' : 'Selengkapnya'}
@@ -225,15 +227,15 @@ const SellerDesign = ({ seller }) => {
             </div>
           </div>
           {(seller.is_delivery_available || seller.distanceInKm) && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {seller.is_delivery_available && (
-                <span className="bg-yellow-100 text-yellow-700 text-xs px-3 py-1 rounded-full font-medium flex items-center">
-                  <Truck className="w-4 h-4 mr-1" aria-hidden="true" />
-                  Pengiriman Tersedia
+                <span className="bg-[#E8F9F2] border border-[#B4D7CD] text-[#0D7A52] text-[10px] px-2 py-0.5 rounded-[6px] font-semibold inline-flex items-center">
+                  <Truck className="w-3 h-3 mr-1" aria-hidden="true" />
+                  Kirim Lokal
                 </span>
               )}
               {seller.distanceInKm && (
-                <span className="bg-gray-100 text-gray-700 text-xs px-3 py-1 rounded-full font-medium">
+                <span className="bg-[#F8FAFC] border border-[#DCE3E9] text-[#24333C] text-[10px] px-2 py-0.5 rounded-[6px] font-medium">
                   {seller.distanceInKm.toFixed(1)} km
                 </span>
               )}
@@ -241,9 +243,11 @@ const SellerDesign = ({ seller }) => {
           )}
         </div>
       )}
-      <div className="p-5">
+
+      <div className="p-4 pt-2 mt-auto">
         <button
-          className="w-full bg-gradient-to-r from-yellow-400 to-yellow-500 text-white text-sm font-semibold py-3 rounded-lg hover:from-yellow-500 hover:to-yellow-600 transition-all duration-200 shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+          type="button"
+          className="w-full bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold py-2.5 rounded-[8px] transition-colors cursor-pointer"
           onClick={(e) => {
             e.stopPropagation();
             handleClick();

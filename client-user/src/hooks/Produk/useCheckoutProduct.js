@@ -39,8 +39,55 @@ const useCheckout = () => {
   const [regencies, setRegencies] = useState([]);
   const [districts, setDistricts] = useState([]);
   const [villages, setVillages] = useState([]);
+  const [voucherCode, setVoucherCode] = useState('');
+  const [voucherDiscount, setVoucherDiscount] = useState(0);
+  const [voucherStatus, setVoucherStatus] = useState('');
+  const [loyaltyWallet, setLoyaltyWallet] = useState({ coins_balance: 0, tier: 'Bronze' });
+  const [useLoyaltyCoins, setUseLoyaltyCoins] = useState(false);
   const productCache = useMemo(() => new Map(), []);
   const debounceTimer = useRef(null);
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    fetch('/growth/loyalty', {
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.wallet) setLoyaltyWallet(d.wallet);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleValidateVoucher = async () => {
+    if (!voucherCode.trim()) return;
+    const subtotal = deliveryFeeData?.total_checkout_semua || 0;
+    const firstSeller = products[0]?.seller_id || null;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/growth/vouchers/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({ code: voucherCode.trim(), subtotal, seller_id: firstSeller }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.valid) {
+        setVoucherDiscount(0);
+        setVoucherStatus(data.reason || 'Voucher tidak valid');
+        return;
+      }
+      setVoucherDiscount(Number(data.discountAmount || 0));
+      setVoucherStatus(`Voucher ${data.voucher?.code} aktif (-Rp ${Number(data.discountAmount || 0).toLocaleString('id-ID')})`);
+    } catch {
+      setVoucherStatus('Gagal memeriksa voucher');
+    }
+  };
 
   const isPickupOnly = Object.values(pickupMethods).every((method) => method === 'diambil');
   const hasDelivery = Object.values(pickupMethods).includes('diantar');
@@ -468,6 +515,9 @@ const useCheckout = () => {
             }
           : {},
         captchaToken,
+        ...(voucherCode.trim() && voucherDiscount > 0 ? { voucherCode: voucherCode.trim().toUpperCase() } : {}),
+        ...(useLoyaltyCoins && loyaltyWallet.coins_balance > 0 ? { useLoyaltyCoins: Number(loyaltyWallet.coins_balance) } : {}),
+        ...(sessionStorage.getItem('cihuy_affiliate_ref') ? { affiliateCode: sessionStorage.getItem('cihuy_affiliate_ref') } : {}),
       };
       const checkoutResponse = await withTimeout(retryWithBackoff(() => checkout(checkoutPayload)));
       if (!userHasAddress && hasDelivery) {
@@ -560,6 +610,14 @@ const useCheckout = () => {
     handleQuantityChange,
     handlePickupMethodChange,
     handlePlaceOrder,
+    voucherCode,
+    setVoucherCode,
+    voucherDiscount,
+    voucherStatus,
+    handleValidateVoucher,
+    loyaltyWallet,
+    useLoyaltyCoins,
+    setUseLoyaltyCoins,
   };
 };
 

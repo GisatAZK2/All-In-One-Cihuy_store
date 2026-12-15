@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Menu, Bell, User, LogOut, Settings, CheckCircle, Globe, Sun, Moon } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Menu, Bell, User, LogOut, Settings, CheckCircle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { logout, getSellerProfile, getSellerSession, setSellerInfoCookie } from '../api/AuthGet';
-import { showErrorMessage, showSuccessMessage, showConfirm, setTheme, setLanguage } from '../utils/ComponentsUtils';
+import { showErrorMessage, showSuccessMessage, showConfirm, setLanguage } from '../utils/ComponentsUtils';
 import { useNotifications } from '../ui/notification';
 import { translations } from '../translations/ComponentsTranslate';
 
@@ -21,7 +21,6 @@ const Header = ({ onMenuClick }: any) => {
   const [isFollowersDropdownOpen, setIsFollowersDropdownOpen] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
   const [displayedNotificationIds, setDisplayedNotificationIds] = useState<any[]>([]);
-  const [currentTheme, setCurrentTheme] = useState(localStorage.getItem('theme') || 'light');
   const [currentLanguage, setCurrentLanguage] = useState(localStorage.getItem('language') || 'id');
   const [globalCooldown, setGlobalCooldown] = useState(false);
   const [cooldownTime, setCooldownTime] = useState(0);
@@ -33,18 +32,16 @@ const Header = ({ onMenuClick }: any) => {
     (notif) => !notif.read && !displayedNotificationIds.includes(notif.id)
   )[0];
 
-  // Inisialisasi tema, bahasa, dan cooldown
   useEffect(() => {
-    setTheme(currentTheme, setCurrentTheme);
     setLanguage(currentLanguage, setCurrentLanguage);
 
     const savedCooldown = localStorage.getItem('logoutCooldown');
     if (savedCooldown) {
-      const { globalCooldown, cooldownTime, cooldownStartTime } = JSON.parse(savedCooldown);
+      const { globalCooldown: savedCd, cooldownTime: savedTime, cooldownStartTime } = JSON.parse(savedCooldown);
       const elapsed = Math.floor((Date.now() - cooldownStartTime) / 1000);
-      const remainingTime = cooldownTime - elapsed;
+      const remainingTime = savedTime - elapsed;
 
-      if (remainingTime > 0 && globalCooldown) {
+      if (remainingTime > 0 && savedCd) {
         setGlobalCooldown(true);
         setCooldownTime(remainingTime);
       } else {
@@ -53,22 +50,23 @@ const Header = ({ onMenuClick }: any) => {
     }
   }, []);
 
-  // Mengatur timer untuk cooldown
   useEffect(() => {
     if (globalCooldown && cooldownTime > 0) {
-      const cooldownData = {
-        globalCooldown,
-        cooldownTime,
-        cooldownStartTime: Date.now(),
-      };
-      localStorage.setItem('logoutCooldown', JSON.stringify(cooldownData));
+      localStorage.setItem(
+        'logoutCooldown',
+        JSON.stringify({
+          globalCooldown,
+          cooldownTime,
+          cooldownStartTime: Date.now(),
+        })
+      );
     } else {
       localStorage.removeItem('logoutCooldown');
     }
   }, [globalCooldown, cooldownTime]);
 
   useEffect(() => {
-    let interval;
+    let interval: any;
     if (globalCooldown && cooldownTime > 0) {
       interval = setInterval(() => {
         setCooldownTime((prev) => {
@@ -87,7 +85,7 @@ const Header = ({ onMenuClick }: any) => {
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const loadProfileForSeller = async (activeSellerId) => {
+    const loadProfileForSeller = async (activeSellerId: any) => {
       try {
         const response = await getSellerProfile(activeSellerId);
         setSellerName(response.seller.store_name || translations[currentLanguage].storeNamePlaceholder);
@@ -98,7 +96,7 @@ const Header = ({ onMenuClick }: any) => {
           ? response.seller.followers.filter((follower) => follower && follower.id)
           : [];
         setFollowers(validFollowers);
-      } catch (err) {
+      } catch (err: any) {
         console.error('Error fetching seller profile:', err);
         if (err.error?.includes('belum terdaftar sebagai seller')) {
           navigate('/register-seller');
@@ -109,7 +107,6 @@ const Header = ({ onMenuClick }: any) => {
     };
 
     const bootstrapSessionAndProfile = async () => {
-      // Ensure seller_info cookie + seller_id exist when arriving from Storefront login
       try {
         const session = await getSellerSession();
         if (session?.seller_id) {
@@ -121,7 +118,7 @@ const Header = ({ onMenuClick }: any) => {
           await loadProfileForSeller(session.seller_id);
           return;
         }
-      } catch (sessionErr) {
+      } catch (sessionErr: any) {
         if (sessionErr?.status === 403) {
           navigate('/register-seller');
           return;
@@ -139,7 +136,7 @@ const Header = ({ onMenuClick }: any) => {
   }, [isAuthenticated, sellerId, userId, navigate, currentLanguage]);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
+    const handleClickOutside = (event: any) => {
       if (userDropdownRef.current && !userDropdownRef.current.contains(event.target)) {
         setIsUserDropdownOpen(false);
       }
@@ -171,7 +168,7 @@ const Header = ({ onMenuClick }: any) => {
     if (globalCooldown) {
       showErrorMessage(
         translations[currentLanguage].errorTitle,
-        translations[currentLanguage].cooldownMessage.replace('{cooldownTime}', cooldownTime)
+        translations[currentLanguage].cooldownMessage.replace('{cooldownTime}', String(cooldownTime))
       );
       return;
     }
@@ -189,9 +186,10 @@ const Header = ({ onMenuClick }: any) => {
         await logout();
         showSuccessMessage(translations[currentLanguage].successTitle, translations[currentLanguage].successLogout, () => {
           localStorage.removeItem('token');
+          localStorage.removeItem('seller_token');
           localStorage.removeItem('seller_id');
           localStorage.removeItem('user_id');
-          window.location.href = '/login';
+          navigate('/login');
         });
       } catch (err) {
         setGlobalCooldown(false);
@@ -203,173 +201,183 @@ const Header = ({ onMenuClick }: any) => {
     setIsUserDropdownOpen(false);
   };
 
-  const handleAvatarError = (e) => {
-    e.currentTarget.src = '/images/fallback-placeholder.png';
-  };
-
-  const toggleLanguage = () => {
-    const newLanguage = currentLanguage === 'id' ? 'en' : 'id';
-    setLanguage(newLanguage, setCurrentLanguage);
-  };
-
-  const toggleTheme = () => {
-    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme, setCurrentTheme);
+  const handleAvatarError = (e: any) => {
+    e.currentTarget.style.display = 'none';
   };
 
   return (
-    <header className={`fixed top-0 left-0 right-0 shadow-sm border-b z-40 ${currentTheme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-      <div className="px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={onMenuClick}
-              className={`p-2 rounded-md ${currentTheme === 'dark' ? 'text-gray-400 hover:text-gray-300 hover:bg-gray-700' : 'text-gray-400 hover:text-gray-500 hover:bg-gray-100'} lg:hidden`}
-              aria-label="Toggle menu"
-            >
-              <Menu className="h-6 w-6" />
-            </button>
-            <div className="flex lg:hidden items-center justify-center flex-1">
-              <img
-                src="/Logo-Aplikasi.svg"
-                alt="Cihuy Store Logo"
-                className="h-8 w-8"
-              />
+    <header className="h-16 sticky top-0 z-40 bg-white border-b border-[#DDE5EA] px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          className="lg:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] text-[#24333C]"
+          aria-label="Toggle menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+
+        <Link to="/dashboard" className="flex items-center gap-3 min-w-0">
+          <div className="h-9 w-9 rounded-xl bg-[#FFEEB3] border border-[#24333C] p-1.5 flex items-center justify-center shrink-0">
+            <img
+              src="/Logo-Aplikasi.svg"
+              alt="Cihuy Store Logo"
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <div className="leading-tight min-w-0">
+            <div className="text-sm font-extrabold tracking-tight text-[#24333C] truncate">
+              CIHUY SELLER
             </div>
-            <div className="hidden lg:flex items-center space-x-3">
-              <img
-                src="/Logo-Aplikasi.svg"
-                alt="Cihuy Store Logo"
-                className="h-8 w-8"
-              />
-              <div>
-                <h2 className={`text-xl font-bold ${currentTheme === 'dark' ? 'text-gray-100' : 'text-gray-900'}`}>
-                  <span className="text-yellow-500">Cihuy</span>
-                  <span>{translations[currentLanguage].cihuySellerr}</span>
-                </h2>
-                <p className={`text-sm ${currentTheme === 'dark' ? 'text-gray-400' : 'text-gray-600'} mt-1`}>
-                  {translations[currentLanguage].manageStore}
-                </p>
-              </div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#F47321] truncate">
+              SELLER CENTER UMKM
             </div>
           </div>
-          <div className="flex items-center space-x-4">
-            <div className="relative" ref={notificationDropdownRef}>
-              <button
-                onClick={() => setIsNotificationDropdownOpen(!isNotificationDropdownOpen)}
-                className={`p-2 rounded-full relative ${currentTheme === 'dark' ? 'text-gray-400 hover:text-gray-300 hover:bg-gray-700' : 'text-gray-400 hover:text-gray-500 hover:bg-gray-100'}`}
-                aria-label={translations[currentLanguage].notifications}
-              >
-                <Bell className="h-6 w-6" />
-                {notifications.length > 0 && notifications.some(notif => !notif.read) && (
-                  <span className="absolute top-0 right-0 h-2 w-2 bg-yellow-500 rounded-full"></span>
-                )}
-              </button>
-              {showAlert && latestUnreadNotification && (
-                <div className={`absolute right-[-150px] top-16 w-80 rounded-lg shadow-lg py-3 px-4 z-50 border animate-slide-down ${currentTheme === 'dark' ? 'bg-yellow-900/50 text-yellow-200 border-yellow-700' : 'bg-yellow-500/50 text-white border-yellow-600'}`}>
-                  <p className="text-sm">{latestUnreadNotification.message}</p>
-                </div>
-              )}
-              {isNotificationDropdownOpen && (
-                <div className={`absolute right-0 mt-2 w-64 rounded-lg shadow-lg py-1 z-10 border max-h-64 overflow-y-auto ${currentTheme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-                  <div className={`px-3 py-1 border-b ${currentTheme === 'dark' ? 'border-gray-700' : 'border-gray-200'}`}>
-                    <h3 className={`text-xs font-medium ${currentTheme === 'dark' ? 'text-gray-100' : 'text-gray-900'}`}>
-                      {translations[currentLanguage].latestNotifications}
-                    </h3>
-                  </div>
-                  {notifications.slice(0, 3).length > 0 ? (
-                    notifications.slice(0, 3).map((notif) => (
-                      <div
-                        key={notif.id}
-                        className={`px-3 py-2 text-xs border-b last:border-b-0 ${currentTheme === 'dark' ? 'border-gray-700 hover:bg-yellow-900/50' : 'border-gray-100 hover:bg-yellow-50'} ${notif.read ? (currentTheme === 'dark' ? 'text-gray-400' : 'text-gray-500') : (currentTheme === 'dark' ? 'text-gray-100' : 'text-gray-900')}`}
-                      >
-                        <div className="flex items-start justify-between">
-                          <p>{notif.message}</p>
-                          {!notif.read && (
-                            <button
-                              onClick={() => markAsRead(notif.id)}
-                              className="ml-2 text-yellow-500 hover:text-yellow-600"
-                              title={translations[currentLanguage].markAsRead}
-                            >
-                              <CheckCircle className="h-3 w-3" />
-                            </button>
-                          )}
-                        </div>
-                        <p className={`text-[10px] ${currentTheme === 'dark' ? 'text-gray-500' : 'text-gray-400'} mt-0.5`}>{notif.time}</p>
-                      </div>
-                    ))
-                  ) : (
-                    <div className={`px-3 py-2 text-xs text-center ${currentTheme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
-                      {translations[currentLanguage].noNotifications}
+        </Link>
+
+        <div className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] bg-[#E8F9F2] border border-[#B4D7CD] text-xs font-semibold text-[#059669]">
+          <CheckCircle className="w-3.5 h-3.5" />
+          <span>{sellerStatus || 'Toko Terverifikasi'}</span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2.5">
+        <Link
+          to="/messages"
+          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#FFEEB3] border border-[#24333C]/20 text-xs font-semibold text-[#24333C] hover:border-[#24333C] transition-colors"
+        >
+          <span>Pesan Pembeli</span>
+        </Link>
+        <div className="relative" ref={notificationDropdownRef}>
+          <button
+            type="button"
+            onClick={() => setIsNotificationDropdownOpen(!isNotificationDropdownOpen)}
+            className="relative h-9 w-9 rounded-[8px] border border-[#DCE3E9] bg-white hover:border-[#24333C] flex items-center justify-center text-[#526470] transition-colors cursor-pointer"
+            aria-label={translations[currentLanguage].notifications}
+          >
+            <Bell className="h-4 w-4" />
+            {notifications.length > 0 && notifications.some((notif) => !notif.read) ? (
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-[#F47321] rounded-full" />
+            ) : null}
+          </button>
+
+          {showAlert && latestUnreadNotification ? (
+            <div className="absolute right-0 top-12 w-72 rounded-xl border border-[#24333C] bg-[#FFEEB3] text-[#24333C] px-4 py-3 shadow-lg z-50 text-xs font-semibold">
+              {latestUnreadNotification.message}
+            </div>
+          ) : null}
+
+          {isNotificationDropdownOpen ? (
+            <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-[#DDE5EA] bg-white shadow-xl py-2 z-50 max-h-72 overflow-y-auto">
+              <div className="px-4 py-2 border-b border-[#DDE5EA]">
+                <h3 className="text-xs font-bold text-[#24333C] uppercase tracking-wider">
+                  {translations[currentLanguage].latestNotifications}
+                </h3>
+              </div>
+              {notifications.slice(0, 5).length > 0 ? (
+                notifications.slice(0, 5).map((notif) => (
+                  <div
+                    key={notif.id}
+                    className={`px-4 py-2.5 text-xs border-b border-[#DDE5EA]/60 last:border-b-0 ${
+                      notif.read ? 'text-[#526470]' : 'text-[#24333C] bg-[#FFFDF7]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-medium leading-relaxed">{notif.message}</p>
+                      {!notif.read ? (
+                        <button
+                          type="button"
+                          onClick={() => markAsRead(notif.id)}
+                          className="text-[#0D7A52] hover:opacity-80 shrink-0 cursor-pointer"
+                          title={translations[currentLanguage].markAsRead}
+                        >
+                          <CheckCircle className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
                     </div>
-                  )}
+                    <p className="text-[10px] text-[#8EA8C3] mt-1">{notif.time}</p>
+                  </div>
+                ))
+              ) : (
+                <div className="px-4 py-4 text-xs text-center text-[#526470]">
+                  {translations[currentLanguage].noNotifications}
                 </div>
               )}
             </div>
-            {isAuthenticated && (
-              <div className="relative" ref={userDropdownRef}>
-                <button
-                  onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
-                  className="flex items-center space-x-2 focus:outline-none"
-                  aria-label={translations[currentLanguage].userMenu}
-                >
-                  <div className="hidden sm:block text-right">
-                    <p className={`text-sm font-medium truncate max-w-[120px] ${currentTheme === 'dark' ? 'text-gray-100' : 'text-gray-900'}`}>
-                      {sellerName}
-                    </p>
-                    <p className={`text-xs truncate max-w-[120px] ${currentTheme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
-                      {sellerStatus} • {totalFollowers} {translations[currentLanguage].followers}
-                    </p>
-                  </div>
-                  <div className={`h-8 w-8 rounded-full overflow-hidden flex items-center justify-center ${currentTheme === 'dark' ? 'bg-yellow-600' : 'bg-yellow-500'}`}>
-                    {avatarUrl ? (
-                      <img
-                        src={avatarUrl}
-                        alt="Avatar Toko"
-                        className="h-full w-full object-cover"
-                        onError={handleAvatarError}
-                      />
-                    ) : (
-                      <User className="h-5 w-5 text-white" />
-                    )}
-                  </div>
-                </button>
-                {isUserDropdownOpen && (
-                  <div className={`absolute right-0 mt-2 w-48 rounded-lg shadow-lg py-2 z-10 border ${currentTheme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-                    <button
-                      onClick={() => {
-                        setIsFollowersDropdownOpen(true);
-                        setIsUserDropdownOpen(false);
-                      }}
-                      className={`flex items-center w-full px-4 py-2 text-sm ${currentTheme === 'dark' ? 'text-gray-300 hover:bg-yellow-900/50' : 'text-gray-700 hover:bg-yellow-50'} text-left`}
-                    >
-                      <User className="h-4 w-4 mr-2" />
-                      {translations[currentLanguage].viewFollowers} ({totalFollowers})
-                    </button>
-                    <Link
-                      to={`/edit-profile?id=${sellerId || userId}`}
-                      className={`flex items-center px-4 py-2 text-sm ${currentTheme === 'dark' ? 'text-gray-300 hover:bg-yellow-900/50' : 'text-gray-700 hover:bg-yellow-50'}`}
-                      onClick={() => setIsUserDropdownOpen(false)}
-                    >
-                      <Settings className="h-4 w-4 mr-2" />
-                      {translations[currentLanguage].editProfile}
-                    </Link>
-                    <button
-                      onClick={handleLogout}
-                      className={`flex items-center w-full px-4 py-2 text-sm ${currentTheme === 'dark' ? 'text-gray-300 hover:bg-yellow-900/50 hover:text-red-400' : 'text-gray-700 hover:bg-yellow-50 hover:text-red-500'} text-left`}
-                      disabled={globalCooldown}
-                    >
-                      <LogOut className="h-4 w-4 mr-2" />
-                      {translations[currentLanguage].logout}
-                    </button>
-                  </div>
+          ) : null}
+        </div>
+
+        {isAuthenticated ? (
+          <div className="relative" ref={userDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
+              className="flex items-center gap-2.5 pl-3 pr-2 py-1.5 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] hover:border-[#24333C] transition-colors cursor-pointer"
+              aria-label={translations[currentLanguage].userMenu}
+            >
+              <div className="hidden sm:block text-right">
+                <p className="text-xs font-bold text-[#24333C] truncate max-w-[140px]">
+                  {sellerName}
+                </p>
+                <p className="text-[11px] font-medium text-[#526470] truncate max-w-[140px]">
+                  {sellerStatus} • {totalFollowers} {translations[currentLanguage].followers}
+                </p>
+              </div>
+              <div className="h-7 w-7 rounded-lg bg-[#FFEEB3] border border-[#24333C]/20 overflow-hidden flex items-center justify-center shrink-0">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt="Avatar Toko"
+                    className="h-full w-full object-cover"
+                    onError={handleAvatarError}
+                  />
+                ) : (
+                  <User className="h-4 w-4 text-[#24333C]" />
                 )}
               </div>
-            )}
-            {isFollowersDropdownOpen && (
-              <div className={`absolute right-0 mt-2 w-64 rounded-lg shadow-lg py-2 z-10 border max-h-64 overflow-y-auto ${currentTheme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`} ref={followersDropdownRef}>
-                <div className={`px-3 py-1 border-b ${currentTheme === 'dark' ? 'border-gray-700' : 'border-gray-200'}`}>
-                  <h3 className={`text-xs font-medium ${currentTheme === 'dark' ? 'text-gray-100' : 'text-gray-900'}`}>
+            </button>
+
+            {isUserDropdownOpen ? (
+              <div className="absolute right-0 mt-2 w-52 rounded-2xl border border-[#DDE5EA] bg-white shadow-xl py-2 z-50">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsFollowersDropdownOpen(true);
+                    setIsUserDropdownOpen(false);
+                  }}
+                  className="flex items-center w-full px-4 py-2 text-xs font-semibold text-[#24333C] hover:bg-[#FFFDF7] text-left cursor-pointer"
+                >
+                  <User className="h-3.5 w-3.5 mr-2.5 text-[#526470]" />
+                  {translations[currentLanguage].viewFollowers} ({totalFollowers})
+                </button>
+                <Link
+                  to={`/edit-profile?id=${sellerId || userId}`}
+                  className="flex items-center px-4 py-2 text-xs font-semibold text-[#24333C] hover:bg-[#FFFDF7]"
+                  onClick={() => setIsUserDropdownOpen(false)}
+                >
+                  <Settings className="h-3.5 w-3.5 mr-2.5 text-[#526470]" />
+                  {translations[currentLanguage].editProfile}
+                </Link>
+                <div className="my-1 border-t border-[#DDE5EA]" />
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex items-center w-full px-4 py-2 text-xs font-bold text-[#C82828] hover:bg-[#FEF2F2] text-left cursor-pointer"
+                  disabled={globalCooldown}
+                >
+                  <LogOut className="h-3.5 w-3.5 mr-2.5" />
+                  {translations[currentLanguage].logout}
+                </button>
+              </div>
+            ) : null}
+
+            {isFollowersDropdownOpen ? (
+              <div
+                className="absolute right-0 mt-2 w-64 rounded-2xl border border-[#DDE5EA] bg-white shadow-xl py-2 z-50 max-h-64 overflow-y-auto"
+                ref={followersDropdownRef}
+              >
+                <div className="px-4 py-2 border-b border-[#DDE5EA]">
+                  <h3 className="text-xs font-bold text-[#24333C] uppercase tracking-wider">
                     {translations[currentLanguage].followers} ({totalFollowers})
                   </h3>
                 </div>
@@ -380,9 +388,9 @@ const Header = ({ onMenuClick }: any) => {
                     .map((follower) => (
                       <div
                         key={follower.id}
-                        className={`flex items-center px-4 py-2 text-sm ${currentTheme === 'dark' ? 'text-gray-300 hover:bg-yellow-900/50 border-gray-700' : 'text-gray-700 hover:bg-yellow-50 border-gray-100'} border-b last:border-b-0`}
+                        className="flex items-center px-4 py-2 text-xs text-[#24333C] border-b border-[#DDE5EA]/60 last:border-b-0"
                       >
-                        <div className={`h-6 w-6 rounded-full overflow-hidden ${currentTheme === 'dark' ? 'bg-gray-600' : 'bg-gray-200'} mr-2`}>
+                        <div className="h-6 w-6 rounded-full overflow-hidden bg-[#F8FAFC] border border-[#DDE5EA] mr-2.5 flex items-center justify-center shrink-0">
                           {follower.avatar ? (
                             <img
                               src={follower.avatar}
@@ -391,21 +399,21 @@ const Header = ({ onMenuClick }: any) => {
                               onError={handleAvatarError}
                             />
                           ) : (
-                            <User className={`h-4 w-4 m-auto ${currentTheme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`} />
+                            <User className="h-3.5 w-3.5 text-[#8EA8C3]" />
                           )}
                         </div>
-                        <span className="truncate">{follower.username || 'Unknown'}</span>
+                        <span className="truncate font-medium">{follower.username || 'Pembeli'}</span>
                       </div>
                     ))
                 ) : (
-                  <div className={`px-3 py-2 text-xs text-center ${currentTheme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
+                  <div className="px-4 py-4 text-xs text-center text-[#526470]">
                     {translations[currentLanguage].noFollowers}
                   </div>
                 )}
               </div>
-            )}
+            ) : null}
           </div>
-        </div>
+        ) : null}
       </div>
     </header>
   );

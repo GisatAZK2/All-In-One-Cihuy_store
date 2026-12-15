@@ -233,16 +233,10 @@ async function requestPin(req, res) {
     if (req.params.id !== authentication.seller.id) return res.status(403).json({ error: 'Not allowed' });
 
     const balance = await FinanceModel.getSellerBalance(authentication.seller.id);
-    if (!balance?.seller_pin_plain) return res.status(404).json({ error: 'PIN tidak ditemukan.' });
-
-    if (process.env.SEND_SERVICE_URL) {
-      await axios.post(
-        `${process.env.SEND_SERVICE_URL}/send-email-seller-pin`,
-        { email: authentication.user.email, pin: balance.seller_pin_plain },
-        { timeout: 10000, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
-    return res.json({ message: 'PIN telah dikirim ke email akun Anda.' });
+    if (!balance?.seller_pin_hash) return res.status(404).json({ error: 'PIN tidak ditemukan.' });
+    return res.status(400).json({
+      error: 'Demi keamanan, PIN seller tidak lagi disimpan dalam plaintext dan tidak dapat dikirim ulang. Silakan reset PIN melalui menu ubah PIN.',
+    });
   } catch (error) {
     return res.status(500).json({ error: 'Gagal mengirim email PIN.' });
   }
@@ -268,7 +262,6 @@ async function changePin(req, res) {
     const newPinHash = await bcrypt.hash(new_pin.toString(), 12);
     await FinanceModel.updateSellerBalance(sellerId, {
       seller_pin_hash: newPinHash,
-      seller_pin_plain: new_pin.toString(),
     });
 
     if (process.env.SEND_SERVICE_URL) {

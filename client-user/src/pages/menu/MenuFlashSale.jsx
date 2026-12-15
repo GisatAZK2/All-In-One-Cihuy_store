@@ -36,99 +36,102 @@ const MenuFlashSale = () => {
           content="Temukan berbagai produk dengan diskon spesial hanya di Flash Sale! Jangan lewatkan penawaran terbatas ini."
         />
       </Helmet>
-      <div className="px-4 sm:px-6 md:px-8 py-6 min-h-screen">
+      <div className="min-h-screen bg-[#FFFDF7] text-[#24333C] py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          {/* Alert error */}
+          {showErrorAlert && (
+            <SweetAlert
+              icon="error"
+              title="Gagal Memuat!"
+              text={error}
+              confirmButtonText="OK"
+              onClose={() => setShowErrorAlert(false)}
+            />
+          )}
 
-        {/* Alert error */}
-        {showErrorAlert && (
-          <SweetAlert
-            icon="error"
-            title="Gagal Memuat!"
-            text={error}
-            confirmButtonText="OK"
-            onClose={() => setShowErrorAlert(false)}
-          />
-        )}
-
-        {/* Header dengan timer, selalu tampil */}
-        <header className="mt-15 mb-8">
-          <div className="bg-gradient-to-r from-yellow-400 to-yellow-600 text-white rounded-xl p-6 flex flex-col sm:flex-row items-center justify-between shadow-lg">
-            <div className="flex items-center gap-4 mb-4 sm:mb-0">
-              <img
-                src="/assets/ic-menu/Ic-FlashSale.gif"
-                alt="Flash Sale Icon"
-                className="w-12 h-12 sm:w-16 sm:h-16 animate-bounce"
-                onError={(e) => (e.target.src = 'https://via.placeholder.com/32')}
-              />
+          {/* Solid Warm Butter Flash Sale Header */}
+          <header className="bg-[#FFEEB3] border border-[#24333C]/15 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="h-14 w-14 rounded-xl bg-white border border-[#24333C]/15 p-2 flex items-center justify-center shrink-0">
+                <img
+                  src="/assets/ic-menu/Ic-FlashSale.gif"
+                  alt="Flash Sale Icon"
+                  className="w-full h-full object-contain"
+                  onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
+                />
+              </div>
               <div className="text-left">
-                <h1 className="text-lg sm:text-2xl font-poppins font-extrabold tracking-wide">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-white border border-[#24333C]/15 text-[10px] font-bold uppercase tracking-wider text-[#F47321] mb-1">
+                  Penawaran Terbatas UMKM
+                </span>
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#24333C]">
                   {getHeaderText()}
                 </h1>
               </div>
             </div>
-            <div className="flex items-center gap-3 font-robotoSlab font-extrabold text-lg sm:text-2xl">
+
+            <div className="flex items-center gap-2 font-mono font-extrabold text-base sm:text-lg bg-white border border-[#24333C]/20 rounded-xl px-4 py-2.5 shrink-0">
               {loading || timeLeft.expired ? (
-                <Loader2 className="w-8 h-8 text-yellow-200 animate-spin" />
+                <Loader2 className="w-5 h-5 text-[#F47321] animate-spin" />
               ) : (
                 <>
-                  <span className="bg-black bg-opacity-50 rounded-lg px-3 py-2 shadow-md">
+                  <span className="bg-[#24333C] text-[#FFEEB3] rounded-[6px] px-2.5 py-1">
                     {String(timeLeft.hours).padStart(2, '0')}
                   </span>
-                  <span className="text-2xl">:</span>
-                  <span className="bg-black bg-opacity-50 rounded-lg px-3 py-2 shadow-md">
+                  <span className="text-[#24333C]">:</span>
+                  <span className="bg-[#24333C] text-[#FFEEB3] rounded-[6px] px-2.5 py-1">
                     {String(timeLeft.minutes).padStart(2, '0')}
                   </span>
-                  <span className="text-2xl">:</span>
-                  <span className="bg-black bg-opacity-50 rounded-lg px-3 py-2 shadow-md">
+                  <span className="text-[#24333C]">:</span>
+                  <span className="bg-[#24333C] text-[#FFEEB3] rounded-[6px] px-2.5 py-1">
                     {String(timeLeft.seconds).padStart(2, '0')}
                   </span>
                 </>
               )}
             </div>
-          </div>
-        </header>
+          </header>
 
-        {/* Render produk: loading, error, atau konten */}
-        {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-            {[...Array(5)].map((_, index) => (
-              <ProductCardSkeleton key={index} />
-            ))}
-          </div>
-
-        ) : error ? (
-          <div className="mt-4">
-            <Error message={error} /> 
-          </div>
-
-        ) : products.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-            <Suspense fallback={<ProductCardSkeleton />}>
-              {products.map((product) => (
-                <ProductDesign
-                  key={product.id}
-                  product={product}
-                  compact={true}
-                  flashSale={true}
-                />
+          {/* Render produk: loading, error, atau konten (4-col desktop grid matching Figma) */}
+          {loading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {[...Array(8)].map((_, index) => (
+                <ProductCardSkeleton key={index} />
               ))}
-            </Suspense>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center min-h-[50vh] text-center">
-            <img
-              src="/assets/ic-animation/Ic-NoflashSale.gif"
-              alt="No Flash Sale"
-              className="w-32 h-32 sm:w-48 sm:h-48 animate-bounce"
-              onError={(e) => (e.target.src = 'https://via.placeholder.com/48')}
-            />
-            <h2 className="text-lg sm:text-xl font-poppins font-semibold text-red-600">
-              BELUM ADA PRODUK FLASH SALE
-            </h2>
-            <p className="text-sm sm:text-base text-gray-600 font-inter mt-2">
-              Cek kembali nanti untuk penawaran menarik lainnya!
-            </p>
-          </div>
-        )}
+            </div>
+          ) : error ? (
+            <div className="mt-4">
+              <Error message={error} />
+            </div>
+          ) : products.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              <Suspense fallback={<ProductCardSkeleton />}>
+                {products.map((product) => (
+                  <ProductDesign
+                    key={product.id}
+                    product={product}
+                    compact={true}
+                    flashSale={true}
+                  />
+                ))}
+              </Suspense>
+            </div>
+          ) : (
+            <div className="bg-white border border-[#DCE3E9] rounded-2xl flex flex-col items-center justify-center py-14 px-6 text-center space-y-3">
+              <img
+                src="/assets/ic-animation/Ic-NoflashSale.gif"
+                alt="No Flash Sale"
+                className="w-28 h-28 object-contain"
+                onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
+              />
+              <h2 className="text-lg font-extrabold text-[#24333C]">
+                Belum Ada Produk Flash Sale
+              </h2>
+              <p className="text-sm text-[#526470] max-w-md">
+                Cek kembali nanti untuk penawaran kilat lainnya dari UMKM terdekat.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </HelmetProvider>
   );

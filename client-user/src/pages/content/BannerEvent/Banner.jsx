@@ -1,60 +1,87 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Sparkles, Store } from 'lucide-react';
 import { getEventList } from '../../../api/EventGet';
+
+const DEFAULT_HERO_SLIDES = [
+  {
+    id: 'default-1',
+    badge: 'PILIHAN HARI INI',
+    chip: 'Gratis Ongkir < 3 km',
+    title: 'Kopi, Batik & Kuliner Asli dari UMKM Terdekat',
+    description:
+      'Pesan langsung dari pelaku usaha di kota Anda dengan pengiriman lokal cepat dan pembayaran QRIS Xendit.',
+    image: null,
+    isDefault: true,
+    target: '#katalog-utama',
+  },
+  {
+    id: 'default-2',
+    badge: 'PROMO LOKAL',
+    chip: 'Diskon & Flash Sale Harian',
+    title: 'Dukung Produk Segar & Kerajinan Nusantara',
+    description:
+      'Temukan produk terkurasi dari ratusan toko UMKM terverifikasi KYC dengan harga transparan.',
+    image: null,
+    isDefault: true,
+    target: '/Trending',
+  },
+  {
+    id: 'default-3',
+    badge: 'BELANJA SEKITAR',
+    chip: 'Radius 1 - 10 km',
+    title: 'Jelajahi Peta Toko UMKM di Sekitar Lokasi Anda',
+    description:
+      'Filter jarak pengiriman dan nikmati serah terima pesanan terverifikasi dengan QR Code.',
+    image: null,
+    isDefault: true,
+    target: '/peta-umkm',
+  },
+];
 
 function Banner() {
   const navigate = useNavigate();
   const [banners, setBanners] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [startX, setStartX] = useState(0);
-  const [dragOffset, setDragOffset] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
-  const carouselRef = useRef(null);
   const intervalRef = useRef(null);
 
-  // Check mobile/desktop on mount and resize
   useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Fetch banners with retry logic
   useEffect(() => {
-    const fetchBanners = async (retry = 0) => {
+    const fetchBanners = async () => {
       try {
         setIsLoading(true);
         const response = await getEventList();
+        const raw = Array.isArray(response?.data) ? response.data : [];
 
-        if (!response.data?.length) {
-          throw new Error('Tidak ada banner tersedia');
-        }
-
-        const formattedBanners = response.data.map(event => ({
-          image: isMobile ? event.mobile_banner_url || event.banner_url : event.banner_url,
-          alt: event.title,
-          description: event.description,
-          id: event.id,
-          link: event.link_url || '#'
-        }));
-
-        setBanners(formattedBanners);
-        setError(null);
-      } catch (err) {
-        if (retry < 2) {
-          setTimeout(() => fetchBanners(retry + 1), 1000 * (retry + 1));
+        if (raw.length > 0) {
+          const eventSlides = raw.map((event) => ({
+            id: event.id,
+            badge: 'EVENT SPESIAL UMKM',
+            chip: 'Periode Terbatas',
+            title: event.title || 'Promo Spesial Cihuy Store',
+            description:
+              event.description ||
+              'Nikmati penawaran spesial dari mitra UMKM pilihan selama periode kampanye berlangsung.',
+            image: isMobile ? event.mobile_banner_url || event.banner_url : event.banner_url,
+            isDefault: false,
+            target: `/event/${event.id}`,
+          }));
+          setBanners([...eventSlides, ...DEFAULT_HERO_SLIDES.slice(0, Math.max(0, 3 - eventSlides.length))]);
         } else {
-          setError(err.message);
+          setBanners(DEFAULT_HERO_SLIDES);
         }
+      } catch {
+        setBanners(DEFAULT_HERO_SLIDES);
       } finally {
-        setTimeout(() => setIsLoading(false), 500);
+        setIsLoading(false);
       }
     };
 
@@ -62,210 +89,134 @@ function Banner() {
     return () => clearInterval(intervalRef.current);
   }, [isMobile]);
 
-  // Auto-advance carousel
   useEffect(() => {
     if (banners.length <= 1) return;
-
-    const startAutoScroll = () => {
-      intervalRef.current = setInterval(() => {
-        setCurrentIndex(prev => (prev + 1) % banners.length);
-      }, 5000);
-    };
-
-    startAutoScroll();
+    intervalRef.current = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % banners.length);
+    }, 6000);
     return () => clearInterval(intervalRef.current);
   }, [banners.length]);
 
-  const goToSlide = (index) => {
-    setCurrentIndex(index);
-    resetAutoScroll();
-  };
-
-  const goToPrev = () => {
-    setCurrentIndex(prev => (prev === 0 ? banners.length - 1 : prev - 1));
-    resetAutoScroll();
-  };
-
   const goToNext = () => {
-    setCurrentIndex(prev => (prev + 1) % banners.length);
-    resetAutoScroll();
-  };
-
-  const resetAutoScroll = () => {
     clearInterval(intervalRef.current);
-    intervalRef.current = setInterval(goToNext, 5000);
+    setCurrentIndex((prev) => (prev + 1) % banners.length);
   };
 
-  // Touch/swipe handlers
-  const handleTouchStart = (e) => {
-    setIsDragging(true);
-    setStartX(e.touches?.[0]?.clientX || e.clientX);
-    setDragOffset(0);
-    resetAutoScroll();
-  };
-
-  const handleTouchMove = (e) => {
-    if (!isDragging) return;
-    e.preventDefault();
-    const x = e.touches?.[0]?.clientX || e.clientX;
-    setDragOffset(x - startX);
-  };
-
-  const handleTouchEnd = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-
-    const threshold = carouselRef.current?.offsetWidth * 0.25;
-    if (dragOffset > threshold) {
-      goToPrev();
-    } else if (dragOffset < -threshold) {
-      goToNext();
+  const handlePrimaryCta = (slide) => {
+    if (!slide?.target) return;
+    if (slide.target.startsWith('#')) {
+      const el = document.querySelector(slide.target);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      else navigate('/home?sort=Terdekat');
+      return;
     }
-    setDragOffset(0);
+    navigate(slide.target);
   };
 
-  // Handle banner click to navigate to event detail page
-  const handleBannerClick = (eventId) => {
-    navigate(`/event/${eventId}`);
-  };
-
-  // Loading state with centered spinner
   if (isLoading) {
     return (
-      <div className="mx-4 p-4 sm:mx-6 md:mx-8 my-6 rounded-3xl overflow-hidden bg-gradient-to-r from-amber-300 to-yellow-400 p-1">
-        <div className={`w-full ${isMobile ? 'aspect-[3/4] h-[250px]' : 'aspect-[3/1] h-[400px]'} bg-gray-100 rounded-2xl flex items-center justify-center`}>
-          <div className="flex flex-col items-center">
-            <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-            <p className="text-gray-600 font-medium">Loading...</p>
-          </div>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div className="h-[260px] rounded-3xl bg-[#FFEEB3]/60 border border-[#DDE5EA] animate-pulse" />
       </div>
     );
   }
 
-  // Error/empty state
-  if (error || !banners.length) {
-    return (
-      <div className="mx-4 p-4 sm:mx-6 md:mx-8 my-6 rounded-3xl overflow-hidden bg-gradient-to-r from-amber-300 to-yellow-400 p-1">
-        <div className={`w-full ${isMobile ? 'aspect-[3/4] h-[250px]' : 'aspect-[3/1] h-[400px]'} bg-gray-100 rounded-2xl flex flex-col items-center justify-center gap-4 p-6 text-center`}>
-          <svg className="w-12 h-12 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-          <h3 className="text-lg font-semibold text-gray-700">{error || 'No banners available'}</h3>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition-colors flex items-center gap-2"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            MUAT ULANG
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const activeSlide = banners[currentIndex] || DEFAULT_HERO_SLIDES[0];
 
   return (
-    <div className={`mx-4 sm:mx-6 p-4 md:mx-8 my-6 rounded-3xl overflow-hidden bg-gradient-to-r from-amber-300 to-yellow-400 p-1 group ${isMobile ? 'p-2' : 'p-1.5'}`}>
-      {/* Carousel Container */}
-      <div
-        ref={carouselRef}
-        className={`relative w-full ${isMobile ? 'aspect-[3/4] h-[250px]' : 'aspect-[3/1] h-[400px]'} rounded-2xl overflow-hidden`}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onMouseDown={handleTouchStart}
-        onMouseMove={handleTouchMove}
-        onMouseUp={handleTouchEnd}
-        onMouseLeave={handleTouchEnd}
-      >
-        {/* Slides */}
-        <div
-          className={`flex h-full transition-transform duration-300 ${isDragging ? 'duration-0' : ''}`}
-          style={{
-            transform: `translateX(calc(-${currentIndex * 100}% + ${dragOffset}px))`,
-          }}
-        >
-          {banners.map((banner) => (
-            <div
-              key={banner.id}
-              onClick={() => handleBannerClick(banner.id)}
-              className="relative w-full h-full flex-shrink-0 cursor-pointer"
-              aria-label={banner.alt}
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="bg-[#FFEEB3] border border-[#24333C]/20 rounded-3xl p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        {/* Left Copy & Controls */}
+        <div className="lg:col-span-7 space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-3 py-1 rounded-full bg-[#24333C] text-white text-[11px] font-extrabold uppercase tracking-wider">
+              {activeSlide.badge}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-white border border-[#24333C]/15 text-[#24333C] text-xs font-bold">
+              {activeSlide.chip}
+            </span>
+          </div>
+
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#24333C] tracking-tight leading-tight">
+            {activeSlide.title}
+          </h1>
+
+          <p className="text-xs sm:text-sm text-[#24333C]/80 max-w-2xl leading-relaxed">
+            {activeSlide.description}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => handlePrimaryCta(activeSlide)}
+              className="px-5 py-2.5 rounded-xl bg-[#F47321] hover:bg-[#D96218] text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
             >
-              {/* Responsive banner image */}
-              <div className="absolute inset-0">
-                <img
-                  src={banner.image}
-                  alt={banner.alt}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                  onError={(e) => {
-                    e.target.src = 'https://via.placeholder.com/1200x400?text=Banner+Image';
-                    e.target.className = 'w-full h-full object-contain bg-gray-200';
-                  }}
-                />
-              </div>
+              {activeSlide.isDefault ? 'Jelajahi Katalog' : 'Lihat Promo Event'}
+            </button>
 
-              {/* Gradient overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+            <button
+              type="button"
+              onClick={goToNext}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#24333C]/25 hover:border-[#24333C] text-[#24333C] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+            >
+              <span>Banner Berikutnya</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
 
-              {/* Banner content */}
-              <div className={`absolute bottom-0 left-0 right-0 ${isMobile ? 'p-4' : 'p-6 md:p-8'} text-white`}>
-                <h3 className={`${isMobile ? 'text-lg' : 'text-xl sm:text-2xl md:text-3xl'} font-bold mb-1 drop-shadow-lg`}>
-                  {banner.alt}
-                </h3>
-                <p className={`${isMobile ? 'text-xs' : 'text-sm sm:text-base md:text-lg'} opacity-90 max-w-2xl drop-shadow-sm`}>
-                  {banner.description}
-                </p>
+            {banners.length > 1 ? (
+              <div className="flex items-center gap-1.5 ml-2">
+                {banners.map((b, idx) => (
+                  <button
+                    key={b.id || idx}
+                    type="button"
+                    onClick={() => setCurrentIndex(idx)}
+                    aria-label={`Slide ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                      currentIndex === idx ? 'w-6 bg-[#24333C]' : 'w-2 bg-[#24333C]/30 hover:bg-[#24333C]/60'
+                    }`}
+                  />
+                ))}
               </div>
-            </div>
-          ))}
+            ) : null}
+          </div>
         </div>
 
-        {/* Navigation Arrows */}
-        {banners.length > 1 && (
-          <>
-            <button
-              onClick={goToPrev}
-              className={`absolute left-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white rounded-full ${isMobile ? 'w-6 h-6' : 'w-8 h-8 sm:w-10 sm:h-10'} flex items-center justify-center shadow-lg transition-all opacity-0 group-hover:opacity-100 backdrop-blur-sm`}
-              aria-label="Previous banner"
-            >
-              <svg className={`${isMobile ? 'w-4 h-4' : 'w-5 h-5'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <button
-              onClick={goToNext}
-              className={`absolute right-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white rounded-full ${isMobile ? 'w-6 h-6' : 'w-8 h-8 sm:w-10 sm:h-10'} flex items-center justify-center shadow-lg transition-all opacity-0 group-hover:opacity-100 backdrop-blur-sm`}
-              aria-label="Next banner"
-            >
-              <svg className={`${isMobile ? 'w-4 h-4' : 'w-5 h-5'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          </>
-        )}
-
-        {/* Indicators */}
-        {banners.length > 1 && (
-          <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2">
-            {banners.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => goToSlide(index)}
-                className={`${isMobile ? 'w-1.5 h-1.5' : 'w-2 h-2 sm:w-3 sm:h-3'} rounded-full transition-all duration-300 ${index === currentIndex
-                  ? `bg-white ${isMobile ? 'w-4' : 'w-6 sm:w-8'} scale-110`
-                  : 'bg-white/50 hover:bg-white/70'
-                  }`}
-                aria-label={`Go to slide ${index + 1}`}
+        {/* Right Showcase Visual */}
+        <div className="lg:col-span-5">
+          <div
+            onClick={() => handlePrimaryCta(activeSlide)}
+            className="h-48 sm:h-56 lg:h-60 rounded-2xl bg-white border border-[#24333C]/15 overflow-hidden cursor-pointer flex items-center justify-center p-4"
+          >
+            {activeSlide.image ? (
+              <img
+                src={activeSlide.image}
+                alt={activeSlide.title}
+                className="w-full h-full object-cover rounded-xl"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
               />
-            ))}
+            ) : (
+              <div className="w-full h-full rounded-xl bg-[#FFFDF7] border border-[#DDE5EA] flex flex-col items-center justify-center text-center p-4 gap-3">
+                <div className="h-16 w-16 rounded-2xl bg-[#FFEEB3] border border-[#24333C]/15 p-2.5 flex items-center justify-center">
+                  <img src="/Logo-Aplikasi.svg" alt="Cihuy Store" className="w-full h-full object-contain" />
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#24333C]">
+                    <Store className="w-3.5 h-3.5 text-[#F47321]" />
+                    <span>Ekosistem Produk Lokal Nusantara</span>
+                  </div>
+                  <div className="inline-flex items-center gap-1 text-[11px] text-[#526470] mt-1">
+                    <Sparkles className="w-3 h-3 text-[#0D7A52]" />
+                    <span>Terhubung langsung ke toko UMKM di kota Anda</span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
 

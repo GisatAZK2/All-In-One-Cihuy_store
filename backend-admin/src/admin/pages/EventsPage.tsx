@@ -1,693 +1,739 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { Badge } from '@/components/ui/badge'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+import { useState, useEffect, useMemo } from 'react';
 import {
   Plus,
-  Search,
   Edit,
   Trash2,
   Eye,
-  Upload,
   RefreshCw,
   Calendar,
-  Image as ImageIcon
-} from 'lucide-react'
-import { toast } from 'sonner'
+  Image as ImageIcon,
+  Clock,
+  CheckCircle2,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  CrudModal,
+  DataTableShell,
+  DataToolbar,
+  KpiStrip,
+  PageHeader,
+  PaginationFooter,
+  StatusBadge,
+  enterpriseInputClass,
+  enterpriseLabelClass,
+  enterprisePrimaryButtonClass,
+  enterpriseSecondaryButtonClass,
+} from '@/components/ui/enterprise-kit';
+
+const PAGE_SIZE = 8;
 
 export default function EventsPage() {
-  const [events, setEvents] = useState<any[]>([])
-  const [categoriesList, setCategoriesList] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedEvent, setSelectedEvent] = useState<any>(null)
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
-  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  const [events, setEvents] = useState<any[]>([]);
+  const [categoriesList, setCategoriesList] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusTab, setStatusTab] = useState<'all' | 'active' | 'upcoming' | 'ended'>('all');
+  const [page, setPage] = useState(1);
+
+  const [selectedEvent, setSelectedEvent] = useState<any>(null);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<any>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const [formState, setFormState] = useState({
+    title: '',
+    description: '',
+    start_time: '',
+    end_time: '',
+    min_stock: '',
+    min_discount: '',
+    categories: [] as string[],
+    banner: null as File | null,
+    previewUrl: '',
+  });
 
   useEffect(() => {
-    fetchEvents()
-    fetchCategories()
-  }, [])
+    fetchEvents();
+    fetchCategories();
+  }, []);
 
   const fetchEvents = async () => {
     try {
-      const token = localStorage.getItem('admin_token')
+      setLoading(true);
+      const token = localStorage.getItem('admin_token');
       const response = await fetch('/api/events', {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       if (response.ok) {
-        const data = await response.json()
-        setEvents(data)
+        const data = await response.json();
+        setEvents(Array.isArray(data) ? data : []);
       } else {
-        toast.error('Failed to fetch events')
+        toast.error('Gagal memuat daftar event');
       }
     } catch (error) {
-      toast.error('Error loading events')
-      console.error('Error:', error)
+      toast.error('Terjadi kesalahan saat memuat event');
+      console.error('Error:', error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const fetchCategories = async () => {
     try {
-      const token = localStorage.getItem('admin_token')
+      const token = localStorage.getItem('admin_token');
       const response = await fetch('/api/categories', {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        setCategoriesList(data)
-      }
-    } catch (error) {
-      console.error('Error fetching categories:', error)
-    }
-  }
-
-  const uploadImageToSupabase = async (file) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    formData.append('bucket', 'event-banners')
-    formData.append('folder', 'events')
-
-    try {
-      const token = localStorage.getItem('admin_token')
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: formData
-      })
-
+      });
       if (response.ok) {
-        const data = await response.json()
-        return data.url
-      } else {
-        throw new Error('Upload failed')
+        const data = await response.json();
+        setCategoriesList(Array.isArray(data) ? data : []);
       }
     } catch (error) {
-      console.error('Upload error:', error)
-      throw error
+      console.error('Error fetching categories:', error);
     }
-  }
+  };
 
-  const handleCreateEvent = async (formData) => {
-    try {
-      setUploading(true)
-      let bannerUrl = null
-      
-      if (formData.banner) {
-        bannerUrl = await uploadImageToSupabase(formData.banner)
-      }
+  const uploadImageToSupabase = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('bucket', 'event-banners');
+    formData.append('folder', 'events');
 
-      const eventData = {
-        title: formData.title,
-        description: formData.description,
-        banner_url: bannerUrl,
-        start_time: formData.start_time,
-        end_time: formData.end_time,
-        categories: formData.categories || [],
-        min_stock: formData.min_stock ? parseInt(formData.min_stock) : null,
-        min_discount: formData.min_discount ? parseFloat(formData.min_discount) : null
-      }
+    const token = localStorage.getItem('admin_token');
+    const response = await fetch('/api/upload', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
 
-      const token = localStorage.getItem('admin_token')
-      const response = await fetch('/api/events', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(eventData)
-      })
-
-      if (response.ok) {
-        toast.success('Event created successfully')
-        setIsCreateDialogOpen(false)
-        fetchEvents()
-      } else {
-        toast.error('Failed to create event')
-      }
-    } catch (error) {
-      toast.error('Error creating event')
-    } finally {
-      setUploading(false)
+    if (response.ok) {
+      const data = await response.json();
+      return data.url;
     }
-  }
+    throw new Error('Upload gagal');
+  };
 
-  const handleUpdateEvent = async (formData) => {
-    try {
-      setUploading(true)
-      let bannerUrl = selectedEvent.banner_url
-      
-      if (formData.banner) {
-        bannerUrl = await uploadImageToSupabase(formData.banner)
+  const getEventStatus = (event: any) => {
+    const now = new Date();
+    const startTime = new Date(event.start_time);
+    const endTime = new Date(event.end_time);
+
+    if (now < startTime) return { key: 'upcoming', label: 'Mendatang', variant: 'info' as const };
+    if (now >= startTime && now <= endTime)
+      return { key: 'active', label: 'Aktif', variant: 'success' as const };
+    return { key: 'ended', label: 'Selesai', variant: 'danger' as const };
+  };
+
+  const openCreateModal = () => {
+    setFormState({
+      title: '',
+      description: '',
+      start_time: '',
+      end_time: '',
+      min_stock: '',
+      min_discount: '',
+      categories: [],
+      banner: null,
+      previewUrl: '',
+    });
+    setIsCreateDialogOpen(true);
+  };
+
+  const openEditModal = (event: any) => {
+    let parsedCategories: string[] = [];
+    if (Array.isArray(event?.categories)) {
+      parsedCategories = event.categories;
+    } else if (typeof event?.categories === 'string') {
+      try {
+        parsedCategories = JSON.parse(event.categories);
+      } catch {
+        parsedCategories = [];
       }
-
-      const eventData = {
-        title: formData.title,
-        description: formData.description,
-        banner_url: bannerUrl,
-        start_time: formData.start_time,
-        end_time: formData.end_time,
-        categories: formData.categories || [],
-        min_stock: formData.min_stock ? parseInt(formData.min_stock) : null,
-        min_discount: formData.min_discount ? parseFloat(formData.min_discount) : null
-      }
-
-      const token = localStorage.getItem('admin_token')
-      const response = await fetch(`/api/events/${selectedEvent.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(eventData)
-      })
-
-      if (response.ok) {
-        toast.success('Event updated successfully')
-        setIsEditDialogOpen(false)
-        setSelectedEvent(null)
-        fetchEvents()
-      } else {
-        toast.error('Failed to update event')
-      }
-    } catch (error) {
-      toast.error('Error updating event')
-    } finally {
-      setUploading(false)
     }
-  }
-
-  const handleDeleteEvent = async (eventId) => {
-    if (!confirm('Are you sure you want to delete this event?')) return
-
-    try {
-      const token = localStorage.getItem('admin_token')
-      const response = await fetch(`/api/events/${eventId}`, {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
-
-      if (response.ok) {
-        toast.success('Event deleted successfully')
-        fetchEvents()
-      } else {
-        toast.error('Failed to delete event')
-      }
-    } catch (error) {
-      toast.error('Error deleting event')
-    }
-  }
-
-  const getEventStatus = (event) => {
-    const now = new Date()
-    const startTime = new Date(event.start_time)
-    const endTime = new Date(event.end_time)
-    
-    if (now < startTime) return { label: 'Upcoming', variant: 'secondary' }
-    if (now >= startTime && now <= endTime) return { label: 'Active', variant: 'success' }
-    return { label: 'Ended', variant: 'destructive' }
-  }
-
-  const filteredEvents = events.filter(event =>
-    event.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    event.description?.toLowerCase().includes(searchTerm.toLowerCase())
-  )
-
-  const EventForm = ({ event, onSubmit, onClose, isEdit = false }: any) => {
-    const [formData, setFormData] = useState({
+    setSelectedEvent(event);
+    setFormState({
       title: event?.title || '',
       description: event?.description || '',
       start_time: event?.start_time ? new Date(event.start_time).toISOString().slice(0, 16) : '',
       end_time: event?.end_time ? new Date(event.end_time).toISOString().slice(0, 16) : '',
-      min_stock: event?.min_stock || '',
-      min_discount: event?.min_discount || '',
-      categories: event?.categories ? (Array.isArray(event.categories) ? event.categories : JSON.parse(event.categories)) : [],
-      banner: null
-    })
-    const [imagePreview, setImagePreview] = useState(event?.banner_url || null)
+      min_stock: event?.min_stock ? String(event.min_stock) : '',
+      min_discount: event?.min_discount ? String(event.min_discount) : '',
+      categories: parsedCategories,
+      banner: null,
+      previewUrl: event?.banner_url || '',
+    });
+    setIsEditDialogOpen(true);
+  };
 
-    const handleImageChange = (e) => {
-      const file = e.target.files[0]
-      if (file) {
-        setFormData({ ...formData, banner: file })
-        const reader = new FileReader()
-        reader.onload = (e) => setImagePreview(e.target.result)
-        reader.readAsDataURL(file)
+  const handleBannerPick = (file: File | null) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFormState((prev) => ({
+        ...prev,
+        banner: file,
+        previewUrl: String(reader.result || ''),
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCreateEvent = async () => {
+    if (!formState.title.trim() || !formState.start_time || !formState.end_time) {
+      toast.error('Judul dan waktu mulai/selesai event wajib diisi');
+      return;
+    }
+    try {
+      setUploading(true);
+      let bannerUrl = null;
+      if (formState.banner) {
+        bannerUrl = await uploadImageToSupabase(formState.banner);
       }
-    }
 
-    const handleSubmit = (e) => {
-      e.preventDefault()
-      onSubmit(formData)
-    }
+      const eventData = {
+        title: formState.title,
+        description: formState.description,
+        banner_url: bannerUrl,
+        start_time: formState.start_time,
+        end_time: formState.end_time,
+        categories: formState.categories,
+        min_stock: formState.min_stock ? parseInt(formState.min_stock, 10) : null,
+        min_discount: formState.min_discount ? parseFloat(formState.min_discount) : null,
+      };
 
-    return (
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="title">Event Title</Label>
-          <Input
-            id="title"
-            value={formData.title}
-            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            placeholder="Enter event title"
+      const token = localStorage.getItem('admin_token');
+      const response = await fetch('/api/events', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(eventData),
+      });
+
+      if (response.ok) {
+        toast.success('Event global berhasil dibuat');
+        setIsCreateDialogOpen(false);
+        fetchEvents();
+      } else {
+        toast.error('Gagal membuat event');
+      }
+    } catch {
+      toast.error('Terjadi kesalahan saat membuat event');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleUpdateEvent = async () => {
+    if (!selectedEvent || !formState.title.trim()) {
+      toast.error('Judul event wajib diisi');
+      return;
+    }
+    try {
+      setUploading(true);
+      let bannerUrl = selectedEvent.banner_url;
+      if (formState.banner) {
+        bannerUrl = await uploadImageToSupabase(formState.banner);
+      }
+
+      const eventData = {
+        title: formState.title,
+        description: formState.description,
+        banner_url: bannerUrl,
+        start_time: formState.start_time,
+        end_time: formState.end_time,
+        categories: formState.categories,
+        min_stock: formState.min_stock ? parseInt(formState.min_stock, 10) : null,
+        min_discount: formState.min_discount ? parseFloat(formState.min_discount) : null,
+      };
+
+      const token = localStorage.getItem('admin_token');
+      const response = await fetch(`/api/events/${selectedEvent.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(eventData),
+      });
+
+      if (response.ok) {
+        toast.success('Event berhasil diperbarui');
+        setIsEditDialogOpen(false);
+        setSelectedEvent(null);
+        fetchEvents();
+      } else {
+        toast.error('Gagal memperbarui event');
+      }
+    } catch {
+      toast.error('Terjadi kesalahan saat memperbarui event');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDeleteEvent = async () => {
+    if (!deleteTarget) return;
+    try {
+      setUploading(true);
+      const token = localStorage.getItem('admin_token');
+      const response = await fetch(`/api/events/${deleteTarget.id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        toast.success('Event berhasil dihapus');
+        setDeleteTarget(null);
+        fetchEvents();
+      } else {
+        toast.error('Gagal menghapus event');
+      }
+    } catch {
+      toast.error('Terjadi kesalahan saat menghapus event');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const filteredEvents = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return events.filter((event) => {
+      const matchQuery =
+        event.title?.toLowerCase().includes(q) || event.description?.toLowerCase().includes(q);
+      if (!matchQuery) return false;
+      const status = getEventStatus(event);
+      if (statusTab !== 'all' && status.key !== statusTab) return false;
+      return true;
+    });
+  }, [events, searchTerm, statusTab]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE));
+  const pagedEvents = filteredEvents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        badge="KATALOG & PROMO"
+        title="Event & Kampanye Global"
+        subtitle="Kelola kampanye promosi lintas toko dengan syarat stok minimum, diskon minimum, dan kategori peserta."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={fetchEvents}
+              className={enterpriseSecondaryButtonClass}
+              disabled={loading}
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <span>Muat Ulang</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className={enterprisePrimaryButtonClass}
+            >
+              <Plus className="w-4 h-4" />
+              <span>Buat Event</span>
+            </button>
+          </>
+        }
+      />
+
+      <KpiStrip
+        items={[
+          {
+            label: 'Total Event',
+            value: events.length,
+            hint: 'Kampanye terjadwal',
+            icon: <Calendar className="w-4 h-4" />,
+            tone: 'orange',
+          },
+          {
+            label: 'Sedang Berjalan',
+            value: events.filter((e) => getEventStatus(e).key === 'active').length,
+            hint: 'Aktif di Storefront & Seller',
+            icon: <CheckCircle2 className="w-4 h-4" />,
+            tone: 'mint',
+          },
+          {
+            label: 'Mendatang',
+            value: events.filter((e) => getEventStatus(e).key === 'upcoming').length,
+            hint: 'Siap dibuka untuk pendaftar',
+            icon: <Clock className="w-4 h-4" />,
+            tone: 'blue',
+          },
+          {
+            label: 'Selesai',
+            value: events.filter((e) => getEventStatus(e).key === 'ended').length,
+            hint: 'Arsip kampanye lalu',
+            icon: <Calendar className="w-4 h-4" />,
+            tone: 'neutral',
+          },
+        ]}
+      />
+
+      <DataToolbar
+        searchValue={searchTerm}
+        onSearchChange={(val) => {
+          setSearchTerm(val);
+          setPage(1);
+        }}
+        searchPlaceholder="Cari judul atau deskripsi event..."
+        activeTab={statusTab}
+        onTabChange={(k) => {
+          setStatusTab(k as any);
+          setPage(1);
+        }}
+        tabs={[
+          { key: 'all', label: 'Semua', count: events.length },
+          {
+            key: 'active',
+            label: 'Aktif',
+            count: events.filter((e) => getEventStatus(e).key === 'active').length,
+          },
+          {
+            key: 'upcoming',
+            label: 'Mendatang',
+            count: events.filter((e) => getEventStatus(e).key === 'upcoming').length,
+          },
+          {
+            key: 'ended',
+            label: 'Selesai',
+            count: events.filter((e) => getEventStatus(e).key === 'ended').length,
+          },
+        ]}
+      />
+
+      <DataTableShell
+        loading={loading}
+        isEmpty={pagedEvents.length === 0}
+        emptyTitle="Belum ada event global"
+        emptyDescription="Buat event kampanye baru agar seller dapat mendaftarkan produk unggulan mereka."
+        emptyAction={
+          <button type="button" onClick={openCreateModal} className={enterprisePrimaryButtonClass}>
+            <Plus className="w-4 h-4" /> Buat Event
+          </button>
+        }
+        footer={
+          <PaginationFooter
+            page={page}
+            totalPages={totalPages}
+            totalItems={filteredEvents.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        }
+      >
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-[#F8FAFC] border-b border-[#DDE5EA] text-[11px] font-bold uppercase tracking-wider text-[#526470]">
+              <th className="py-3.5 pl-5 pr-4">Banner</th>
+              <th className="py-3.5 px-4">Kampanye</th>
+              <th className="py-3.5 px-4">Periode</th>
+              <th className="py-3.5 px-4">Persyaratan</th>
+              <th className="py-3.5 px-4">Status</th>
+              <th className="py-3.5 px-4 text-right pr-5">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#DDE5EA] text-sm">
+            {pagedEvents.map((event) => {
+              const status = getEventStatus(event);
+              return (
+                <tr key={event.id} className="hover:bg-[#FFFDF7] transition-colors">
+                  <td className="py-3.5 pl-5 pr-4">
+                    {event.banner_url ? (
+                      <img
+                        src={event.banner_url}
+                        alt={event.title}
+                        className="w-20 h-11 object-cover rounded-xl border border-[#DDE5EA] bg-[#F8FAFC]"
+                      />
+                    ) : (
+                      <div className="w-20 h-11 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] flex items-center justify-center text-[#8EA8C3]">
+                        <ImageIcon className="w-4 h-4" />
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4 max-w-xs">
+                    <div className="font-bold text-[#24333C] truncate">{event.title}</div>
+                    <p className="text-xs text-[#526470] line-clamp-1 mt-0.5">
+                      {event.description || 'Tanpa deskripsi'}
+                    </p>
+                  </td>
+                  <td className="py-3.5 px-4 text-xs text-[#526470] whitespace-nowrap">
+                    <div>Mulai: {new Date(event.start_time).toLocaleDateString('id-ID')}</div>
+                    <div>Akhir: {new Date(event.end_time).toLocaleDateString('id-ID')}</div>
+                  </td>
+                  <td className="py-3.5 px-4 text-xs text-[#526470]">
+                    <div>Min Stok: {event.min_stock ?? '-'}</div>
+                    <div>Min Diskon: {event.min_discount ? `${event.min_discount}%` : '-'}</div>
+                  </td>
+                  <td className="py-3.5 px-4">
+                    <StatusBadge variant={status.variant}>{status.label}</StatusBadge>
+                  </td>
+                  <td className="py-3.5 px-4 pr-5">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedEvent(event);
+                          setIsViewDialogOpen(true);
+                        }}
+                        className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#24333C] inline-flex items-center justify-center text-[#526470] hover:text-[#24333C] cursor-pointer"
+                        title="Lihat Detail"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(event)}
+                        className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#24333C] inline-flex items-center justify-center text-[#526470] hover:text-[#24333C] cursor-pointer"
+                        title="Edit Event"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(event)}
+                        className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#C82828] inline-flex items-center justify-center text-[#526470] hover:text-[#C82828] cursor-pointer"
+                        title="Hapus Event"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </DataTableShell>
+
+      {/* Create / Edit Modal */}
+      <CrudModal
+        open={isCreateDialogOpen || isEditDialogOpen}
+        onClose={() => {
+          setIsCreateDialogOpen(false);
+          setIsEditDialogOpen(false);
+        }}
+        badge={isEditDialogOpen ? 'EDIT EVENT' : 'EVENT GLOBAL BARU'}
+        title={isEditDialogOpen ? 'Perbarui Event Kampanye' : 'Buat Event Kampanye Global'}
+        subtitle="Atur jadwal, syarat keikutsertaan produk, serta kategori UMKM yang diperbolehkan."
+        size="lg"
+        onPrimary={isEditDialogOpen ? handleUpdateEvent : handleCreateEvent}
+        primaryLabel={isEditDialogOpen ? 'Simpan Event' : 'Publikasikan Event'}
+        primaryLoading={uploading}
+      >
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="event-title">
+            Judul Kampanye
+          </label>
+          <input
+            id="event-title"
+            className={enterpriseInputClass}
+            placeholder="Contoh: Festival UMKM Akhir Bulan"
+            value={formState.title}
+            onChange={(e) => setFormState((p) => ({ ...p, title: e.target.value }))}
             required
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="description">Description</Label>
-          <Textarea
-            id="description"
-            value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            placeholder="Enter event description"
-            rows={3}
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="event-desc">
+            Deskripsi Kampanye
+          </label>
+          <textarea
+            id="event-desc"
+            rows={2}
+            className={enterpriseInputClass}
+            value={formState.description}
+            onChange={(e) => setFormState((p) => ({ ...p, description: e.target.value }))}
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="start_time">Start Time</Label>
-            <Input
-              id="start_time"
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className={enterpriseLabelClass} htmlFor="event-start">
+              Waktu Mulai
+            </label>
+            <input
+              id="event-start"
               type="datetime-local"
-              value={formData.start_time}
-              onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+              className={enterpriseInputClass}
+              value={formState.start_time}
+              onChange={(e) => setFormState((p) => ({ ...p, start_time: e.target.value }))}
               required
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="end_time">End Time</Label>
-            <Input
-              id="end_time"
+          <div>
+            <label className={enterpriseLabelClass} htmlFor="event-end">
+              Waktu Berakhir
+            </label>
+            <input
+              id="event-end"
               type="datetime-local"
-              value={formData.end_time}
-              onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
+              className={enterpriseInputClass}
+              value={formState.end_time}
+              onChange={(e) => setFormState((p) => ({ ...p, end_time: e.target.value }))}
               required
             />
           </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label>Categories (Optional)</Label>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-h-40 overflow-y-auto p-2 border rounded-md">
-            {categoriesList.map((category) => (
-              <div key={category.id} className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id={`category-${category.id}`}
-                  className="rounded"
-                  checked={formData.categories.includes(category.name)}
-                  onChange={(e) => {
-                    const isChecked = e.target.checked
-                    let newCategories
-                    if (isChecked) {
-                      newCategories = [...formData.categories, category.name]
-                    } else {
-                      newCategories = formData.categories.filter((c) => c !== category.name)
-                    }
-                    setFormData({ ...formData, categories: newCategories })
-                  }}
-                />
-                <Label htmlFor={`category-${category.id}`} className="text-sm cursor-pointer flex-1">
-                  {category.name}
-                </Label>
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Select categories this event applies to
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="min_stock">Minimum Stock</Label>
-            <Input
-              id="min_stock"
+          <div>
+            <label className={enterpriseLabelClass} htmlFor="event-stock">
+              Stok Minimum Produk
+            </label>
+            <input
+              id="event-stock"
               type="number"
-              value={formData.min_stock}
-              onChange={(e) => setFormData({ ...formData, min_stock: e.target.value })}
-              placeholder="Optional"
+              className={enterpriseInputClass}
+              placeholder="Contoh: 10"
+              value={formState.min_stock}
+              onChange={(e) => setFormState((p) => ({ ...p, min_stock: e.target.value }))}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="min_discount">Minimum Discount (%)</Label>
-            <Input
-              id="min_discount"
+          <div>
+            <label className={enterpriseLabelClass} htmlFor="event-discount">
+              Diskon Minimum (%)
+            </label>
+            <input
+              id="event-discount"
               type="number"
-              step="0.01"
-              value={formData.min_discount}
-              onChange={(e) => setFormData({ ...formData, min_discount: e.target.value })}
-              placeholder="Optional"
+              className={enterpriseInputClass}
+              placeholder="Contoh: 15"
+              value={formState.min_discount}
+              onChange={(e) => setFormState((p) => ({ ...p, min_discount: e.target.value }))}
             />
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="banner">Event Banner</Label>
-          <div className="flex items-center space-x-4">
-            <Input
-              id="banner"
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              className="flex-1"
-            />
-            <Upload className="h-5 w-5 text-muted-foreground" />
-          </div>
-          {imagePreview && (
-            <div className="mt-2">
-              <img
-                src={imagePreview}
-                alt="Preview"
-                className="w-48 h-24 object-cover rounded-lg border"
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end space-x-2">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={uploading}>
-            {uploading ? 'Uploading...' : isEdit ? 'Update Event' : 'Create Event'}
-          </Button>
-        </div>
-      </form>
-    )
-  }
-
-  const EventDetailsView = ({ event }) => {
-    const status = getEventStatus(event)
-    
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-4">
-          <div>
-            <Label className="text-sm font-medium">Title</Label>
-            <p className="text-sm text-muted-foreground">{event?.title}</p>
-          </div>
-          <div>
-            <Label className="text-sm font-medium">Description</Label>
-            <p className="text-sm text-muted-foreground">{event?.description}</p>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label className="text-sm font-medium">Start Time</Label>
-              <p className="text-sm text-muted-foreground">
-                {event?.start_time ? new Date(event.start_time).toLocaleString() : 'N/A'}
-              </p>
-            </div>
-            <div>
-              <Label className="text-sm font-medium">End Time</Label>
-              <p className="text-sm text-muted-foreground">
-                {event?.end_time ? new Date(event.end_time).toLocaleString() : 'N/A'}
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label className="text-sm font-medium">Min Stock</Label>
-              <p className="text-sm text-muted-foreground">{event?.min_stock || 'No minimum'}</p>
-            </div>
-            <div>
-              <Label className="text-sm font-medium">Min Discount</Label>
-              <p className="text-sm text-muted-foreground">{event?.min_discount ? `${event.min_discount}%` : 'No minimum'}</p>
-            </div>
-          </div>
-          <div>
-            <Label className="text-sm font-medium">Categories</Label>
-            {event.categories?.length > 0 ? (
-              <div className="flex flex-wrap gap-1 mt-1">
-                {event.categories.map((cat) => (
-                  <Badge key={cat} variant="secondary">{cat}</Badge>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground mt-1">None</p>
-            )}
-          </div>
-          <div>
-            <Label className="text-sm font-medium">Status</Label>
-            <div className="mt-1">
-              <Badge variant={status.variant}>{status.label}</Badge>
-            </div>
-          </div>
-          {event?.banner_url && (
-            <div>
-              <Label className="text-sm font-medium">Event Banner</Label>
-              <div className="mt-2">
-                <img
-                  src={event.banner_url}
-                  alt={event.title}
-                  className="w-full max-w-md h-48 object-cover rounded-lg border"
-                />
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Global Events</h1>
-          <p className="text-muted-foreground">
-            Manage promotional events and campaigns
-          </p>
-        </div>
-        <div className="flex space-x-2">
-          <Button onClick={fetchEvents} variant="outline" size="sm">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Event
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>Create New Event</DialogTitle>
-              </DialogHeader>
-              <EventForm
-                onSubmit={handleCreateEvent}
-                onClose={() => setIsCreateDialogOpen(false)}
-              />
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
-
-      {/* Search */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search events..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
+          <span className={enterpriseLabelClass}>Kategori Peserta</span>
+          <div className="flex flex-wrap gap-2 p-3 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] max-h-36 overflow-y-auto">
+            {categoriesList.map((cat) => {
+              const checked = formState.categories.includes(cat.name);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() =>
+                    setFormState((p) => ({
+                      ...p,
+                      categories: checked
+                        ? p.categories.filter((c) => c !== cat.name)
+                        : [...p.categories, cat.name],
+                    }))
+                  }
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                    checked
+                      ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C]'
+                      : 'bg-white border-[#DDE5EA] text-[#526470] hover:border-[#24333C]'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Events Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Events ({filteredEvents.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Banner</TableHead>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredEvents.map((event) => {
-                  const status = getEventStatus(event)
-                  return (
-                    <TableRow key={event.id}>
-                      <TableCell>
-                        {event.banner_url ? (
-                          <img
-                            src={event.banner_url}
-                            alt={event.title}
-                            className="w-16 h-10 object-cover rounded-lg"
-                          />
-                        ) : (
-                          <div className="w-16 h-10 bg-muted rounded-lg flex items-center justify-center">
-                            <ImageIcon className="h-4 w-4 text-muted-foreground" />
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{event.title}</p>
-                          <p className="text-sm text-muted-foreground max-w-xs truncate">
-                            {event.description}
-                          </p>
-                          {event.categories?.length > 0 && (
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {event.categories.slice(0, 3).map((cat) => (
-                                <Badge key={cat} variant="outline" className="text-xs px-1 py-0.5">
-                                  {cat}
-                                </Badge>
-                              ))}
-                              {event.categories.length > 3 && (
-                                <Badge variant="outline" className="text-xs px-1 py-0.5">
-                                  +{event.categories.length - 3}
-                                </Badge>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <p className="font-medium">
-                            {event.start_time ? new Date(event.start_time).toLocaleDateString() : 'N/A'}
-                          </p>
-                          <p className="text-muted-foreground">
-                            to {event.end_time ? new Date(event.end_time).toLocaleDateString() : 'N/A'}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={status.variant}>{status.label}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <p className="text-sm text-muted-foreground">
-                          {event.created_at ? new Date(event.created_at).toLocaleDateString() : 'N/A'}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex space-x-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedEvent(event)
-                              setIsViewDialogOpen(true)
-                            }}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedEvent(event)
-                              setIsEditDialogOpen(true)
-                            }}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDeleteEvent(event.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          )}
-
-          {!loading && filteredEvents.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              No events found matching your search.
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* View Event Dialog */}
-      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Event Details</DialogTitle>
-          </DialogHeader>
-          {selectedEvent && <EventDetailsView event={selectedEvent} />}
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Event Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Event</DialogTitle>
-          </DialogHeader>
-          {selectedEvent && (
-            <EventForm
-              event={selectedEvent}
-              onSubmit={handleUpdateEvent}
-              onClose={() => setIsEditDialogOpen(false)}
-              isEdit={true}
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="event-banner">
+            Banner Kampanye
+          </label>
+          <input
+            id="event-banner"
+            type="file"
+            accept="image/*"
+            className={enterpriseInputClass}
+            onChange={(e) => handleBannerPick(e.target.files?.[0] || null)}
+          />
+          {formState.previewUrl ? (
+            <img
+              src={formState.previewUrl}
+              alt="Preview banner"
+              className="mt-3 w-full max-h-36 object-cover rounded-xl border border-[#DDE5EA]"
             />
-          )}
-        </DialogContent>
-      </Dialog>
+          ) : null}
+        </div>
+      </CrudModal>
+
+      {/* View Detail Modal */}
+      <CrudModal
+        open={isViewDialogOpen && Boolean(selectedEvent)}
+        onClose={() => setIsViewDialogOpen(false)}
+        badge="DETAIL EVENT"
+        title={selectedEvent?.title || 'Detail Kampanye'}
+        size="lg"
+        footer={
+          <button
+            type="button"
+            onClick={() => setIsViewDialogOpen(false)}
+            className={`${enterpriseSecondaryButtonClass} w-full`}
+          >
+            Tutup
+          </button>
+        }
+      >
+        {selectedEvent ? (
+          <div className="space-y-4 text-sm text-[#24333C]">
+            {selectedEvent.banner_url ? (
+              <img
+                src={selectedEvent.banner_url}
+                alt={selectedEvent.title}
+                className="w-full max-h-44 object-cover rounded-xl border border-[#DDE5EA]"
+              />
+            ) : null}
+            <p className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA] text-xs text-[#526470]">
+              {selectedEvent.description || 'Tidak ada deskripsi'}
+            </p>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl border border-[#DDE5EA]">
+                <div className="text-[#526470]">Mulai</div>
+                <div className="font-bold mt-1">
+                  {new Date(selectedEvent.start_time).toLocaleString('id-ID')}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl border border-[#DDE5EA]">
+                <div className="text-[#526470]">Berakhir</div>
+                <div className="font-bold mt-1">
+                  {new Date(selectedEvent.end_time).toLocaleString('id-ID')}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </CrudModal>
+
+      {/* Delete Modal */}
+      <CrudModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        badge="HAPUS EVENT"
+        title={`Hapus event "${deleteTarget?.title}"?`}
+        subtitle="Event akan dihapus dari daftar kampanye aktif."
+        onPrimary={handleDeleteEvent}
+        primaryLabel="Hapus Event"
+        primaryVariant="danger"
+        primaryLoading={uploading}
+      >
+        <p className="text-sm text-[#526470]">
+          Pastikan tidak ada seller yang masih membutuhkan riwayat kampanye ini sebelum dihapus.
+        </p>
+      </CrudModal>
     </div>
-  )
+  );
 }

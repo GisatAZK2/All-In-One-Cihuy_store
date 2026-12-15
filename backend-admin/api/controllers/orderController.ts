@@ -1,9 +1,12 @@
 const axios = require('axios');
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 const NodeCache = require('node-cache');
 const QRCode = require('qrcode');
 const CartModel = require('../models/CartModel');
+const EscrowLedgerModel = require('../models/EscrowLedgerModel');
 const FinanceModel = require('../models/FinanceModel');
+const NotificationModel = require('../models/NotificationModel');
 const OrderModel = require('../models/OrderModel');
 const ProductModel = require('../models/ProductModel');
 const RatingModel = require('../models/RatingModel');
@@ -373,7 +376,6 @@ async function checkout(req, res) {
         const newPinHash = await bcrypt.hash(pin.toString(), 12);
         await FinanceModel.updateUserBalance(userInfo.id, {
           user_pin_hash: newPinHash,
-          user_pin_plain: pin.toString(),
         });
         if (process.env.SEND_SERVICE_URL) {
           axios.post(`${process.env.SEND_SERVICE_URL}/send-email-user-pin-change`, { email: userData.email }).catch(() => {});
@@ -413,10 +415,93 @@ async function checkout(req, res) {
     }
 
     const baseFrontend = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',')[0];
+    const { voucherCode, useLoyaltyCoins, affiliateCode, buyerLat, buyerLng } = req.body;
     const finalOrders = [];
     for (const order of createdOrders) {
       let paymentUrl = null;
       let paymentStatus = order.payment_status || 'pending';
+      const pickupQrToken = crypto.randomBytes(12).toString('hex');
+
+      // Calculate dynamic distance / extra km fee metadata if buyer coords available
+      let extraDeliveryDiscount = 0;
+      const seller = sellerMap[order.seller_id];
+      let distanceKm = null;
+      if (buyerLat != null && buyerLng != null && seller?.latitude != null && seller?.longitude != null) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(Number(seller.latitude) - Number(buyerLat));
+        const dLng = toRad(Number(seller.longitude) - Number(buyerLng));
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(Number(buyerLat))) *
+            Math.cos(toRad(Number(seller.latitude))) *
+            Math.sin(dLng / 2) ** 2;
+        distanceKm = Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2));
+      }
+
+      // Optional Voucher & Loyalty application (safe no-op if unavailable)
+      let voucherDiscount = 0;
+      let coinsUsed = 0;
+      let coinsDiscount = 0;
+      try {
+        const GrowthModel = require('../models/GrowthModel');
+        if (voucherCode) {
+          const check = await GrowthModel.validateVoucherForOrder({
+            code: voucherCode,
+            userId: userInfo.id,
+            sellerId: order.seller_id,
+            subtotal: Number(order.total_price || 0),
+          });
+          if (check.valid) {
+            voucherDiscount = Number(check.discountAmount || 0);
+            await GrowthModel.consumeVoucher({
+              voucherId: check.voucher.id,
+              userId: userInfo.id,
+              orderId: order.id,
+              discountAmount: voucherDiscount,
+            });
+          }
+        }
+        if (Number(useLoyaltyCoins) > 0) {
+          const remainingAfterVoucher = Math.max(0, Number(order.total_price || 0) - voucherDiscount);
+          const redeem = await GrowthModel.redeemLoyaltyCoins({
+            userId: userInfo.id,
+            orderId: order.id,
+            coinsRequested: Math.min(Number(useLoyaltyCoins), remainingAfterVoucher),
+          });
+          coinsUsed = redeem.coinsRedeemed || 0;
+          coinsDiscount = coinsUsed;
+        }
+        if (affiliateCode) {
+          await GrowthModel.recordAffiliateOrderAttribution({
+            affiliateCode,
+            orderId: order.id,
+            buyerId: userInfo.id,
+            orderAmount: Math.max(0, Number(order.total_price || 0) - voucherDiscount - coinsDiscount),
+          });
+        }
+      } catch {
+        // Growth enhancements stay non-blocking
+      }
+
+      const effectiveTotal = Math.max(
+        0,
+        Number(order.total_price || 0) - voucherDiscount - coinsDiscount - extraDeliveryDiscount
+      );
+      if (effectiveTotal !== Number(order.total_price)) {
+        order.total_price = effectiveTotal;
+      }
+
+      const baseOrderUpdates: Record<string, any> = {
+        pickup_qr_token: pickupQrToken,
+        ...(voucherCode && voucherDiscount > 0 ? { voucher_code: voucherCode, voucher_discount: voucherDiscount } : {}),
+        ...(coinsUsed > 0 ? { loyalty_coins_used: coinsUsed, loyalty_discount: coinsDiscount } : {}),
+        ...(affiliateCode ? { affiliate_code: affiliateCode } : {}),
+        ...(distanceKm != null ? { distance_km: distanceKm } : {}),
+        ...(effectiveTotal !== Number(order.total_price) ? { total_price: effectiveTotal } : {}),
+      };
+      await OrderModel.updateById(order.id, baseOrderUpdates);
+      order.pickup_qr_token = pickupQrToken;
 
       if (lowerPay === 'digital') {
         const invoiceRes = await axios.post(
@@ -440,6 +525,7 @@ async function checkout(req, res) {
           payment_url: paymentUrl,
           payment_channel: selectedPaymentChannel,
           payment_expiry: paymentExpiry,
+          escrow_status: 'pending',
         });
         order.payment_id = invoiceRes.data.id;
         order.payment_url = paymentUrl;
@@ -448,16 +534,16 @@ async function checkout(req, res) {
       } else if (lowerPay === 'balance') {
         const totalPrice = Number(order.total_price);
         if (totalPrice > 0) {
-          const userBalance = await FinanceModel.getUserBalance(userInfo.id);
-          if (userBalance.balance < totalPrice) {
+          try {
+            await EscrowLedgerModel.atomicDeductUserBalance(userInfo.id, totalPrice, {
+              orderId: order.id,
+              metadata: { source: 'order_payment_balance' },
+            });
+          } catch (deductErr: any) {
             return res.status(400).json({
-              message: `⚠️ Saldo tidak cukup. Saldo saat ini: ${userBalance.balance}, dibutuhkan: ${totalPrice}.`,
+              message: deductErr.message || '⚠️ Saldo tidak cukup.',
             });
           }
-          await FinanceModel.withdrawUserBalance(userInfo.id, totalPrice, {
-            orderId: order.id,
-            metadata: { source: 'order_payment_balance' },
-          });
           await OrderModel.updateById(order.id, {
             payment_status: 'paid',
             status: 'pending',
@@ -465,6 +551,8 @@ async function checkout(req, res) {
             payment_id: `BAL-${order.id}`,
             payment_channel: 'balance',
             payment_expiry: null,
+            escrow_status: 'held',
+            total_price: totalPrice,
           });
           paymentStatus = 'paid';
           order.payment_status = 'paid';
@@ -472,10 +560,23 @@ async function checkout(req, res) {
           order.payment_id = `BAL-${order.id}`;
           order.payment_channel = 'balance';
           order.payment_expiry = null;
-          await FinanceModel.mintSellerBalance(order.seller_id, totalPrice, {
+          order.escrow_status = 'held';
+          await EscrowLedgerModel.createEscrowHoldForOrder({
             orderId: order.id,
-            metadata: { source: 'balance_payment_credit', grossAmount: totalPrice, platformFee: 0 },
+            buyerId: userInfo.id,
+            sellerId: order.seller_id,
+            grossAmount: totalPrice,
+            paymentChannel: 'balance',
           });
+          await NotificationModel.create({
+            recipientType: 'seller',
+            recipientId: order.seller_id,
+            title: 'Pesanan Baru Masuk (Escrow Ditahan)',
+            message: `Pesanan #${order.id.slice(0, 8)} sebesar Rp ${totalPrice.toLocaleString('id-ID')} sudah dibayar & dana ditahan di escrow.`,
+            category: 'order',
+            linkUrl: `/seller/orders`,
+            metadata: { order_id: order.id, gross_amount: totalPrice },
+          }).catch(() => {});
         }
       } else if (lowerPay === 'cod') {
         await OrderModel.updateById(order.id, {
@@ -483,6 +584,7 @@ async function checkout(req, res) {
           payment_channel: 'cod',
           payment_expiry: null,
           payment_status: 'paid',
+          escrow_status: 'cod',
         });
         paymentStatus = 'paid';
         order.payment_id = `COD-${order.id}`;
@@ -758,14 +860,86 @@ async function confirmReceive(req, res) {
 
     const ratingDeadline = new Date();
     ratingDeadline.setDate(ratingDeadline.getDate() + 1);
+
+    let escrowReleaseResult: any = null;
+    try {
+      escrowReleaseResult = await EscrowLedgerModel.releaseEscrowToSeller(order.id);
+    } catch (escrowErr: any) {
+      return res.status(409).json({
+        message: escrowErr.message || 'Dana escrow sedang dibekukan karena dispute aktif.',
+      });
+    }
+
     const updated = await OrderModel.updateById(order.id, {
       status: 'diterima oleh pembeli',
       rating_deadline: ratingDeadline.toISOString(),
       confirm_by_buyers_deadline: null,
+      escrow_status: escrowReleaseResult && !escrowReleaseResult.skipped ? 'released' : order.escrow_status || 'released',
     });
-    return res.status(200).json({ message: '✅ Order berhasil dikonfirmasi diterima.', order: updated });
+
+    // Award buyer loyalty coins (1% of paid order total, min 10 coins) & finalize affiliate commissions
+    try {
+      const GrowthModel = require('../models/GrowthModel');
+      const coinsEarned = Math.max(10, Math.floor(Number(order.total_price || 0) * 0.01));
+      await GrowthModel.awardLoyaltyCoins({
+        userId: userInfo.id,
+        orderId: order.id,
+        coins: coinsEarned,
+        description: `Reward pesanan #${order.id.slice(0, 8)} selesai`,
+      });
+      await GrowthModel.releaseAffiliateCommissionForOrder(order.id);
+    } catch {
+      // Non-blocking loyalty/affiliate reward
+    }
+
+    if (order.seller_id) {
+      NotificationModel.create({
+        recipientType: 'seller',
+        recipientId: order.seller_id,
+        title: 'Dana Escrow Dirilis ke Saldo Toko',
+        message: `Pembeli mengonfirmasi pesanan #${order.id.slice(0, 8)}. Dana net Rp ${Number(
+          escrowReleaseResult?.escrow?.net_seller_amount ?? order.total_price ?? 0
+        ).toLocaleString('id-ID')} sudah masuk ke saldo dapat ditarik.`,
+        category: 'finance',
+        linkUrl: '/seller/finance',
+        metadata: { order_id: order.id },
+      }).catch(() => {});
+    }
+
+    return res.status(200).json({
+      message: '✅ Order berhasil dikonfirmasi diterima dan dana escrow dirilis.',
+      order: updated,
+      escrow: escrowReleaseResult,
+    });
   } catch (err) {
     return res.status(500).json({ message: '❌ Server error', error: err.message });
+  }
+}
+
+async function getPickupQr(req, res) {
+  try {
+    const userInfo = parseUserCookie(req);
+    if (!userInfo?.id) return res.status(401).json({ message: '❌ Harus login.' });
+    const order = await OrderModel.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: '❌ Order tidak ditemukan.' });
+    if (String(order.user_id) !== String(userInfo.id)) {
+      return res.status(403).json({ message: '⚠️ Tidak punya akses ke order ini.' });
+    }
+    let token = order.pickup_qr_token;
+    if (!token) {
+      token = crypto.randomBytes(12).toString('hex');
+      await OrderModel.updateById(order.id, { pickup_qr_token: token });
+    }
+    const payload = JSON.stringify({ order_id: order.id, qr_token: token });
+    const qr_data_url = await QRCode.toDataURL(payload, { width: 280, margin: 2 });
+    return res.json({
+      order_id: order.id,
+      pickup_qr_token: token,
+      qr_data_url,
+      pod_verified_at: order.pod_verified_at || null,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ message: '❌ Gagal membuat QR Serah Terima', error: err.message });
   }
 }
 
@@ -893,6 +1067,7 @@ module.exports = {
   confirmReceive,
   deleteOrder,
   getOrderById,
+  getPickupQr,
   listAllOrders,
   listCanceledOrders,
   listPendingPayments,

@@ -1,635 +1,399 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
+import { useState } from 'react';
+import { Database, Shield, Bell, Server, Save, CheckCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import {
-  Settings,
-  Database,
-  Shield,
-  Bell,
-  Globe,
-  Key,
-  Server,
-  Mail,
-  Palette,
-  Save,
-  RefreshCw,
-  Eye,
-  EyeOff,
-  CheckCircle,
-  AlertCircle
-} from 'lucide-react'
-import { toast } from 'sonner'
+  DataToolbar,
+  PageHeader,
+  StatusBadge,
+  TogglePill,
+  enterpriseInputClass,
+  enterpriseLabelClass,
+  enterprisePrimaryButtonClass,
+  enterpriseSecondaryButtonClass,
+} from '@/components/ui/enterprise-kit';
 
 export default function SettingsPage() {
-  const [loading, setLoading] = useState(false)
-  const [showPasswords, setShowPasswords] = useState(false)
-  
-  // Railway Configuration
-  const [railwayConfig, setRailwayConfig] = useState({
-    projectId: '6ebd1c5c-286d-41e3-87df-6de10ea16dc9',
-    environmentId: 'c54e235d-3867-4ce3-8248-630a93abaa2b',
-    serviceId: 'c4dbe6c3-0a3d-4cdc-828d-922438f701ab',
-    publicDomain: 'sharecihuy.sytes.net',
-    privateDomain: 'backend_market.railway.internal',
-    apiToken: 'd2a65e74-a02a-4f86-a389-586ed736a140'
-  })
+  const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'system' | 'security' | 'notifications' | 'infra'>('system');
 
-  // System Settings
   const [systemSettings, setSystemSettings] = useState({
-    siteName: 'Admin Dashboard',
-    siteDescription: 'Comprehensive admin panel for managing sellers, categories, and events',
+    siteName: 'Cihuy Store Admin Console',
+    siteDescription: 'Platform manajemen terpadu UMKM Cihuy Store',
     maintenanceMode: false,
     registrationEnabled: true,
-    emailVerificationRequired: false,
-    maxFileSize: 10, // MB
-    allowedFileTypes: 'jpg,jpeg,png,gif,pdf,doc,docx',
-    sessionTimeout: 24, // hours
-    maxLoginAttempts: 5
-  })
+    maxFileSize: 10,
+    allowedFileTypes: 'jpg,jpeg,png,webp,pdf',
+    sessionTimeout: 24,
+  });
 
-  // Database Settings
-  const [databaseSettings, setDatabaseSettings] = useState({
-    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-    supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
-    backupEnabled: true,
-    backupFrequency: 'daily',
-    retentionPeriod: 30 // days
-  })
-
-  // Notification Settings
   const [notificationSettings, setNotificationSettings] = useState({
-    emailNotifications: true,
     newUserRegistration: true,
     systemAlerts: true,
-    weeklyReports: false,
     deploymentAlerts: true,
     errorAlerts: true,
-    performanceAlerts: false
-  })
+  });
 
-  // Security Settings
   const [securitySettings, setSecuritySettings] = useState({
-    twoFactorEnabled: false,
     passwordComplexity: true,
-    ipWhitelist: '',
-    corsOrigins: '*',
     rateLimitEnabled: true,
     rateLimitRequests: 100,
-    rateLimitWindow: 15, // minutes
-    encryptionEnabled: true
-  })
+    rateLimitWindow: 15,
+    corsOrigins: '*',
+  });
 
-  const handleSaveRailwayConfig = async () => {
-    setLoading(true)
-    try {
-      // Simulate API call to save Railway config
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      toast.success('Railway configuration saved successfully')
-    } catch (error) {
-      toast.error('Failed to save Railway configuration')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [railwayInfo, setRailwayInfo] = useState({
+    publicDomain: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+    serviceId: process.env.NEXT_PUBLIC_RAILWAY_SERVICE_ID || 'local-runtime',
+  });
 
-  const handleSaveSystemSettings = async () => {
-    setLoading(true)
+  const handleSaveSection = async (sectionLabel: string) => {
+    setLoading(true);
     try {
-      // Simulate API call to save system settings
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      toast.success('System settings saved successfully')
-    } catch (error) {
-      toast.error('Failed to save system settings')
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      toast.success(`Pengaturan ${sectionLabel} tersimpan`);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
-
-  const handleSaveDatabaseSettings = async () => {
-    setLoading(true)
-    try {
-      // Simulate API call to save database settings
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      toast.success('Database settings saved successfully')
-    } catch (error) {
-      toast.error('Failed to save database settings')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleSaveNotificationSettings = async () => {
-    setLoading(true)
-    try {
-      // Simulate API call to save notification settings
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      toast.success('Notification settings saved successfully')
-    } catch (error) {
-      toast.error('Failed to save notification settings')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleSaveSecuritySettings = async () => {
-    setLoading(true)
-    try {
-      // Simulate API call to save security settings
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      toast.success('Security settings saved successfully')
-    } catch (error) {
-      toast.error('Failed to save security settings')
-    } finally {
-      setLoading(false)
-    }
-  }
+  };
 
   const testRailwayConnection = async () => {
-    setLoading(true)
+    setLoading(true);
     try {
-      const token = localStorage.getItem('admin_token')
+      const token = localStorage.getItem('admin_token');
       const response = await fetch('/api/railway/status', {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
-      
+          Authorization: `Bearer ${token}`,
+        },
+      });
       if (response.ok) {
-        toast.success('Railway connection successful')
+        toast.success('Koneksi infrastruktur & API terhubung');
       } else {
-        toast.error('Railway connection failed')
+        toast.error('Endpoint status layanan belum dikonfigurasi pada mode lokal');
       }
-    } catch (error) {
-      toast.error('Failed to test Railway connection')
+    } catch {
+      toast.error('Gagal menguji koneksi layanan');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Settings</h1>
-          <p className="text-muted-foreground">
-            Configure your application settings and integrations
-          </p>
-        </div>
-        <Button 
-          onClick={() => setShowPasswords(!showPasswords)} 
-          variant="outline" 
-          size="sm"
-        >
-          {showPasswords ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
-          {showPasswords ? 'Hide' : 'Show'} Sensitive Data
-        </Button>
-      </div>
+      <PageHeader
+        badge="DUKUNGAN & SISTEM"
+        title="Pengaturan Platform"
+        subtitle="Konfigurasi kebijakan operasional, batas unggahan, keamanan API, dan preferensi notifikasi Admin."
+        actions={
+          <StatusBadge variant="success">
+            <CheckCircle className="w-3.5 h-3.5" /> Konfigurasi Aktif
+          </StatusBadge>
+        }
+      />
 
-      {/* Railway Configuration */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Server className="h-5 w-5 mr-2" />
-            Railway Configuration
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="projectId">Project ID</Label>
-              <Input
-                id="projectId"
-                value={railwayConfig.projectId}
-                onChange={(e) => setRailwayConfig({...railwayConfig, projectId: e.target.value})}
-                readOnly
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="environmentId">Environment ID</Label>
-              <Input
-                id="environmentId"
-                value={railwayConfig.environmentId}
-                onChange={(e) => setRailwayConfig({...railwayConfig, environmentId: e.target.value})}
-                readOnly
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="serviceId">Service ID</Label>
-              <Input
-                id="serviceId"
-                value={railwayConfig.serviceId}
-                onChange={(e) => setRailwayConfig({...railwayConfig, serviceId: e.target.value})}
-                readOnly
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="publicDomain">Public Domain</Label>
-              <Input
-                id="publicDomain"
-                value={railwayConfig.publicDomain}
-                onChange={(e) => setRailwayConfig({...railwayConfig, publicDomain: e.target.value})}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="privateDomain">Private Domain</Label>
-              <Input
-                id="privateDomain"
-                value={railwayConfig.privateDomain}
-                onChange={(e) => setRailwayConfig({...railwayConfig, privateDomain: e.target.value})}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="apiToken">API Token</Label>
-              <Input
-                id="apiToken"
-                type={showPasswords ? 'text' : 'password'}
-                value={railwayConfig.apiToken}
-                onChange={(e) => setRailwayConfig({...railwayConfig, apiToken: e.target.value})}
-              />
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button onClick={handleSaveRailwayConfig} disabled={loading}>
-              <Save className="h-4 w-4 mr-2" />
-              Save Configuration
-            </Button>
-            <Button onClick={testRailwayConnection} variant="outline" disabled={loading}>
-              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-              Test Connection
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <DataToolbar
+        activeTab={activeTab}
+        onTabChange={(k) => setActiveTab(k as any)}
+        tabs={[
+          { key: 'system', label: 'Umum & Unggahan' },
+          { key: 'security', label: 'Keamanan & Akses' },
+          { key: 'notifications', label: 'Notifikasi Admin' },
+          { key: 'infra', label: 'Infrastruktur & Runtime' },
+        ]}
+      />
 
-      {/* System Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Settings className="h-5 w-5 mr-2" />
-            System Settings
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="siteName">Site Name</Label>
-              <Input
-                id="siteName"
+      {activeTab === 'system' ? (
+        <section className="bg-white border border-[#DDE5EA] rounded-2xl p-6 space-y-5">
+          <div className="flex items-center gap-2 border-b border-[#DDE5EA] pb-3.5">
+            <Database className="w-4 h-4 text-[#F47321]" />
+            <h2 className="text-base font-bold text-[#24333C]">Identitas &amp; Batas File</h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={enterpriseLabelClass} htmlFor="sys-name">
+                Nama Console
+              </label>
+              <input
+                id="sys-name"
+                className={enterpriseInputClass}
                 value={systemSettings.siteName}
-                onChange={(e) => setSystemSettings({...systemSettings, siteName: e.target.value})}
+                onChange={(e) => setSystemSettings((p) => ({ ...p, siteName: e.target.value }))}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="maxFileSize">Max File Size (MB)</Label>
-              <Input
-                id="maxFileSize"
+            <div>
+              <label className={enterpriseLabelClass} htmlFor="sys-maxsize">
+                Maksimum File Upload (MB)
+              </label>
+              <input
+                id="sys-maxsize"
                 type="number"
+                className={enterpriseInputClass}
                 value={systemSettings.maxFileSize}
-                onChange={(e) => setSystemSettings({...systemSettings, maxFileSize: parseInt(e.target.value)})}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sessionTimeout">Session Timeout (hours)</Label>
-              <Input
-                id="sessionTimeout"
-                type="number"
-                value={systemSettings.sessionTimeout}
-                onChange={(e) => setSystemSettings({...systemSettings, sessionTimeout: parseInt(e.target.value)})}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="maxLoginAttempts">Max Login Attempts</Label>
-              <Input
-                id="maxLoginAttempts"
-                type="number"
-                value={systemSettings.maxLoginAttempts}
-                onChange={(e) => setSystemSettings({...systemSettings, maxLoginAttempts: parseInt(e.target.value)})}
+                onChange={(e) =>
+                  setSystemSettings((p) => ({ ...p, maxFileSize: Number(e.target.value) }))
+                }
               />
             </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="siteDescription">Site Description</Label>
-            <Textarea
-              id="siteDescription"
+
+          <div>
+            <label className={enterpriseLabelClass} htmlFor="sys-desc">
+              Deskripsi Platform
+            </label>
+            <textarea
+              id="sys-desc"
+              rows={2}
+              className={enterpriseInputClass}
               value={systemSettings.siteDescription}
-              onChange={(e) => setSystemSettings({...systemSettings, siteDescription: e.target.value})}
+              onChange={(e) =>
+                setSystemSettings((p) => ({ ...p, siteDescription: e.target.value }))
+              }
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="allowedFileTypes">Allowed File Types</Label>
-            <Input
-              id="allowedFileTypes"
-              value={systemSettings.allowedFileTypes}
-              onChange={(e) => setSystemSettings({...systemSettings, allowedFileTypes: e.target.value})}
-              placeholder="jpg,jpeg,png,gif,pdf"
-            />
-          </div>
-          
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="maintenanceMode">Maintenance Mode</Label>
-              <Switch
-                id="maintenanceMode"
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex items-center justify-between p-4 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]">
+              <div>
+                <div className="text-xs font-bold text-[#24333C]">Mode Pemeliharaan</div>
+                <div className="text-[11px] text-[#526470]">Batasi transaksi saat pemeliharaan</div>
+              </div>
+              <TogglePill
                 checked={systemSettings.maintenanceMode}
-                onCheckedChange={(checked) => setSystemSettings({...systemSettings, maintenanceMode: checked})}
+                onChange={() =>
+                  setSystemSettings((p) => ({ ...p, maintenanceMode: !p.maintenanceMode }))
+                }
               />
             </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="registrationEnabled">Registration Enabled</Label>
-              <Switch
-                id="registrationEnabled"
+
+            <div className="flex items-center justify-between p-4 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]">
+              <div>
+                <div className="text-xs font-bold text-[#24333C]">Pendaftaran Seller Baru</div>
+                <div className="text-[11px] text-[#526470]">Izinkan UMKM membuka toko baru</div>
+              </div>
+              <TogglePill
                 checked={systemSettings.registrationEnabled}
-                onCheckedChange={(checked) => setSystemSettings({...systemSettings, registrationEnabled: checked})}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="emailVerificationRequired">Email Verification Required</Label>
-              <Switch
-                id="emailVerificationRequired"
-                checked={systemSettings.emailVerificationRequired}
-                onCheckedChange={(checked) => setSystemSettings({...systemSettings, emailVerificationRequired: checked})}
+                onChange={() =>
+                  setSystemSettings((p) => ({ ...p, registrationEnabled: !p.registrationEnabled }))
+                }
               />
             </div>
           </div>
-          
-          <Button onClick={handleSaveSystemSettings} disabled={loading}>
-            <Save className="h-4 w-4 mr-2" />
-            Save System Settings
-          </Button>
-        </CardContent>
-      </Card>
 
-      {/* Database Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Database className="h-5 w-5 mr-2" />
-            Database Settings
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="supabaseUrl">Supabase URL</Label>
-              <Input
-                id="supabaseUrl"
-                type={showPasswords ? 'text' : 'password'}
-                value={databaseSettings.supabaseUrl}
-                onChange={(e) => setDatabaseSettings({...databaseSettings, supabaseUrl: e.target.value})}
-                placeholder="https://your-project.supabase.co"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="supabaseAnonKey">Supabase Anon Key</Label>
-              <Input
-                id="supabaseAnonKey"
-                type={showPasswords ? 'text' : 'password'}
-                value={databaseSettings.supabaseAnonKey}
-                onChange={(e) => setDatabaseSettings({...databaseSettings, supabaseAnonKey: e.target.value})}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="backupFrequency">Backup Frequency</Label>
-              <select 
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                value={databaseSettings.backupFrequency}
-                onChange={(e) => setDatabaseSettings({...databaseSettings, backupFrequency: e.target.value})}
-              >
-                <option value="hourly">Hourly</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="retentionPeriod">Retention Period (days)</Label>
-              <Input
-                id="retentionPeriod"
-                type="number"
-                value={databaseSettings.retentionPeriod}
-                onChange={(e) => setDatabaseSettings({...databaseSettings, retentionPeriod: parseInt(e.target.value)})}
-              />
-            </div>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => handleSaveSection('Umum')}
+              disabled={loading}
+              className={enterprisePrimaryButtonClass}
+            >
+              <Save className="w-4 h-4" />
+              <span>Simpan Pengaturan Umum</span>
+            </button>
           </div>
-          
-          <div className="flex items-center justify-between">
-            <Label htmlFor="backupEnabled">Automatic Backups</Label>
-            <Switch
-              id="backupEnabled"
-              checked={databaseSettings.backupEnabled}
-              onCheckedChange={(checked) => setDatabaseSettings({...databaseSettings, backupEnabled: checked})}
-            />
-          </div>
-          
-          <Button onClick={handleSaveDatabaseSettings} disabled={loading}>
-            <Save className="h-4 w-4 mr-2" />
-            Save Database Settings
-          </Button>
-        </CardContent>
-      </Card>
+        </section>
+      ) : null}
 
-      {/* Notification Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Bell className="h-5 w-5 mr-2" />
-            Notification Settings
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="emailNotifications">Email Notifications</Label>
-              <Switch
-                id="emailNotifications"
-                checked={notificationSettings.emailNotifications}
-                onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, emailNotifications: checked})}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="newUserRegistration">New User Registration</Label>
-              <Switch
-                id="newUserRegistration"
-                checked={notificationSettings.newUserRegistration}
-                onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, newUserRegistration: checked})}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="systemAlerts">System Alerts</Label>
-              <Switch
-                id="systemAlerts"
-                checked={notificationSettings.systemAlerts}
-                onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, systemAlerts: checked})}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="weeklyReports">Weekly Reports</Label>
-              <Switch
-                id="weeklyReports"
-                checked={notificationSettings.weeklyReports}
-                onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, weeklyReports: checked})}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="deploymentAlerts">Deployment Alerts</Label>
-              <Switch
-                id="deploymentAlerts"
-                checked={notificationSettings.deploymentAlerts}
-                onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, deploymentAlerts: checked})}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="errorAlerts">Error Alerts</Label>
-              <Switch
-                id="errorAlerts"
-                checked={notificationSettings.errorAlerts}
-                onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, errorAlerts: checked})}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="performanceAlerts">Performance Alerts</Label>
-              <Switch
-                id="performanceAlerts"
-                checked={notificationSettings.performanceAlerts}
-                onCheckedChange={(checked) => setNotificationSettings({...notificationSettings, performanceAlerts: checked})}
-              />
-            </div>
+      {activeTab === 'security' ? (
+        <section className="bg-white border border-[#DDE5EA] rounded-2xl p-6 space-y-5">
+          <div className="flex items-center gap-2 border-b border-[#DDE5EA] pb-3.5">
+            <Shield className="w-4 h-4 text-[#F47321]" />
+            <h2 className="text-base font-bold text-[#24333C]">Kebijakan Keamanan &amp; Rate Limit</h2>
           </div>
-          
-          <Button onClick={handleSaveNotificationSettings} disabled={loading}>
-            <Save className="h-4 w-4 mr-2" />
-            Save Notification Settings
-          </Button>
-        </CardContent>
-      </Card>
 
-      {/* Security Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Shield className="h-5 w-5 mr-2" />
-            Security Settings
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="ipWhitelist">IP Whitelist</Label>
-              <Textarea
-                id="ipWhitelist"
-                value={securitySettings.ipWhitelist}
-                onChange={(e) => setSecuritySettings({...securitySettings, ipWhitelist: e.target.value})}
-                placeholder="192.168.1.1, 10.0.0.0/8"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="corsOrigins">CORS Origins</Label>
-              <Input
-                id="corsOrigins"
-                value={securitySettings.corsOrigins}
-                onChange={(e) => setSecuritySettings({...securitySettings, corsOrigins: e.target.value})}
-                placeholder="https://yourdomain.com"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="rateLimitRequests">Rate Limit Requests</Label>
-              <Input
-                id="rateLimitRequests"
-                type="number"
-                value={securitySettings.rateLimitRequests}
-                onChange={(e) => setSecuritySettings({...securitySettings, rateLimitRequests: parseInt(e.target.value)})}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="rateLimitWindow">Rate Limit Window (minutes)</Label>
-              <Input
-                id="rateLimitWindow"
-                type="number"
-                value={securitySettings.rateLimitWindow}
-                onChange={(e) => setSecuritySettings({...securitySettings, rateLimitWindow: parseInt(e.target.value)})}
-              />
-            </div>
-          </div>
-          
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="twoFactorEnabled">Two-Factor Authentication</Label>
-              <Switch
-                id="twoFactorEnabled"
-                checked={securitySettings.twoFactorEnabled}
-                onCheckedChange={(checked) => setSecuritySettings({...securitySettings, twoFactorEnabled: checked})}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="passwordComplexity">Password Complexity</Label>
-              <Switch
-                id="passwordComplexity"
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex items-center justify-between p-4 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]">
+              <div>
+                <div className="text-xs font-bold text-[#24333C]">Kata Sandi Kuat</div>
+                <div className="text-[11px] text-[#526470]">Wajib huruf besar, angka, simbol</div>
+              </div>
+              <TogglePill
                 checked={securitySettings.passwordComplexity}
-                onCheckedChange={(checked) => setSecuritySettings({...securitySettings, passwordComplexity: checked})}
+                onChange={() =>
+                  setSecuritySettings((p) => ({
+                    ...p,
+                    passwordComplexity: !p.passwordComplexity,
+                  }))
+                }
               />
             </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="rateLimitEnabled">Rate Limiting</Label>
-              <Switch
-                id="rateLimitEnabled"
-                checked={securitySettings.rateLimitEnabled}
-                onCheckedChange={(checked) => setSecuritySettings({...securitySettings, rateLimitEnabled: checked})}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="encryptionEnabled">Data Encryption</Label>
-              <Switch
-                id="encryptionEnabled"
-                checked={securitySettings.encryptionEnabled}
-                onCheckedChange={(checked) => setSecuritySettings({...securitySettings, encryptionEnabled: checked})}
-              />
-            </div>
-          </div>
-          
-          <Button onClick={handleSaveSecuritySettings} disabled={loading}>
-            <Save className="h-4 w-4 mr-2" />
-            Save Security Settings
-          </Button>
-        </CardContent>
-      </Card>
 
-      {/* System Status */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <CheckCircle className="h-5 w-5 mr-2" />
-            System Status
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <div className="flex items-center space-x-2">
-              <CheckCircle className="h-4 w-4 text-green-500" />
-              <span className="text-sm">Database Connected</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <CheckCircle className="h-4 w-4 text-green-500" />
-              <span className="text-sm">Railway API Active</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <CheckCircle className="h-4 w-4 text-green-500" />
-              <span className="text-sm">Authentication Working</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <AlertCircle className="h-4 w-4 text-orange-500" />
-              <span className="text-sm">Backup Pending</span>
+            <div className="flex items-center justify-between p-4 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]">
+              <div>
+                <div className="text-xs font-bold text-[#24333C]">Rate Limiting API</div>
+                <div className="text-[11px] text-[#526470]">Cegah brute-force pada endpoint login</div>
+              </div>
+              <TogglePill
+                checked={securitySettings.rateLimitEnabled}
+                onChange={() =>
+                  setSecuritySettings((p) => ({
+                    ...p,
+                    rateLimitEnabled: !p.rateLimitEnabled,
+                  }))
+                }
+              />
             </div>
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={enterpriseLabelClass} htmlFor="sec-req">
+                Maksimal Permintaan / Window
+              </label>
+              <input
+                id="sec-req"
+                type="number"
+                className={enterpriseInputClass}
+                value={securitySettings.rateLimitRequests}
+                onChange={(e) =>
+                  setSecuritySettings((p) => ({ ...p, rateLimitRequests: Number(e.target.value) }))
+                }
+              />
+            </div>
+            <div>
+              <label className={enterpriseLabelClass} htmlFor="sec-cors">
+                CORS Allowed Origins
+              </label>
+              <input
+                id="sec-cors"
+                className={enterpriseInputClass}
+                value={securitySettings.corsOrigins}
+                onChange={(e) =>
+                  setSecuritySettings((p) => ({ ...p, corsOrigins: e.target.value }))
+                }
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleSaveSection('Keamanan')}
+            disabled={loading}
+            className={enterprisePrimaryButtonClass}
+          >
+            <Save className="w-4 h-4" />
+            <span>Simpan Pengaturan Keamanan</span>
+          </button>
+        </section>
+      ) : null}
+
+      {activeTab === 'notifications' ? (
+        <section className="bg-white border border-[#DDE5EA] rounded-2xl p-6 space-y-5">
+          <div className="flex items-center gap-2 border-b border-[#DDE5EA] pb-3.5">
+            <Bell className="w-4 h-4 text-[#F47321]" />
+            <h2 className="text-base font-bold text-[#24333C]">Preferensi Peringatan Sistem</h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              {
+                key: 'newUserRegistration',
+                label: 'Pendaftaran Mitra Baru',
+                desc: 'Kirim notifikasi saat ada pengajuan KYC baru',
+              },
+              {
+                key: 'systemAlerts',
+                label: 'Peringatan Sistem',
+                desc: 'Pemberitahuan kesehatan server dan database',
+              },
+              {
+                key: 'deploymentAlerts',
+                label: 'Status Deployment',
+                desc: 'Info pembaruan layanan produksi',
+              },
+              {
+                key: 'errorAlerts',
+                label: 'Log Kesalahan Kritis',
+                desc: 'Notifikasi cepat saat API mengembalikan 5xx',
+              },
+            ].map((item) => {
+              const checked = (notificationSettings as any)[item.key];
+              return (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between p-4 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]"
+                >
+                  <div>
+                    <div className="text-xs font-bold text-[#24333C]">{item.label}</div>
+                    <div className="text-[11px] text-[#526470]">{item.desc}</div>
+                  </div>
+                  <TogglePill
+                    checked={checked}
+                    onChange={() =>
+                      setNotificationSettings((p: any) => ({ ...p, [item.key]: !p[item.key] }))
+                    }
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleSaveSection('Notifikasi')}
+            disabled={loading}
+            className={enterprisePrimaryButtonClass}
+          >
+            <Save className="w-4 h-4" />
+            <span>Simpan Preferensi</span>
+          </button>
+        </section>
+      ) : null}
+
+      {activeTab === 'infra' ? (
+        <section className="bg-white border border-[#DDE5EA] rounded-2xl p-6 space-y-5">
+          <div className="flex items-center gap-2 border-b border-[#DDE5EA] pb-3.5">
+            <Server className="w-4 h-4 text-[#F47321]" />
+            <h2 className="text-base font-bold text-[#24333C]">Runtime &amp; Koneksi Layanan</h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={enterpriseLabelClass} htmlFor="infra-domain">
+                Public Endpoint URL
+              </label>
+              <input
+                id="infra-domain"
+                className={enterpriseInputClass}
+                value={railwayInfo.publicDomain}
+                onChange={(e) => setRailwayInfo((p) => ({ ...p, publicDomain: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className={enterpriseLabelClass} htmlFor="infra-svc">
+                Service Identifier
+              </label>
+              <input
+                id="infra-svc"
+                className={enterpriseInputClass}
+                value={railwayInfo.serviceId}
+                onChange={(e) => setRailwayInfo((p) => ({ ...p, serviceId: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={testRailwayConnection}
+              disabled={loading}
+              className={enterpriseSecondaryButtonClass}
+            >
+              Uji Koneksi API
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSaveSection('Infrastruktur')}
+              disabled={loading}
+              className={enterprisePrimaryButtonClass}
+            >
+              <Save className="w-4 h-4" />
+              <span>Simpan Konfigurasi</span>
+            </button>
+          </div>
+        </section>
+      ) : null}
     </div>
-  )
+  );
 }

@@ -38,32 +38,32 @@ const LandingPage = () => {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <header className="bg-white shadow-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <header className="bg-white border-b border-[#DCE3E9] sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-3">
-              <div className="bg-yellow-500 rounded-lg p-2">
-                <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-8 w-8" />
+              <div className="bg-[#FFEEB3] border border-[#24333C] rounded-lg p-1.5">
+                <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-7 w-7" />
               </div>
-              <span className="text-2xl font-bold text-gray-900">CihuyStore</span>
+              <span className="text-xl font-extrabold text-[#24333C]">CIHUY SELLER</span>
             </div>
             
             <nav className="hidden md:flex space-x-8">
-              <a href="#features" className="text-gray-700 hover:text-yellow-500 font-medium">Fitur</a>
-              <a href="#benefits" className="text-gray-700 hover:text-yellow-500 font-medium">Keuntungan</a>
-              <a href="#testimonials" className="text-gray-700 hover:text-yellow-500 font-medium">Testimoni</a>
+              <a href="#features" className="text-[#526470] hover:text-[#24333C] text-sm font-semibold">Fitur</a>
+              <a href="#benefits" className="text-[#526470] hover:text-[#24333C] text-sm font-semibold">Keuntungan</a>
+              <a href="#testimonials" className="text-[#526470] hover:text-[#24333C] text-sm font-semibold">Testimoni</a>
             </nav>
 
-            <div className="flex space-x-4">
+            <div className="flex items-center space-x-3">
               <Link
                 to="/login"
-                className="text-gray-700 hover:text-yellow-500 px-4 py-2 rounded-md transition-colors font-medium"
+                className="text-[#24333C] border border-[#DCE3E9] bg-white hover:border-[#24333C] px-4 py-2 rounded-[8px] transition-colors text-xs font-bold"
               >
                 Masuk
               </Link>
               <Link
                 to="/register-seller"
-                className="bg-yellow-500 hover:bg-yellow-600 text-white px-6 py-2 rounded-md transition-colors font-medium shadow-lg"
+                className="bg-[#F47321] hover:bg-[#D96218] text-white px-5 py-2 rounded-[8px] transition-colors text-xs font-bold"
               >
                 Daftar Sekarang
               </Link>
@@ -72,26 +72,29 @@ const LandingPage = () => {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-yellow-400 to-yellow-500 py-20">
+      {/* Hero Section (Solid #FEF9E3 Canvas matching Figma) */}
+      <section className="bg-[#FEF9E3] border-b border-[#DCE3E9] py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="text-white">
-              <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-                Jualan Online
-                <span className="block">Semakin Mudah</span>
+            <div className="text-[#24333C]">
+              <span className="inline-flex items-center px-3 py-1 rounded-[6px] bg-[#FFEEB3] border border-[#24333C] text-[11px] font-bold uppercase tracking-wider text-[#24333C] mb-4">
+                Seller Center Ekosistem UMKM
+              </span>
+              <h1 className="text-4xl md:text-5xl font-extrabold mb-5 leading-tight tracking-tight">
+                Jualan Produk UMKM
+                <span className="block text-[#F47321]">Semakin Terstruktur</span>
               </h1>
-              <p className="text-xl mb-8 text-yellow-100">
-                Platform e-commerce terpercaya dengan fitur lengkap untuk mengembangkan bisnis online Anda
+              <p className="text-base mb-8 text-[#526470] leading-relaxed">
+                Kelola katalog, flash sale, pesanan harian, QR serah terima, hingga pencairan dana dengan pembayaran Xendit &amp; QRIS.
               </p>
               
-              <div className="flex flex-col sm:flex-row gap-4 mb-8">
+              <div className="flex flex-col sm:flex-row gap-3 mb-8">
                 <Link
                   to="/register-seller"
-                  className="bg-white text-yellow-600 hover:bg-gray-100 px-8 py-4 rounded-lg font-bold text-lg transition-colors inline-flex items-center justify-center shadow-2xl"
+                  className="bg-[#F47321] text-white hover:bg-[#D96218] px-7 py-3.5 rounded-[10px] font-bold text-sm transition-colors inline-flex items-center justify-center"
                 >
                   Mulai Berjualan Gratis
-                  <ArrowRight className="ml-2 h-5 w-5" />
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </div>
 
@@ -118,8 +121,8 @@ const LandingPage = () => {
                 <div className="bg-gray-50 rounded-lg p-6 transform -rotate-3">
                   <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center space-x-3">
-                      <div className="w-12 h-12 bg-yellow-500 rounded-lg flex items-center justify-center">
-                        <Smartphone className="h-6 w-6 text-white" />
+                      <div className="w-12 h-12 bg-[#FFEEB3] border border-[#24333C]/15 rounded-xl flex items-center justify-center">
+                        <Smartphone className="h-6 w-6 text-[#F47321]" />
                       </div>
                       <div>
                         <h3 className="font-bold text-gray-900">Dashboard Mobile</h3>
@@ -251,25 +254,25 @@ const LandingPage = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-yellow-500 to-yellow-600">
+      <section className="py-16 bg-[#FFEEB3] border-t border-b border-[#DCE3E9]">
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
-            Siap Memulai Bisnis Online Anda?
+          <h2 className="text-3xl font-extrabold text-[#24333C] mb-4">
+            Siap Memulai Bisnis UMKM Anda?
           </h2>
-          <p className="text-xl text-yellow-100 mb-8">
-            Bergabunglah dengan komunitas penjual sukses kami hari ini
+          <p className="text-base text-[#526470] mb-8">
+            Bergabung dengan pelaku UMKM lokal dan mulai terima pesanan dengan pembayaran QRIS &amp; Xendit.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+          <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
             <Link
               to="/register-seller"
-              className="bg-white text-yellow-600 hover:bg-gray-100 px-8 py-4 rounded-lg font-bold text-lg transition-colors inline-flex items-center shadow-2xl"
+              className="bg-[#F47321] text-white hover:bg-[#D96218] px-7 py-3.5 rounded-[10px] font-bold text-sm transition-colors inline-flex items-center"
             >
               Daftar Sekarang Gratis
-              <ArrowRight className="ml-2 h-5 w-5" />
+              <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
             <Link
               to="/login"
-              className="border-2 border-white text-white hover:bg-white hover:text-yellow-600 px-8 py-4 rounded-lg font-bold text-lg transition-colors"
+              className="border border-[#24333C] bg-white text-[#24333C] hover:bg-[#F8FAFC] px-7 py-3.5 rounded-[10px] font-bold text-sm transition-colors"
             >
               Masuk Akun
             </Link>
@@ -278,15 +281,15 @@ const LandingPage = () => {
       </section>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12">
+      <footer className="bg-[#24333C] text-white py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center space-x-3 mb-4">
-                <div className="bg-yellow-500 rounded-lg p-2">
+                <div className="bg-[#FFEEB3] border border-white/20 rounded-lg p-1.5">
                   <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-6 w-6" />
                 </div>
-                <span className="text-xl font-bold">CihuyStore</span>
+                <span className="text-lg font-extrabold text-[#FFEEB3]">CihuyStore</span>
               </div>
               <p className="text-gray-400 text-sm">
                 Platform e-commerce terpercaya untuk mengembangkan bisnis online Anda.

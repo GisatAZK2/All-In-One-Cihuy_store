@@ -126,7 +126,6 @@ async function registerSellerForum(req, res) {
     const balancePayload: Record<string, any> = { withdrawable_balance: 0 };
     if (pin) {
       balancePayload.seller_pin_hash = hashedPin;
-      balancePayload.seller_pin_plain = pin.toString();
     }
     if (bankCode) balancePayload.bank_code = bankCode;
     if (accountHolderName) balancePayload.account_holder_name = accountHolderName;

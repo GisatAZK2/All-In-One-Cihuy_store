@@ -53,7 +53,7 @@ const fetchProductsByCategory = async (category_id, categoryName, setProducts, s
           stock: Number(variant.variant_stock || 0), // Map for ProductDesign
         })),
         stock: Number(firstVariant ? firstVariant.variant_stock : product.finalStock || product.stock || 0),
-        distanceInKm: product.distanceInKm !== null ? Number(product.distanceInKm) : null,
+        distanceInKm: product.distanceInKm != null && Number.isFinite(Number(product.distanceInKm)) ? Number(product.distanceInKm) : null,
         seller: String(product.seller_name || product.seller || 'Toko Tidak Diketahui'),
         seller_name: String(product.seller_name || product.seller || 'Toko Tidak Diketahui'), // Map for ProductDesign
         rating: Number(product.avg_rating !== null ? parseFloat(product.avg_rating) : 0.0),

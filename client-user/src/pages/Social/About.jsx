@@ -1,21 +1,24 @@
 
 export default function About() {
   return (
-    <div className="bg-white mt-10 min-h-screen overflow-x-hidden text-gray-800 font-inter">
-      <div className="max-w-8xl mx-auto rounded-b-[40px] sm:rounded-b-[50px]">
+    <div className="bg-[#FFFDF7] min-h-screen overflow-x-hidden text-[#24333C] py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-8">
         
         {/* Header Section */}
-        <section className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-white text-center py-10 sm:py-12 px-4 sm:px-6 rounded-b-[30px] sm:rounded-b-[40px] animate-slideDown">
-          <h1 className="font-poppins font-extrabold text-2xl sm:text-3xl md:text-4xl tracking-wide">
-            About Us
+        <section className="bg-[#FFEEB3] border border-[#24333C]/15 text-[#24333C] text-center py-10 px-6 rounded-2xl">
+          <span className="inline-flex items-center px-3 py-1 rounded-[6px] bg-white border border-[#24333C]/15 text-[11px] font-bold uppercase tracking-wider text-[#F47321] mb-3">
+            Tentang Platform
+          </span>
+          <h1 className="font-extrabold text-2xl sm:text-3xl tracking-tight">
+            Tentang Cihuy Store
           </h1>
-          <p className="mt-3 max-w-md sm:max-w-lg md:max-w-xl mx-auto text-xs sm:text-sm md:text-base font-normal leading-relaxed opacity-90">
-            From preschool to pre-tertiary, our students enjoy fun, interactive, and relevant lessons and are empowered to think beyond the confines of the classroom.
+          <p className="mt-2.5 max-w-xl mx-auto text-sm text-[#24333C]/80 leading-relaxed">
+            Marketplace hyperlocal yang menghubungkan pembeli langsung dengan pelaku UMKM lokal terdekat melalui transaksi QRIS &amp; Xendit yang cepat dan aman.
           </p>
         </section>
 
         {/* Content Section */}
-        <section className="px-4 sm:px-6 md:px-12 py-10 sm:py-12 grid grid-cols-1 md:grid-cols-2 gap-y-8 sm:gap-y-12 gap-x-6 md:gap-x-10">
+        <section className="bg-white border border-[#DCE3E9] rounded-2xl p-6 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-y-10 gap-x-8">
           
           <div className="flex flex-col justify-center">
             <h2 className="font-poppins font-semibold text-base sm:text-lg md:text-xl mb-3 leading-tight text-gray-800">

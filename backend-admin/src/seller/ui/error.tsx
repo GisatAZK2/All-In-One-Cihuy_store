@@ -19,8 +19,8 @@ class ErrorBoundary extends React.Component<any, any> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+        <div className="min-h-screen flex items-center justify-center bg-[#FFFDF7] p-4">
+          <div className="bg-white border border-[#DCE3E9] rounded-2xl p-8 max-w-md w-full text-center">
             <div className="flex justify-center mb-6">
               <svg
                 className="w-16 h-16 text-red-500"

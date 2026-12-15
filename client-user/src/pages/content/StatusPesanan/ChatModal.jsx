@@ -201,7 +201,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
   return (
     <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 mt-15">
       <div className="bg-white rounded-2xl w-full max-w-md h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-        <div className="p-4 bg-gradient-to-r from-yellow-400 to-yellow-600 text-white flex items-center gap-3">
+        <div className="p-4 bg-[#24333C] text-white flex items-center gap-3 border-b border-[#DCE3E9]">
           <button onClick={onClose} className="text-white hover:text-gray-200 transition-colors">
             <FaArrowLeft className="text-lg" aria-hidden="true" />
           </button>
@@ -298,7 +298,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                 }}
               />
               <button
-                className="absolute top-2 right-2 bg-yellow-500/80 text-white rounded-full p-2 hover:bg-yellow-600 transition-colors"
+                className="absolute top-2 right-2 bg-[#F47321] text-white rounded-full p-2 hover:bg-[#D96218] transition-colors cursor-pointer"
                 onClick={handleCloseZoom}
               >
                 <FaTimes className="text-lg" aria-hidden="true" />
@@ -413,7 +413,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
             <button
               type="submit"
               disabled={isLoading}
-              className={`py-2 px-4 rounded-full bg-yellow-500 text-white font-poppins font-medium hover:bg-yellow-600 transition-colors ${
+              className={`py-2.5 px-4 rounded-[8px] bg-[#F47321] text-white text-xs font-bold hover:bg-[#D96218] transition-colors cursor-pointer ${
                 isLoading ? 'opacity-50 cursor-not-allowed' : ''
               }`}
             >

@@ -1,366 +1,343 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs'
+import { useState, useEffect, useMemo } from 'react';
 import {
   Users,
   Tag,
-  Calendar,
   ShoppingCart,
   Package,
   DollarSign,
-  TrendingUp,
   RefreshCw,
   CreditCard,
   ArrowUpDown,
-  Activity
-} from 'lucide-react'
-import { toast } from 'sonner'
+  Activity,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  DataTableShell,
+  DataToolbar,
+  KpiStrip,
+  PageHeader,
+  PaginationFooter,
+  StatusBadge,
+  enterpriseSecondaryButtonClass,
+} from '@/components/ui/enterprise-kit';
+
+const PAGE_SIZE = 10;
 
 export default function AnalyticsPage() {
-  const [analytics, setAnalytics] = useState<any>({})
-  const [transactions, setTransactions] = useState<any[]>([])
-  const [balances, setBalances] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const [analytics, setAnalytics] = useState<any>({});
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [balances, setBalances] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'transactions' | 'balances'>('transactions');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    fetchAnalytics()
-  }, [])
+    fetchAnalytics();
+  }, []);
 
   const fetchAnalytics = async () => {
     try {
-      const token = localStorage.getItem('admin_token')
-      
+      setLoading(true);
+      const token = localStorage.getItem('admin_token');
+
       const [analyticsRes, transactionsRes, balancesRes] = await Promise.all([
         fetch('/api/analytics', { headers: { Authorization: `Bearer ${token}` } }),
         fetch('/api/seller-balance-transactions', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/seller-balances', { headers: { Authorization: `Bearer ${token}` } })
-      ])
+        fetch('/api/seller-balances', { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
 
       if (analyticsRes.ok && transactionsRes.ok && balancesRes.ok) {
-        const analyticsData = await analyticsRes.json()
-        const transactionsData = await transactionsRes.json()
-        const balancesData = await balancesRes.json()
-        
-        setAnalytics(analyticsData)
-        setTransactions(transactionsData)
-        setBalances(balancesData)
+        setAnalytics(await analyticsRes.json());
+        setTransactions(await transactionsRes.json());
+        setBalances(await balancesRes.json());
       } else {
-        toast.error('Failed to fetch analytics data')
+        toast.error('Gagal memuat data analitik');
       }
     } catch (error) {
-      toast.error('Error loading analytics')
-      console.error('Error:', error)
+      toast.error('Terjadi kesalahan saat memuat analitik');
+      console.error('Error:', error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('id-ID', {
+  const formatCurrency = (amount: number) =>
+    new Intl.NumberFormat('id-ID', {
       style: 'currency',
       currency: 'IDR',
-      minimumFractionDigits: 0
-    }).format(amount)
-  }
+      minimumFractionDigits: 0,
+    }).format(amount || 0);
 
-  const formatTransactionType = (type) => {
+  const formatTransactionType = (type: string) => {
     switch (type) {
       case 'credit':
-        return { label: 'Credit', variant: 'success' }
+        return { label: 'Kredit', variant: 'success' as const };
       case 'debit':
-        return { label: 'Debit', variant: 'destructive' }
+        return { label: 'Debit', variant: 'danger' as const };
       case 'withdrawal':
-        return { label: 'Withdrawal', variant: 'warning' }
+        return { label: 'Penarikan', variant: 'warning' as const };
       case 'move_to_withdrawable':
-        return { label: 'Available', variant: 'default' }
+        return { label: 'Tersedia', variant: 'info' as const };
       default:
-        return { label: type, variant: 'secondary' }
+        return { label: type || 'Lainnya', variant: 'neutral' as const };
     }
-  }
+  };
 
-  const getTransactionSource = (metadata) => {
-    if (!metadata) return 'Manual'
+  const getTransactionSource = (metadata: any) => {
+    if (!metadata) return 'Manual';
+    if (typeof metadata === 'object') return metadata?.source || 'System';
     try {
-      const parsed = JSON.parse(metadata)
-      return parsed?.source || 'Unknown'
-    } catch (error) {
-      console.warn('Invalid metadata JSON:', metadata, error)
-      return 'Unknown'
+      const parsed = JSON.parse(metadata);
+      return parsed?.source || 'Unknown';
+    } catch {
+      return 'Unknown';
     }
-  }
+  };
 
-  const StatCard = ({ title, value, icon: Icon, trend, color = 'primary', format = 'number' }: any) => (
-    <Card className="relative overflow-hidden">
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">{title}</p>
-            <p className="text-2xl font-bold">
-              {loading ? '...' : format === 'currency' ? formatCurrency(value) : value?.toLocaleString()}
-            </p>
-            {trend && (
-              <div className="flex items-center mt-1 text-sm">
-                <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
-                <span className="text-green-500">{trend}</span>
-              </div>
-            )}
-          </div>
-          <div className={`p-3 rounded-full bg-${color}/10`}>
-            <Icon className={`h-6 w-6 text-${color}`} />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
+  const filteredTx = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return transactions.filter(
+      (t) =>
+        t.sellers?.name?.toLowerCase().includes(q) ||
+        t.sellers?.store_name?.toLowerCase().includes(q) ||
+        t.type?.toLowerCase().includes(q)
+    );
+  }, [transactions, searchTerm]);
+
+  const filteredBalances = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return balances.filter(
+      (b) =>
+        b.sellers?.name?.toLowerCase().includes(q) ||
+        b.sellers?.store_name?.toLowerCase().includes(q) ||
+        b.sellers?.email?.toLowerCase().includes(q)
+    );
+  }, [balances, searchTerm]);
+
+  const activeList = activeTab === 'transactions' ? filteredTx : filteredBalances;
+  const totalPages = Math.max(1, Math.ceil(activeList.length / PAGE_SIZE));
+  const pagedList = activeList.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Analytics Dashboard</h1>
-          <p className="text-muted-foreground">
-            Platform statistics and financial overview
-          </p>
-        </div>
-        <Button onClick={fetchAnalytics} variant="outline" size="sm">
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh
-        </Button>
+      <PageHeader
+        badge="RINGKASAN"
+        title="Analitik & Saldo Ekosistem"
+        subtitle="Pantau statistik pengguna, volume pesanan, pendapatan platform, serta arus kas dan saldo mitra UMKM."
+        actions={
+          <button
+            type="button"
+            onClick={fetchAnalytics}
+            className={enterpriseSecondaryButtonClass}
+            disabled={loading}
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <span>Muat Ulang</span>
+          </button>
+        }
+      />
+
+      <KpiStrip
+        items={[
+          {
+            label: 'Total Sellers UMKM',
+            value: loading ? '...' : (analytics.sellers ?? 0).toLocaleString('id-ID'),
+            hint: `${analytics.categories ?? 0} kategori aktif`,
+            icon: <Users className="w-4 h-4" />,
+            tone: 'blue',
+          },
+          {
+            label: 'Total Pembeli',
+            value: loading ? '...' : (analytics.users ?? 0).toLocaleString('id-ID'),
+            hint: `${analytics.products ?? 0} produk • ${analytics.variants ?? 0} varian`,
+            icon: <Activity className="w-4 h-4" />,
+            tone: 'mint',
+          },
+          {
+            label: 'Total Pesanan',
+            value: loading ? '...' : (analytics.orders ?? 0).toLocaleString('id-ID'),
+            hint: 'Pesanan masuk terproses',
+            icon: <ShoppingCart className="w-4 h-4" />,
+            tone: 'butter',
+          },
+          {
+            label: 'Total Pendapatan',
+            value: loading ? '...' : formatCurrency(analytics.revenue || 0),
+            hint: 'Akumulasi transaksi marketplace',
+            icon: <DollarSign className="w-4 h-4" />,
+            tone: 'orange',
+          },
+        ]}
+      />
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { label: 'Total Produk', val: analytics.products ?? 0, icon: Package },
+          { label: 'Varian Produk', val: analytics.variants ?? 0, icon: Tag },
+          { label: 'Kategori', val: analytics.categories ?? 0, icon: Tag },
+          { label: 'Rekening Mitra Terdaftar', val: balances.filter((b) => b.bank_code).length, icon: CreditCard },
+        ].map((mini) => {
+          const Icon = mini.icon;
+          return (
+            <div
+              key={mini.label}
+              className="bg-white border border-[#DDE5EA] rounded-2xl p-4 flex items-center justify-between"
+            >
+              <div>
+                <div className="text-[11px] font-bold uppercase text-[#526470]">{mini.label}</div>
+                <div className="text-lg font-extrabold text-[#24333C] mt-0.5 tabular-nums">
+                  {loading ? '...' : Number(mini.val).toLocaleString('id-ID')}
+                </div>
+              </div>
+              <Icon className="w-4 h-4 text-[#8EA8C3]" />
+            </div>
+          );
+        })}
       </div>
 
-      {/* Overview Stats */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Sellers"
-          value={analytics.sellers}
-          icon={Users}
-          trend="+5% this month"
-          color="blue"
-        />
-        <StatCard
-          title="Total Users"
-          value={analytics.users}
-          icon={Activity}
-          trend="+12% this month"
-          color="green"
-        />
-        <StatCard
-          title="Total Products"
-          value={analytics.products}
-          icon={Package}
-          trend="+8% this month"
-          color="purple"
-        />
-        <StatCard
-          title="Product Variants"
-          value={analytics.variants}
-          icon={Tag}
-          color="orange"
-        />
-      </div>
+      <DataToolbar
+        searchValue={searchTerm}
+        onSearchChange={(val) => {
+          setSearchTerm(val);
+          setPage(1);
+        }}
+        searchPlaceholder="Cari nama seller, toko, atau tipe transaksi..."
+        activeTab={activeTab}
+        onTabChange={(k) => {
+          setActiveTab(k as any);
+          setPage(1);
+        }}
+        tabs={[
+          { key: 'transactions', label: 'Riwayat Transaksi Saldo', count: transactions.length },
+          { key: 'balances', label: 'Saldo Seller UMKM', count: balances.length },
+        ]}
+      />
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Orders"
-          value={analytics.orders}
-          icon={ShoppingCart}
-          trend="+15% this month"
-          color="indigo"
-        />
-        <StatCard
-          title="Total Revenue"
-          value={analytics.revenue}
-          icon={DollarSign}
-          trend="+22% this month"
-          color="emerald"
-          format="currency"
-        />
-        <StatCard
-          title="Categories"
-          value={analytics.categories}
-          icon={Tag}
-          color="pink"
-        />
-        <StatCard
-          title="Active Events"
-          value={analytics.events}
-          icon={Calendar}
-          color="yellow"
-        />
-      </div>
-
-      {/* Detailed Analytics */}
-      <Tabs defaultValue="transactions" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="transactions">Recent Transactions</TabsTrigger>
-          <TabsTrigger value="balances">Seller Balances</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="transactions">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <CreditCard className="h-5 w-5 mr-2" />
-                Recent Seller Transactions
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Seller</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Source</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {transactions.slice(0, 10).map((transaction) => {
-                      const typeInfo = formatTransactionType(transaction.type)
-                      return (
-                        <TableRow key={transaction.id}>
-                          <TableCell>
-                            <div>
-                              <p className="font-medium">{transaction.sellers?.name}</p>
-                              <p className="text-sm text-muted-foreground">{transaction.sellers?.store_name}</p>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={typeInfo.variant}>{typeInfo.label}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <span className={transaction.amount > 0 ? 'text-green-600' : 'text-red-600'}>
-                              {formatCurrency(Math.abs(transaction.amount))}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <p className="text-sm">
-                              {new Date(transaction.created_at).toLocaleDateString()}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(transaction.created_at).toLocaleTimeString()}
-                            </p>
-                          </TableCell>
-                          <TableCell>
-                            <p className="text-sm text-muted-foreground">
-                              {getTransactionSource(transaction.metadata)}
-                            </p>
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-
-              {!loading && transactions.length === 0 && (
-                <div className="text-center py-8 text-muted-foreground">
-                  No transactions found.
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="balances">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <ArrowUpDown className="h-5 w-5 mr-2" />
-                Seller Balances Overview
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Seller</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Total Balance</TableHead>
-                      <TableHead>Withdrawable</TableHead>
-                      <TableHead>Bank Info</TableHead>
-                      <TableHead>Last Updated</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {balances.map((balance) => (
-                      <TableRow key={balance.seller_id}>
-                        <TableCell>
-                          <div>
-                            <p className="font-medium">{balance.sellers?.name}</p>
-                            <p className="text-sm text-muted-foreground">{balance.sellers?.store_name}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <p className="text-sm text-muted-foreground">{balance.sellers?.email}</p>
-                        </TableCell>
-                        <TableCell>
-                          <p className="font-medium">{formatCurrency(balance.balance)}</p>
-                        </TableCell>
-                        <TableCell>
-                          <p className="font-medium text-green-600">
-                            {formatCurrency(balance.withdrawable_balance)}
-                          </p>
-                        </TableCell>
-                        <TableCell>
-                          {balance.bank_code ? (
-                            <div>
-                              <p className="text-sm font-medium">{balance.bank_code}</p>
-                              <p className="text-xs text-muted-foreground">{balance.account_holder_name}</p>
-                            </div>
-                          ) : (
-                            <Badge variant="secondary">Not Set</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <p className="text-sm text-muted-foreground">
-                            {new Date(balance.updated_at).toLocaleDateString()}
-                          </p>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-
-              {!loading && balances.length === 0 && (
-                <div className="text-center py-8 text-muted-foreground">
-                  No seller balances found.
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      {activeTab === 'transactions' ? (
+        <DataTableShell
+          loading={loading}
+          isEmpty={pagedList.length === 0}
+          emptyTitle="Belum ada riwayat transaksi saldo"
+          emptyDescription="Mutasi kredit, debit, dan penarikan dana seller akan tercatat di tabel ini."
+          footer={
+            <PaginationFooter
+              page={page}
+              totalPages={totalPages}
+              totalItems={filteredTx.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
+          }
+        >
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#F8FAFC] border-b border-[#DDE5EA] text-[11px] font-bold uppercase tracking-wider text-[#526470]">
+                <th className="py-3.5 pl-5 pr-4">Seller &amp; Toko</th>
+                <th className="py-3.5 px-4">Tipe Mutasi</th>
+                <th className="py-3.5 px-4">Nominal</th>
+                <th className="py-3.5 px-4">Waktu</th>
+                <th className="py-3.5 px-4 pr-5">Sumber</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#DDE5EA] text-sm">
+              {pagedList.map((transaction) => {
+                const typeInfo = formatTransactionType(transaction.type);
+                return (
+                  <tr key={transaction.id} className="hover:bg-[#FFFDF7]">
+                    <td className="py-3.5 pl-5 pr-4">
+                      <div className="font-bold text-[#24333C]">{transaction.sellers?.name || '-'}</div>
+                      <div className="text-xs text-[#526470]">
+                        {transaction.sellers?.store_name || '-'}
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <StatusBadge variant={typeInfo.variant}>{typeInfo.label}</StatusBadge>
+                    </td>
+                    <td className="py-3.5 px-4 font-bold tabular-nums">
+                      <span
+                        className={
+                          transaction.amount > 0 ? 'text-[#0D7A52]' : 'text-[#C82828]'
+                        }
+                      >
+                        {formatCurrency(Math.abs(transaction.amount || 0))}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-xs text-[#526470]">
+                      <div>{new Date(transaction.created_at).toLocaleDateString('id-ID')}</div>
+                      <div>{new Date(transaction.created_at).toLocaleTimeString('id-ID')}</div>
+                    </td>
+                    <td className="py-3.5 px-4 pr-5 text-xs text-[#526470]">
+                      {getTransactionSource(transaction.metadata)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </DataTableShell>
+      ) : (
+        <DataTableShell
+          loading={loading}
+          isEmpty={pagedList.length === 0}
+          emptyTitle="Belum ada data saldo seller"
+          emptyDescription="Rekapitulasi saldo tertahan maupun siap cair tiap UMKM akan muncul di sini."
+          footer={
+            <PaginationFooter
+              page={page}
+              totalPages={totalPages}
+              totalItems={filteredBalances.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
+          }
+        >
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#F8FAFC] border-b border-[#DDE5EA] text-[11px] font-bold uppercase tracking-wider text-[#526470]">
+                <th className="py-3.5 pl-5 pr-4">Seller &amp; Toko</th>
+                <th className="py-3.5 px-4">Email</th>
+                <th className="py-3.5 px-4">Total Saldo</th>
+                <th className="py-3.5 px-4">Siap Dicairkan</th>
+                <th className="py-3.5 px-4 pr-5">Rekening</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#DDE5EA] text-sm">
+              {pagedList.map((balance) => (
+                <tr key={balance.seller_id} className="hover:bg-[#FFFDF7]">
+                  <td className="py-3.5 pl-5 pr-4">
+                    <div className="font-bold text-[#24333C]">{balance.sellers?.name || '-'}</div>
+                    <div className="text-xs text-[#526470]">
+                      {balance.sellers?.store_name || '-'}
+                    </div>
+                  </td>
+                  <td className="py-3.5 px-4 text-xs text-[#526470]">{balance.sellers?.email || '-'}</td>
+                  <td className="py-3.5 px-4 font-bold text-[#24333C] tabular-nums">
+                    {formatCurrency(balance.balance)}
+                  </td>
+                  <td className="py-3.5 px-4 font-bold text-[#0D7A52] tabular-nums">
+                    {formatCurrency(balance.withdrawable_balance)}
+                  </td>
+                  <td className="py-3.5 px-4 pr-5 text-xs">
+                    {balance.bank_code ? (
+                      <div>
+                        <div className="font-bold text-[#24333C]">{balance.bank_code}</div>
+                        <div className="text-[#526470]">{balance.account_holder_name}</div>
+                      </div>
+                    ) : (
+                      <span className="text-[#8EA8C3] flex items-center gap-1">
+                        <ArrowUpDown className="w-3.5 h-3.5" /> Belum diatur
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </DataTableShell>
+      )}
     </div>
-  )
+  );
 }

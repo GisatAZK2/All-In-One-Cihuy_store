@@ -17,7 +17,7 @@ class ErrorBoundary extends React.Component {
           <p className="text-sm text-gray-500 font-inter mt-2">Gagal memuat pesanan. Silakan coba lagi.</p>
           <button
             onClick={() => window.location.reload()}
-            className="mt-4 bg-yellow-500 text-white font-poppins font-medium py-2 px-6 rounded-full hover:bg-yellow-600 transition-colors"
+            className="mt-4 bg-[#F47321] text-white text-xs font-bold py-2.5 px-6 rounded-[8px] hover:bg-[#D96218] transition-colors cursor-pointer"
           >
             Muat Ulang
           </button>

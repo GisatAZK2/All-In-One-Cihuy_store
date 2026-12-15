@@ -42,21 +42,9 @@ ErrorBoundary.propTypes = {
 function LoadingIndicator() {
   return (
     <div className="flex flex-col items-center justify-center py-8">
-      <svg
-        className="w-8 h-8 text-yellow-400 animate-spin"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-          d="M4 12a8 8 0 018-8v8h8a8 8 0 11-16 0z"
-        />
-      </svg>
-      <span className="mt-2 text-yellow-600 text-sm font-poppins">
-        SEDANG DIMUAT
+      <div className="w-8 h-8 rounded-full border-2 border-[#DCE3E9] border-t-[#F47321] animate-spin" />
+      <span className="mt-2 text-[#526470] text-xs font-bold uppercase tracking-wider">
+        Memuat Hasil...
       </span>
     </div>
   );
@@ -240,26 +228,26 @@ SellerResults.propTypes = {
 // Product Results Component
 function ProductResults({ products, isLoading, hasMore, lastResultElementRef, filterType }) {
   const isMobile = window.innerWidth < 640;
-  const productChunks = chunkArray(products, isMobile ? 2 : 5, isMobile);
+  const productChunks = chunkArray(products, isMobile ? 2 : 4, isMobile);
 
   if (filterType !== 'product') return null;
 
   return (
     <div>
       {isLoading && !products.length ? (
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {Array.from({ length: isMobile ? 2 : 5 }).map((_, index) => (
+        <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: isMobile ? 2 : 4 }).map((_, index) => (
             <div key={`product-skeleton-${index}`} className="w-full min-w-0">
               <SkeletonProductCard />
             </div>
           ))}
         </div>
       ) : products.length > 0 ? (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
           {productChunks.map((chunk, chunkIndex) => (
             <div
               key={`product-chunk-${chunkIndex}`}
-              className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+              className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
             >
               {chunk.map((product, index) => {
                 const isLastElement = chunkIndex === productChunks.length - 1 && index === chunk.length - 1;
@@ -308,8 +296,8 @@ function CombinedResults({ sellers, isLoading, hasMore, lastResultElementRef, al
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={`seller-skeleton-group-${index}`}>
               <SkeletonSellerCard />
-              <div className="mt-4 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {Array.from({ length: isMobile ? 2 : 5 }).map((_, idx) => (
+              <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+                {Array.from({ length: isMobile ? 2 : 4 }).map((_, idx) => (
                   <div key={`product-skeleton-${idx}`} className="w-full min-w-0">
                     <SkeletonProductCard />
                   </div>
@@ -327,7 +315,7 @@ function CombinedResults({ sellers, isLoading, hasMore, lastResultElementRef, al
             const sellerProducts = allProducts.filter(
               (product) => product.seller_name === seller.store_name
             );
-            const productChunks = chunkArray(sellerProducts, isMobile ? 2 : 5, isMobile);
+            const productChunks = chunkArray(sellerProducts, isMobile ? 2 : 4, isMobile);
             const isLastSeller = sellers.length === index + 1;
             const isLastElement = isLastSeller && (!sellerProducts.length || productChunks.length === 0);
 
@@ -356,7 +344,7 @@ function CombinedResults({ sellers, isLoading, hasMore, lastResultElementRef, al
                     {productChunks.map((chunk, chunkIndex) => (
                       <div
                         key={`product-chunk-${seller.id}-${chunkIndex}`}
-                        className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                        className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
                       >
                         {chunk.map((product, idx) => {
                           const isLastProduct = isLastSeller && chunkIndex === productChunks.length - 1 && idx === chunk.length - 1;
@@ -393,12 +381,12 @@ function CombinedResults({ sellers, isLoading, hasMore, lastResultElementRef, al
                   allProducts.filter(
                     (product) => !sellers.some((seller) => seller.store_name === product.seller_name)
                   ),
-                  isMobile ? 2 : 5,
+                  isMobile ? 2 : 4,
                   isMobile
                 ).map((chunk, chunkIndex) => (
                   <div
                     key={`product-chunk-standalone-${chunkIndex}`}
-                    className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                    className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
                   >
                     {chunk.map((product, idx) => {
                       const isLastProduct = chunkIndex === chunk.length - 1 && idx === chunk.length - 1;
@@ -441,30 +429,25 @@ CombinedResults.propTypes = {
 
 function FilterBar({ filterType, setFilterType }) {
   return (
-    <div className="sticky top-16 mb-10 left-0 backdrop-blur py-4 z-10">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 md:px-8 flex flex-row gap-4">
+    <div className="bg-white border border-[#DCE3E9] rounded-xl p-3 flex flex-wrap gap-2">
+      {[
+        { id: 'all', label: 'Semua' },
+        { id: 'seller', label: 'Toko UMKM' },
+        { id: 'product', label: 'Produk' },
+      ].map((tab) => (
         <button
-          className={`px-4 py-2 font-poppins text-sm rounded-md ${filterType === 'all' ? 'bg-yellow-400 text-white' : 'bg-gray-200 text-gray-700'
-            } hover:bg-yellow-500 hover:text-white transition-colors duration-200`}
-          onClick={() => setFilterType('all')}
+          key={tab.id}
+          type="button"
+          className={`px-4 py-1.5 rounded-[8px] text-xs font-bold border transition-colors cursor-pointer ${
+            filterType === tab.id
+              ? 'bg-[#24333C] border-[#24333C] text-[#FFEEB3]'
+              : 'bg-white border-[#DCE3E9] text-[#24333C] hover:border-[#24333C]'
+          }`}
+          onClick={() => setFilterType(tab.id)}
         >
-          Semua
+          {tab.label}
         </button>
-        <button
-          className={`px-4 py-2 font-poppins text-sm rounded-md ${filterType === 'seller' ? 'bg-yellow-400 text-white' : 'bg-gray-200 text-gray-700'
-            } hover:bg-yellow-500 hover:text-white transition-colors duration-200`}
-          onClick={() => setFilterType('seller')}
-        >
-          Toko
-        </button>
-        <button
-          className={`px-4 py-2 font-poppins text-sm rounded-md ${filterType === 'product' ? 'bg-yellow-400 text-white' : 'bg-gray-200 text-gray-700'
-            } hover:bg-yellow-500 hover:text-white transition-colors duration-200`}
-          onClick={() => setFilterType('product')}
-        >
-          Produk
-        </button>
-      </div>
+      ))}
     </div>
   );
 }
@@ -677,13 +660,14 @@ return (
       <title>Hasil Pencarian: {capitalizeFirstLetter(decodedQuery || 'Semua')} - CIHUY STORE</title>
       <meta name="description" content={`Temukan hasil pencarian untuk ${decodedQuery || 'semua'} di CIHUY STORE.`} />
     </Helmet>
-    <div className="min-h-screen px-4 sm:px-6 md:px-8 py-6">
-      <FilterBar filterType={filterType} setFilterType={setFilterType} />
-      {decodedQuery && (
-        <h1 className="text-xl sm:text-2xl font-poppins font-semibold text-gray-900">
-          Hasil Pencarian: <span className="text-yellow-500">{capitalizeFirstLetter(decodedQuery)}</span>
-        </h1>
-      )}
+    <div className="min-h-screen bg-[#FFFDF7] text-[#24333C] px-4 sm:px-6 lg:px-8 py-6">
+      <div className="max-w-7xl mx-auto space-y-5">
+        <FilterBar filterType={filterType} setFilterType={setFilterType} />
+        {decodedQuery && (
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#24333C]">
+            Hasil Pencarian: <span className="text-[#F47321]">{capitalizeFirstLetter(decodedQuery)}</span>
+          </h1>
+        )}
       {isResultsVisible ? (
         <>
           {filterType === 'all' && (
@@ -720,11 +704,12 @@ return (
             </div>
           )}
         </>
-      ) : (
-        <div className="text-center text-gray-500 font-poppins py-10">
-          Tidak ada hasil pencarian
-        </div>
-      )}
+        ) : (
+          <div className="bg-white border border-[#DCE3E9] rounded-2xl text-center text-[#526470] text-sm font-semibold py-10">
+            Tidak ada hasil pencarian
+          </div>
+        )}
+      </div>
     </div>
   </HelmetProvider>
 );

@@ -53,7 +53,7 @@ const DirectionsArrow = () => {
           <div className="flex flex-col items-center">
             {/* Text with modern styling */}
             <motion.div
-              className="bg-yellow-500/90 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-lg shadow-yellow-500/30 mb-2"
+              className="bg-[#24333C] text-[#FFEEB3] text-xs font-bold px-4 py-2 rounded-full shadow-md mb-2"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3, duration: 0.5 }}
@@ -66,7 +66,7 @@ const DirectionsArrow = () => {
               variants={arrowVariants}
               animate="bounce"
               whileHover="hover"
-              className="text-yellow-500 bg-white/80 p-2 rounded-full shadow-md"
+              className="text-[#F47321] bg-white border border-[#DCE3E9] p-2 rounded-full shadow-md"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"

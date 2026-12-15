@@ -6,6 +6,11 @@ const AdminModel = require('@api/models/AdminModel')
 const SellerModel = require('@api/models/SellerModel')
 const CategoryModel = require('@api/models/CategoryModel')
 const DiscountModel = require('@api/models/DiscountModel')
+const DisputeModel = require('@api/models/DisputeModel')
+const EscrowLedgerModel = require('@api/models/EscrowLedgerModel')
+const GrowthModel = require('@api/models/GrowthModel')
+const KycAuditModel = require('@api/models/KycAuditModel')
+const NotificationModel = require('@api/models/NotificationModel')
 const { uploadFile } = require('@api/services/storageService')
 
 // Admin accounts are provisioned via database migration/seeding or existing admin; startup never creates default credentials.
@@ -114,6 +119,62 @@ export async function GET(request, { params }) {
 
     if (pathname === 'seller-balances') {
       const data = await AdminModel.listAllSellerBalances()
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'escrows') {
+      const status = request.nextUrl?.searchParams?.get('status') || undefined
+      const data = await EscrowLedgerModel.listEscrows({ status, limit: 200 })
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'commissions') {
+      const data = await EscrowLedgerModel.listCommissionRules()
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'disputes') {
+      const status = request.nextUrl?.searchParams?.get('status') || undefined
+      const data = await DisputeModel.listAll({ status })
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('disputes/') && path.length === 2) {
+      const data = await DisputeModel.findById(path[1])
+      if (!data) return NextResponse.json({ error: 'Dispute not found' }, { status: 404 })
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'kyc') {
+      const status = request.nextUrl?.searchParams?.get('status') || undefined
+      const data = await KycAuditModel.listAllKyc({ status })
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'chats') {
+      const data = await KycAuditModel.listAdminCsChats()
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('chats/') && path.length === 3 && path[2] === 'messages') {
+      const data = await KycAuditModel.getAdminChatMessages(path[1])
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'audit-logs') {
+      const data = await NotificationModel.listAdminAuditLogs({ limit: 200 })
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'notifications') {
+      const auth = await requireAuth(request)
+      const recipientId = auth.user?.id || 'all'
+      const data = await NotificationModel.listForRecipient('admin', String(recipientId), 50)
+      return NextResponse.json(data)
+    }
+
+    if (pathname === 'vouchers') {
+      const data = await GrowthModel.listVouchers({})
       return NextResponse.json(data)
     }
 
@@ -454,6 +515,125 @@ export async function POST(request, { params }) {
       return NextResponse.json(data)
     }
 
+    if (pathname === 'commissions') {
+      const auth = await requireAuth(request)
+      const feePercentage =
+        body.fee_percentage != null
+          ? Number(body.fee_percentage)
+          : Number(body.fee_bps || 250) / 100
+      const data = await EscrowLedgerModel.upsertCommissionRule({
+        id: body.id,
+        category_id: body.category_id || null,
+        name: body.name,
+        fee_percentage: feePercentage,
+        flat_fee: Number(body.flat_fee || 0),
+        is_active: body.is_active !== false,
+      })
+      await NotificationModel.logAdminAudit({
+        adminId: auth.user?.id || 'admin',
+        action: 'commission.upsert',
+        targetType: 'platform_commission_rules',
+        targetId: data?.id,
+        details: { name: body.name, fee_percentage: feePercentage },
+      }).catch(() => {})
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('disputes/') && path.length === 3 && path[2] === 'messages') {
+      const auth = await requireAuth(request)
+      const msg = await DisputeModel.addMessage({
+        disputeId: path[1],
+        senderRole: 'admin',
+        senderId: auth.user?.id || 'admin',
+        body: body.body,
+        attachmentUrl: body.attachment_url || null,
+      })
+      return NextResponse.json(msg)
+    }
+
+    if (pathname.startsWith('disputes/') && path.length === 3 && path[2] === 'resolve') {
+      const auth = await requireAuth(request)
+      const resolved = await DisputeModel.adminResolve({
+        disputeId: path[1],
+        adminId: auth.user?.id || 'admin',
+        resolutionType: body.resolution_type,
+        refundAmount: body.refund_amount,
+        resolutionNotes: body.resolution_notes || 'Diselesaikan oleh Admin Mediator',
+      })
+      return NextResponse.json(resolved)
+    }
+
+    if (pathname.startsWith('kyc/') && path.length === 3 && path[2] === 'review') {
+      const auth = await requireAuth(request)
+      const data = await KycAuditModel.reviewKyc({
+        kycId: path[1],
+        adminId: auth.user?.id || 'admin',
+        decision: body.decision,
+        notes: body.notes,
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('sellers/') && path.length === 3 && path[2] === 'suspend') {
+      const auth = await requireAuth(request)
+      const data = await KycAuditModel.suspendSeller({
+        sellerId: path[1],
+        adminId: auth.user?.id || 'admin',
+        reason: body.reason || 'Pelanggaran kebijakan marketplace',
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('sellers/') && path.length === 3 && path[2] === 'restore') {
+      const auth = await requireAuth(request)
+      const data = await KycAuditModel.restoreSeller({
+        sellerId: path[1],
+        adminId: auth.user?.id || 'admin',
+      })
+      return NextResponse.json(data)
+    }
+
+    if (pathname.startsWith('chats/') && path.length === 3 && path[2] === 'messages') {
+      const auth = await requireAuth(request)
+      const adminId = auth.user?.id || 'admin'
+      const msg = await KycAuditModel.sendAdminChatMessage({
+        chatId: path[1],
+        adminId: String(adminId),
+        body: body.body,
+      })
+      try {
+        const hub = (global as any).__cihuyChatHub
+        if (hub) hub.broadcastChat(path[1], { action: 'new_message', ...msg })
+      } catch {
+        // ignore ws broadcast fallback
+      }
+      return NextResponse.json(msg)
+    }
+
+    if (pathname === 'notifications/read-all') {
+      const auth = await requireAuth(request)
+      const recipientId = auth.user?.id || 'all'
+      await NotificationModel.markAllAsRead('admin', String(recipientId))
+      return NextResponse.json({ success: true })
+    }
+
+    if (pathname === 'vouchers') {
+      const auth = await requireAuth(request)
+      const voucher = await GrowthModel.createVoucher({
+        ...body,
+        scope: 'platform',
+        seller_id: body.seller_id || null,
+      })
+      await NotificationModel.logAdminAudit({
+        adminId: auth.user?.id || 'admin',
+        action: 'voucher.create',
+        targetType: 'vouchers',
+        targetId: voucher?.id,
+        details: { code: voucher?.code },
+      }).catch(() => {})
+      return NextResponse.json(voucher)
+    }
+
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   } catch (error) {
     console.error('API Error:', error)
@@ -526,6 +706,11 @@ export async function PUT(request, { params }) {
       return NextResponse.json(data)
     }
 
+    if (pathname.startsWith('vouchers/') && path.length === 2) {
+      const data = await GrowthModel.updateVoucher(path[1], body)
+      return NextResponse.json(data)
+    }
+
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   } catch (error) {
     console.error('API Error:', error)
@@ -560,6 +745,11 @@ export async function DELETE(request, { params }) {
 
     if (pathname.startsWith('admins/') && path.length === 2) {
       await AdminModel.deleteAdmin(path[1])
+      return NextResponse.json({ success: true })
+    }
+
+    if (pathname.startsWith('vouchers/') && path.length === 2) {
+      await GrowthModel.deleteVoucher(path[1])
       return NextResponse.json({ success: true })
     }
 

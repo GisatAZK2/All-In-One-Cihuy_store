@@ -1,33 +1,6 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { useState, useEffect, useMemo } from 'react';
 import {
   AlertTriangle,
   CheckCircle,
@@ -35,404 +8,347 @@ import {
   Eye,
   RefreshCw,
   Clock,
-  UserMinus
-} from 'lucide-react'
-import { toast } from 'sonner'
+  UserMinus,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  CrudModal,
+  DataTableShell,
+  DataToolbar,
+  KpiStrip,
+  PageHeader,
+  StatusBadge,
+  enterpriseInputClass,
+  enterpriseLabelClass,
+  enterpriseSecondaryButtonClass,
+  enterpriseSelectClass,
+} from '@/components/ui/enterprise-kit';
 
 export default function SellerDeletionRequestsPage() {
-  const [requests, setRequests] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [selectedRequest, setSelectedRequest] = useState<any>(null)
-  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false)
-  const [isProcessDialogOpen, setIsProcessDialogOpen] = useState(false)
-  const [processing, setProcessing] = useState(false)
+  const [requests, setRequests] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusTab, setStatusTab] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+
+  const [selectedRequest, setSelectedRequest] = useState<any>(null);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isProcessDialogOpen, setIsProcessDialogOpen] = useState(false);
+  const [processStatus, setProcessStatus] = useState<'approved' | 'rejected'>('approved');
+  const [adminNotes, setAdminNotes] = useState('');
+  const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
-    fetchRequests()
-  }, [])
+    fetchRequests();
+  }, []);
 
   const fetchRequests = async () => {
     try {
-      const token = localStorage.getItem('admin_token')
+      setLoading(true);
+      const token = localStorage.getItem('admin_token');
       const response = await fetch('/api/seller-deletion-requests', {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       if (response.ok) {
-        const data = await response.json()
-        setRequests(data)
+        const data = await response.json();
+        setRequests(Array.isArray(data) ? data : []);
       } else {
-        toast.error('Failed to fetch deletion requests')
+        toast.error('Gagal memuat daftar permintaan hapus');
       }
     } catch (error) {
-      toast.error('Error loading deletion requests')
-      console.error('Error:', error)
+      toast.error('Terjadi kesalahan saat memuat permintaan');
+      console.error('Error:', error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  const handleProcessRequest = async (requestId, status, adminNotes = '') => {
+  const openProcessModal = (req: any) => {
+    setSelectedRequest(req);
+    setProcessStatus('approved');
+    setAdminNotes(req.admin_notes || '');
+    setIsProcessDialogOpen(true);
+  };
+
+  const handleProcessRequest = async () => {
+    if (!selectedRequest) return;
     try {
-      setProcessing(true)
-      const token = localStorage.getItem('admin_token')
-      
-      const response = await fetch(`/api/seller-deletion-requests/${requestId}`, {
+      setProcessing(true);
+      const token = localStorage.getItem('admin_token');
+
+      const response = await fetch(`/api/seller-deletion-requests/${selectedRequest.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          status,
-          admin_notes: adminNotes
-        })
-      })
+          status: processStatus,
+          admin_notes: adminNotes,
+        }),
+      });
 
       if (response.ok) {
-        toast.success(`Request ${status} successfully`)
-        setIsProcessDialogOpen(false)
-        setSelectedRequest(null)
-        fetchRequests()
+        toast.success(`Permintaan berhasil ${processStatus === 'approved' ? 'disetujui' : 'ditolak'}`);
+        setIsProcessDialogOpen(false);
+        setSelectedRequest(null);
+        fetchRequests();
       } else {
-        toast.error(`Failed to ${status} request`)
+        toast.error('Gagal memproses permintaan');
       }
-    } catch (error) {
-      toast.error('Error processing request')
+    } catch {
+      toast.error('Terjadi kesalahan saat memproses permintaan');
     } finally {
-      setProcessing(false)
+      setProcessing(false);
     }
-  }
+  };
 
-  const getStatusBadge = (status) => {
+  const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return { 
-          variant: 'warning', 
-          icon: <Clock className="h-3 w-3" />,
-          label: 'Pending'
-        }
+        return { variant: 'warning' as const, label: 'Pending' };
       case 'approved':
-        return { 
-          variant: 'success', 
-          icon: <CheckCircle className="h-3 w-3" />,
-          label: 'Approved'
-        }
+        return { variant: 'success' as const, label: 'Disetujui' };
       case 'rejected':
-        return { 
-          variant: 'destructive', 
-          icon: <XCircle className="h-3 w-3" />,
-          label: 'Rejected'
-        }
+        return { variant: 'danger' as const, label: 'Ditolak' };
       default:
-        return { 
-          variant: 'secondary', 
-          icon: <AlertTriangle className="h-3 w-3" />,
-          label: status
-        }
+        return { variant: 'neutral' as const, label: status || 'Lainnya' };
     }
-  }
+  };
 
-  const RequestDetailsView = ({ request }) => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4">
-        <div>
-          <Label className="text-sm font-medium">Seller Information</Label>
-          <div className="mt-2 p-3 bg-muted rounded-lg">
-            <p className="font-medium">{request?.sellers?.name}</p>
-            <p className="text-sm text-muted-foreground">{request?.sellers?.email}</p>
-            <p className="text-sm text-muted-foreground">Store: {request?.sellers?.store_name}</p>
-            <p className="text-sm text-muted-foreground">Business: {request?.sellers?.business_name}</p>
-          </div>
-        </div>
-        
-        <div>
-          <Label className="text-sm font-medium">Deletion Reason</Label>
-          <p className="text-sm text-muted-foreground mt-1 p-3 bg-muted rounded-lg">
-            {request?.reason || 'No reason provided'}
-          </p>
-        </div>
-
-        <div>
-          <Label className="text-sm font-medium">Status</Label>
-          <div className="mt-1">
-            {(() => {
-              const statusInfo = getStatusBadge(request?.status)
-              return (
-                <Badge variant={statusInfo.variant} className="flex items-center w-fit">
-                  {statusInfo.icon}
-                  <span className="ml-1">{statusInfo.label}</span>
-                </Badge>
-              )
-            })()}
-          </div>
-        </div>
-
-        {request?.admin_notes && (
-          <div>
-            <Label className="text-sm font-medium">Admin Notes</Label>
-            <p className="text-sm text-muted-foreground mt-1 p-3 bg-muted rounded-lg">
-              {request.admin_notes}
-            </p>
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label className="text-sm font-medium">Requested</Label>
-            <p className="text-sm text-muted-foreground">
-              {request?.created_at ? new Date(request.created_at).toLocaleString() : 'N/A'}
-            </p>
-          </div>
-          <div>
-            <Label className="text-sm font-medium">Last Updated</Label>
-            <p className="text-sm text-muted-foreground">
-              {request?.updated_at ? new Date(request.updated_at).toLocaleString() : 'N/A'}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-
-  const ProcessRequestForm = ({ request, onSubmit, onClose }) => {
-    const [status, setStatus] = useState('')
-    const [adminNotes, setAdminNotes] = useState('')
-
-    const handleSubmit = (e) => {
-      e.preventDefault()
-      if (!status) {
-        toast.error('Please select a status')
-        return
-      }
-      onSubmit(request.id, status, adminNotes)
-    }
-
-    return (
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="status">Decision</Label>
-          <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select decision" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="approved">Approve Deletion</SelectItem>
-              <SelectItem value="rejected">Reject Request</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="admin_notes">Admin Notes (Optional)</Label>
-          <Textarea
-            id="admin_notes"
-            value={adminNotes}
-            onChange={(e) => setAdminNotes(e.target.value)}
-            placeholder="Add notes about your decision..."
-            rows={3}
-          />
-        </div>
-
-        <div className="flex justify-end space-x-2">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={processing}>
-            {processing ? 'Processing...' : 'Submit Decision'}
-          </Button>
-        </div>
-      </form>
-    )
-  }
+  const filteredRequests = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return requests.filter((req) => {
+      const matchQuery =
+        req.sellers?.name?.toLowerCase().includes(q) ||
+        req.sellers?.store_name?.toLowerCase().includes(q) ||
+        req.reason?.toLowerCase().includes(q);
+      if (!matchQuery) return false;
+      if (statusTab !== 'all' && req.status !== statusTab) return false;
+      return true;
+    });
+  }, [requests, searchTerm, statusTab]);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      <PageHeader
+        badge="KURASI & UMKM"
+        title="Permintaan Hapus Akun Seller"
+        subtitle="Tinjau permohonan penutupan akun toko dari seller UMKM beserta catatan persetujuannya."
+        actions={
+          <button
+            type="button"
+            onClick={fetchRequests}
+            className={enterpriseSecondaryButtonClass}
+            disabled={loading}
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <span>Muat Ulang</span>
+          </button>
+        }
+      />
+
+      <KpiStrip
+        items={[
+          {
+            label: 'Total Permohonan',
+            value: requests.length,
+            hint: 'Riwayat pengajuan tutup toko',
+            icon: <UserMinus className="w-4 h-4" />,
+            tone: 'blue',
+          },
+          {
+            label: 'Menunggu Review',
+            value: requests.filter((r) => r.status === 'pending').length,
+            hint: 'Belum diputuskan admin',
+            icon: <Clock className="w-4 h-4" />,
+            tone: 'butter',
+          },
+          {
+            label: 'Disetujui',
+            value: requests.filter((r) => r.status === 'approved').length,
+            hint: 'Akun resmi dinonaktifkan',
+            icon: <CheckCircle className="w-4 h-4" />,
+            tone: 'mint',
+          },
+          {
+            label: 'Ditolak',
+            value: requests.filter((r) => r.status === 'rejected').length,
+            hint: 'Masih ada kewajiban aktif',
+            icon: <XCircle className="w-4 h-4" />,
+            tone: 'danger',
+          },
+        ]}
+      />
+
+      <DataToolbar
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Cari nama seller, toko, atau alasan..."
+        activeTab={statusTab}
+        onTabChange={(k) => setStatusTab(k as any)}
+        tabs={[
+          { key: 'all', label: 'Semua', count: requests.length },
+          {
+            key: 'pending',
+            label: 'Menunggu',
+            count: requests.filter((r) => r.status === 'pending').length,
+          },
+          {
+            key: 'approved',
+            label: 'Disetujui',
+            count: requests.filter((r) => r.status === 'approved').length,
+          },
+          {
+            key: 'rejected',
+            label: 'Ditolak',
+            count: requests.filter((r) => r.status === 'rejected').length,
+          },
+        ]}
+      />
+
+      <DataTableShell
+        loading={loading}
+        isEmpty={filteredRequests.length === 0}
+        emptyTitle="Belum ada permintaan penghapusan"
+        emptyDescription="Permintaan tutup toko dari seller akan muncul di tabel ini."
+      >
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-[#F8FAFC] border-b border-[#DDE5EA] text-[11px] font-bold uppercase tracking-wider text-[#526470]">
+              <th className="py-3.5 pl-5 pr-4">Seller &amp; Toko</th>
+              <th className="py-3.5 px-4">Alasan</th>
+              <th className="py-3.5 px-4">Tanggal Ajuan</th>
+              <th className="py-3.5 px-4">Status</th>
+              <th className="py-3.5 px-4 text-right pr-5">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#DDE5EA] text-sm">
+            {filteredRequests.map((req) => {
+              const badge = getStatusBadge(req.status);
+              return (
+                <tr key={req.id} className="hover:bg-[#FFFDF7]">
+                  <td className="py-3.5 pl-5 pr-4">
+                    <div className="font-bold text-[#24333C]">{req.sellers?.store_name || '-'}</div>
+                    <div className="text-xs text-[#526470]">
+                      {req.sellers?.name || '-'} • {req.sellers?.email || '-'}
+                    </div>
+                  </td>
+                  <td className="py-3.5 px-4 max-w-xs">
+                    <p className="text-xs text-[#526470] line-clamp-2">
+                      {req.reason || 'Tidak ada alasan'}
+                    </p>
+                  </td>
+                  <td className="py-3.5 px-4 text-xs text-[#526470] whitespace-nowrap">
+                    {req.created_at ? new Date(req.created_at).toLocaleDateString('id-ID') : '-'}
+                  </td>
+                  <td className="py-3.5 px-4">
+                    <StatusBadge variant={badge.variant}>{badge.label}</StatusBadge>
+                  </td>
+                  <td className="py-3.5 px-4 pr-5">
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedRequest(req);
+                          setIsViewDialogOpen(true);
+                        }}
+                        className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#24333C] inline-flex items-center justify-center text-[#526470] hover:text-[#24333C] cursor-pointer"
+                        title="Lihat Detail"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                      {req.status === 'pending' ? (
+                        <button
+                          type="button"
+                          onClick={() => openProcessModal(req)}
+                          className="px-3 py-1.5 rounded-lg bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold cursor-pointer"
+                        >
+                          Proses
+                        </button>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </DataTableShell>
+
+      <CrudModal
+        open={isViewDialogOpen && Boolean(selectedRequest)}
+        onClose={() => setIsViewDialogOpen(false)}
+        badge="DETAIL PERMOHONAN"
+        title={selectedRequest?.sellers?.store_name || 'Detail Permintaan'}
+        subtitle={selectedRequest?.sellers?.email}
+        footer={
+          <button
+            type="button"
+            onClick={() => setIsViewDialogOpen(false)}
+            className={`${enterpriseSecondaryButtonClass} w-full`}
+          >
+            Tutup
+          </button>
+        }
+      >
+        {selectedRequest ? (
+          <div className="space-y-3 text-xs">
+            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]">
+              <div className="font-bold text-[#526470] uppercase mb-1">Alasan Seller</div>
+              <p className="text-[#24333C]">{selectedRequest.reason || 'Tidak ada alasan'}</p>
+            </div>
+            {selectedRequest.admin_notes ? (
+              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]">
+                <div className="font-bold text-[#526470] uppercase mb-1">Catatan Admin</div>
+                <p className="text-[#24333C]">{selectedRequest.admin_notes}</p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </CrudModal>
+
+      <CrudModal
+        open={isProcessDialogOpen && Boolean(selectedRequest)}
+        onClose={() => setIsProcessDialogOpen(false)}
+        badge="KEPUTUSAN ADMIN"
+        title="Proses Permohonan Penutupan Toko"
+        subtitle={selectedRequest?.sellers?.store_name}
+        onPrimary={handleProcessRequest}
+        primaryLabel={processStatus === 'approved' ? 'Setujui Penutupan' : 'Tolak Permohonan'}
+        primaryVariant={processStatus === 'approved' ? 'danger' : 'primary'}
+        primaryLoading={processing}
+      >
         <div>
-          <h1 className="text-3xl font-bold">Seller Deletion Requests</h1>
-          <p className="text-muted-foreground">
-            Manage seller account deletion requests
-          </p>
+          <label className={enterpriseLabelClass} htmlFor="del-decision">
+            Keputusan
+          </label>
+          <select
+            id="del-decision"
+            className={enterpriseSelectClass}
+            value={processStatus}
+            onChange={(e) => setProcessStatus(e.target.value as any)}
+          >
+            <option value="approved">Setujui (Approved)</option>
+            <option value="rejected">Tolak (Rejected)</option>
+          </select>
         </div>
-        <Button onClick={fetchRequests} variant="outline" size="sm">
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh
-        </Button>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Pending Requests</p>
-                <p className="text-2xl font-bold">
-                  {requests.filter(r => r.status === 'pending').length}
-                </p>
-              </div>
-              <Clock className="h-8 w-8 text-yellow-600" />
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Approved</p>
-                <p className="text-2xl font-bold">
-                  {requests.filter(r => r.status === 'approved').length}
-                </p>
-              </div>
-              <CheckCircle className="h-8 w-8 text-green-600" />
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Rejected</p>
-                <p className="text-2xl font-bold">
-                  {requests.filter(r => r.status === 'rejected').length}
-                </p>
-              </div>
-              <XCircle className="h-8 w-8 text-red-600" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Requests Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <UserMinus className="h-5 w-5 mr-2" />
-            Deletion Requests ({requests.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Seller</TableHead>
-                  <TableHead>Store</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Requested</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {requests.map((request) => {
-                  const statusInfo = getStatusBadge(request.status)
-                  return (
-                    <TableRow key={request.id}>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{request.sellers?.name}</p>
-                          <p className="text-sm text-muted-foreground">{request.sellers?.email}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{request.sellers?.store_name}</p>
-                          <p className="text-sm text-muted-foreground">{request.sellers?.business_name}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <p className="text-sm text-muted-foreground max-w-xs truncate">
-                          {request.reason || 'No reason provided'}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={statusInfo.variant} className="flex items-center w-fit">
-                          {statusInfo.icon}
-                          <span className="ml-1">{statusInfo.label}</span>
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <p className="text-sm text-muted-foreground">
-                          {new Date(request.created_at).toLocaleDateString()}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex space-x-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedRequest(request)
-                              setIsViewDialogOpen(true)
-                            }}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          {request.status === 'pending' && (
-                            <Button
-                              variant="default"
-                              size="sm"
-                              onClick={() => {
-                                setSelectedRequest(request)
-                                setIsProcessDialogOpen(true)
-                              }}
-                            >
-                              Process
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          )}
-
-          {!loading && requests.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              No deletion requests found.
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* View Request Dialog */}
-      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Deletion Request Details</DialogTitle>
-          </DialogHeader>
-          {selectedRequest && <RequestDetailsView request={selectedRequest} />}
-        </DialogContent>
-      </Dialog>
-
-      {/* Process Request Dialog */}
-      <Dialog open={isProcessDialogOpen} onOpenChange={setIsProcessDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Process Deletion Request</DialogTitle>
-          </DialogHeader>
-          {selectedRequest && (
-            <ProcessRequestForm
-              request={selectedRequest}
-              onSubmit={handleProcessRequest}
-              onClose={() => setIsProcessDialogOpen(false)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="del-notes">
+            Catatan untuk Seller
+          </label>
+          <textarea
+            id="del-notes"
+            rows={3}
+            className={enterpriseInputClass}
+            placeholder="Berikan penjelasan singkat keputusan..."
+            value={adminNotes}
+            onChange={(e) => setAdminNotes(e.target.value)}
+          />
+        </div>
+      </CrudModal>
     </div>
-  )
+  );
 }

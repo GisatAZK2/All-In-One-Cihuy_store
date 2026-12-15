@@ -603,11 +603,70 @@ async function updateOrderStatus(req, res) {
   }
 }
 
+async function verifyPod(req, res) {
+  try {
+    const sellerInfo = parseSellerCookie(req);
+    if (!sellerInfo?.id) return res.status(401).json({ message: '❌ Harus login seller terlebih dahulu.' });
+    const order = await OrderModel.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: '❌ Order tidak ditemukan.' });
+    if (String(order.seller_id) !== String(sellerInfo.id)) {
+      return res.status(403).json({ message: '❌ Tidak punya akses ke order ini.' });
+    }
+
+    const { qr_token, delivery_proof_url } = req.body || {};
+    if (qr_token && order.pickup_qr_token && String(qr_token).trim() !== String(order.pickup_qr_token).trim()) {
+      return res.status(400).json({ message: '⚠️ Token QR serah terima tidak cocok.' });
+    }
+
+    let proofUrl = delivery_proof_url || order.delivery_proof_url || null;
+    if (req.file) {
+      const { uploadFile } = require('../../services/storageService');
+      proofUrl = await uploadFile({
+        bucket: 'pod',
+        filePath: `${order.id}/pod-${Date.now()}.jpg`,
+        buffer: req.file.buffer,
+        contentType: req.file.mimetype || 'image/jpeg',
+        upsert: true,
+      });
+    }
+
+    const now = new Date().toISOString();
+    const updated = await OrderModel.updateById(order.id, {
+      status: 'diterima',
+      delivery_proof_url: proofUrl,
+      pod_verified_at: now,
+      confirm_by_buyers_deadline: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+      updated_at: now,
+    });
+
+    const NotificationModel = require('../../models/NotificationModel');
+    if (order.user_id) {
+      NotificationModel.create({
+        recipientType: 'buyer',
+        recipientId: order.user_id,
+        title: 'Pesanan Diserahkan (POD Terverifikasi)',
+        message: `Pesanan #${order.id.slice(0, 8)} telah diverifikasi serah terimanya. Silakan konfirmasi penerimaan untuk menyelesaikan order.`,
+        category: 'order',
+        linkUrl: '/pesanan',
+        metadata: { order_id: order.id, proof_url: proofUrl },
+      }).catch(() => {});
+    }
+
+    return res.json({
+      message: '✅ Bukti Serah Terima (POD) berhasil diverifikasi.',
+      order: updated,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ message: '❌ Gagal verifikasi POD.', error: err.message });
+  }
+}
+
 module.exports = {
   getAllSellerOrders,
   getCancelledSellerOrders,
   getCompletedSellerOrders,
   getSellerOrderById,
   updateOrderStatus,
+  verifyPod,
   restoreOrderItemsStock,
 };

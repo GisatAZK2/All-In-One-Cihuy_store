@@ -5,6 +5,8 @@ import { categoriesSeeder } from '../seeds/001_categories.seed';
 import { systemFlagsSeeder } from '../seeds/002_system_flags.seed';
 import { superadminSeeder } from '../seeds/003_superadmin.seed';
 import { stickersSeeder } from '../seeds/004_stickers.seed';
+import { commissionRulesSeeder } from '../seeds/005_commission_rules.seed';
+import { vouchersSeeder } from '../seeds/006_vouchers.seed';
 import type { SeederModule } from '../seeds/types';
 
 export const SEEDERS: SeederModule[] = [
@@ -12,6 +14,8 @@ export const SEEDERS: SeederModule[] = [
   systemFlagsSeeder,
   superadminSeeder,
   stickersSeeder,
+  commissionRulesSeeder,
+  vouchersSeeder,
 ];
 
 export async function runSeeders(): Promise<{

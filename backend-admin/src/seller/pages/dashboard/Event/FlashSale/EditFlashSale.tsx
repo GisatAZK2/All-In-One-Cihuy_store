@@ -460,11 +460,7 @@ const EditFlashSale = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors w-full sm:w-auto justify-center ${
-                  currentTheme === 'dark'
-                    ? 'bg-yellow-600 text-white hover:bg-yellow-700 disabled:bg-yellow-800 disabled:cursor-not-allowed'
-                    : 'bg-yellow-500 text-white hover:bg-yellow-600 disabled:bg-yellow-300 disabled:cursor-not-allowed'
-                }`}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-[8px] text-xs font-bold bg-[#F47321] text-white hover:bg-[#D96218] disabled:opacity-50 disabled:cursor-not-allowed transition-colors w-full sm:w-auto justify-center cursor-pointer"
               >
                 {submitting ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
@@ -765,11 +761,7 @@ const EditFlashSale = () => {
                   type="button"
                   onClick={handleAddProducts}
                   disabled={submitting || !products.some((p) => p.temp_selected || p.variants.some((v) => v.temp_selected))}
-                  className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors ${
-                    currentTheme === 'dark'
-                      ? 'bg-yellow-600 text-white hover:bg-yellow-700 disabled:bg-yellow-800 disabled:cursor-not-allowed'
-                      : 'bg-yellow-500 text-white hover:bg-yellow-600 disabled:bg-yellow-300 disabled:cursor-not-allowed'
-                  }`}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-[8px] text-xs font-bold bg-[#F47321] text-white hover:bg-[#D96218] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   <Plus className="h-5 w-5" />
                   {translations[currentLanguage].addSelectedProducts}

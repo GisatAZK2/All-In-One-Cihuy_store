@@ -57,7 +57,7 @@ const EditDiscount = () => {
           </p>
           <button
             onClick={() => navigate('/discounts')}
-            className={`inline-flex items-center gap-2 px-6 py-2 text-white rounded-lg font-medium transition-colors ${currentTheme === 'dark' ? 'bg-yellow-600 hover:bg-yellow-700' : 'bg-yellow-500 hover:bg-yellow-600'}`}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-white text-xs font-bold rounded-[8px] bg-[#F47321] hover:bg-[#D96218] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" />
             {translations[currentLanguage].backToDiscounts}
@@ -253,7 +253,7 @@ const EditDiscount = () => {
               </button>
               <button
                 type="submit"
-                className={`flex items-center gap-2 px-6 py-3 text-sm font-medium text-white rounded-lg transition-colors ${currentTheme === 'dark' ? 'bg-yellow-600 hover:bg-yellow-700 disabled:bg-yellow-800' : 'bg-yellow-500 hover:bg-yellow-600 disabled:bg-yellow-300'} disabled:cursor-not-allowed`}
+                className="flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white rounded-[8px] bg-[#F47321] hover:bg-[#D96218] disabled:opacity-50 transition-colors disabled:cursor-not-allowed cursor-pointer"
                 disabled={loading || globalCooldown}
               >
                 {loading ? (

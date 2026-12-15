@@ -3,7 +3,9 @@ const { URL } = require('url');
 const jwt = require('jsonwebtoken');
 const WebSocket = require('ws');
 const ChatModel = require('../models/ChatModel');
+const DisputeModel = require('../models/DisputeModel');
 const ChatHub = require('../services/chatHub');
+const disputeHub = require('../services/disputeHub');
 const { uploadFile, removeFiles } = require('../services/storageService');
 
 const CHAT_TYPES = new Set<any>(['text', 'product', 'variant', 'order', 'sticker', 'image']);
@@ -82,6 +84,7 @@ async function uploadChatImage(file, chatID) {
 
 function createChatController(server) {
   const hub = new ChatHub();
+  (global as any).__cihuyChatHub = hub;
   const webSocketTickets = new Map<any, any>();
   let stopping = false;
 
@@ -99,9 +102,85 @@ function createChatController(server) {
   }
 
   const webSocketServer = new WebSocket.Server({ noServer: true, maxPayload: 64 * 1024 });
+  const disputeWss = new WebSocket.Server({ noServer: true, maxPayload: 64 * 1024 });
 
-  server.on('upgrade', (req, socket, head) => {
+  disputeWss.on('connection', (client: any) => {
+    client.on('message', async (raw: any) => {
+      try {
+        const msg = JSON.parse(raw.toString());
+        if (msg?.action === 'subscribe' && UUID_RE.test(String(msg.dispute_id || ''))) {
+          const dispute = await DisputeModel.findById(msg.dispute_id);
+          if (!dispute) return;
+          const p = client.disputePrincipal;
+          const allowed =
+            p.role === 'admin' ||
+            (p.role === 'buyer' && String(dispute.buyer_id) === String(p.id)) ||
+            (p.role === 'seller' && String(dispute.seller_id) === String(p.id));
+          if (allowed) disputeHub.subscribe(dispute.id, client);
+        }
+      } catch {
+        // Ignore malformed frame
+      }
+    });
+    client.on('close', () => disputeHub.unsubscribeAll(client));
+    client.on('error', () => disputeHub.unsubscribeAll(client));
+  });
+
+  server.on('upgrade', async (req, socket, head) => {
     const pathname = (req.url || '').split('?', 1)[0];
+    if (pathname === '/ws-dispute') {
+      try {
+        const urlObj = new URL(req.url, 'http://localhost');
+        const disputeId = urlObj.searchParams.get('dispute_id') || '';
+        const bearerParam = urlObj.searchParams.get('token') || '';
+        const roleHint = urlObj.searchParams.get('role') || '';
+        const cookieHeader = String(req.headers.cookie || '');
+        const adminCookieMatch = cookieHeader.match(/(?:^|;\s*)admin_token=([^;]+)/);
+        const token = bearerParam || (adminCookieMatch ? decodeURIComponent(adminCookieMatch[1]) : '');
+        if (!token) {
+          socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+          socket.destroy();
+          return;
+        }
+        const decoded: any = jwt.verify(token, process.env.JWT_SECRET);
+        let disputePrincipal: { role: string; id: string } | null = null;
+        if (roleHint === 'admin' || decoded?.role === 'admin' || decoded?.role === 'superadmin') {
+          disputePrincipal = { role: 'admin', id: decoded.id || decoded.userId };
+        } else if (roleHint === 'seller') {
+          const p = await ChatModel.resolvePrincipalByUserId(decoded.id, true);
+          if (p?.type === 'seller') disputePrincipal = { role: 'seller', id: p.id };
+        } else if (decoded?.id) {
+          disputePrincipal = { role: 'buyer', id: decoded.id };
+        }
+        if (!disputePrincipal) {
+          socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+          socket.destroy();
+          return;
+        }
+        disputeWss.handleUpgrade(req, socket, head, (ws: any) => {
+          ws.disputePrincipal = disputePrincipal;
+          ws.disputeIds = new Set();
+          if (UUID_RE.test(disputeId)) {
+            DisputeModel.findById(disputeId)
+              .then((d: any) => {
+                if (!d) return;
+                const ok =
+                  disputePrincipal!.role === 'admin' ||
+                  (disputePrincipal!.role === 'buyer' && String(d.buyer_id) === String(disputePrincipal!.id)) ||
+                  (disputePrincipal!.role === 'seller' && String(d.seller_id) === String(disputePrincipal!.id));
+                if (ok) disputeHub.subscribe(d.id, ws);
+              })
+              .catch(() => {});
+          }
+          disputeWss.emit('connection', ws, req);
+        });
+      } catch {
+        socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+        socket.destroy();
+      }
+      return;
+    }
+
     const customer = pathname === '/ws-customer';
     const seller = pathname === '/ws-seller';
     if (!customer && !seller) return;

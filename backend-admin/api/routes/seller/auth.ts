@@ -2,7 +2,9 @@ const express = require('express');
 const multer = require('multer');
 const sellerAuthController = require('../../controllers/seller/authController');
 const detectSpam = require('../../middleware/detectSpam');
+const { validateRequest } = require('../../middleware/validate');
 const verifyCaptcha = require('../../middleware/verifyCaptcha');
+const { authSchemas } = require('../../validators/schemas');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -14,14 +16,14 @@ const uploadStoreImage = multer({
   },
 });
 
-router.post('/register', detectSpam, upload.single('avatar'), verifyCaptcha, sellerAuthController.register);
-router.post('/verify-otp', sellerAuthController.verifyOtp);
-router.post('/login', detectSpam, verifyCaptcha, sellerAuthController.login);
+router.post('/register', detectSpam, upload.single('avatar'), verifyCaptcha, validateRequest({ body: authSchemas.registerBody }), sellerAuthController.register);
+router.post('/verify-otp', validateRequest({ body: authSchemas.verifyOtpBody }), sellerAuthController.verifyOtp);
+router.post('/login', detectSpam, verifyCaptcha, validateRequest({ body: authSchemas.loginBody }), sellerAuthController.login);
 router.get('/profile/:id', sellerAuthController.getProfile);
 router.post('/seller/request-pin/:id', sellerAuthController.requestPin);
-router.post('/seller/change-pin/:id', sellerAuthController.changePin);
+router.post('/seller/change-pin/:id', validateRequest({ body: authSchemas.changePinBody }), sellerAuthController.changePin);
 router.post('/forgot-password', detectSpam, verifyCaptcha, sellerAuthController.forgotPassword);
-router.post('/reset-password', detectSpam, verifyCaptcha, sellerAuthController.resetPassword);
+router.post('/reset-password', detectSpam, verifyCaptcha, validateRequest({ body: authSchemas.resetPasswordBody }), sellerAuthController.resetPassword);
 router.put('/seller/update/:id', uploadStoreImage.single('store_image_url'), sellerAuthController.updateSeller);
 router.get('/session', sellerAuthController.getSession);
 router.post('/logout', sellerAuthController.logout);

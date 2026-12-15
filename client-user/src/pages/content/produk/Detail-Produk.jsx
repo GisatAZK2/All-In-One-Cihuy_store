@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { HelmetProvider, Helmet } from '@/components/legacy-head';
-import { ShoppingCart, CreditCard, Store, ChevronLeft, ChevronRight, X, Loader2, Star, CircleX, Tag, Truck } from 'lucide-react';
+import { ShoppingCart, CreditCard, Store, ChevronLeft, ChevronRight, X, Loader2, Star, CircleX, Tag, Truck, Heart, Share2, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import SweetAlert from '../../../Ui/SweetAlert';
@@ -27,6 +27,9 @@ const SellerSkeleton = () => (
 // DetailProduk component
 export default function DetailProduk({ initialProduct = null }) {
   const navigate = useNavigate();
+  const [wishlisted, setWishlisted] = React.useState(false);
+  const [affiliateStatus, setAffiliateStatus] = React.useState('');
+
   const {
     product,
     suggestions,
@@ -89,6 +92,62 @@ export default function DetailProduk({ initialProduct = null }) {
     formatDate,
   } = useProductDetail({ initialProduct });
 
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref');
+    if (ref) {
+      sessionStorage.setItem('cihuy_affiliate_ref', ref);
+      fetch(`/growth/affiliate/track/${encodeURIComponent(ref)}`, { method: 'POST' }).catch(() => {});
+    }
+  }, [product?.id]);
+
+  const handleToggleWishlist = async () => {
+    if (!product?.id) return;
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setShowLoginAlert(true);
+      return;
+    }
+    try {
+      const res = await fetch('/growth/wishlist/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        body: JSON.stringify({ product_id: product.id }),
+      });
+      const data = await res.json();
+      if (res.ok) setWishlisted(Boolean(data.wishlisted));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCreateAffiliate = async () => {
+    if (!product?.id) return;
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setShowLoginAlert(true);
+      return;
+    }
+    try {
+      const res = await fetch('/growth/affiliate/links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        body: JSON.stringify({ product_id: product.id }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.link?.code) {
+        const shareUrl = `${window.location.origin}${window.location.pathname}?ref=${data.link.code}`;
+        navigator.clipboard?.writeText(shareUrl);
+        setAffiliateStatus(`Link affiliate ${data.link.code} disalin!`);
+        setTimeout(() => setAffiliateStatus(''), 3000);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   // Get category name for display, with fallback for null/undefined product
   const categoryName = product ? getCategoryName(product.category_id) : 'Unknown Category';
 
@@ -133,9 +192,9 @@ export default function DetailProduk({ initialProduct = null }) {
         <title>{product.name}</title>
         <meta name="description" content={product.description} />
       </Helmet>
-      <div className="min-h-screen bg-gray-100 py-6 px-4 sm:px-6 lg:px-8 mt-10">
+      <div className="min-h-screen bg-[#FFFDF7] py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
-          <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-6 flex flex-col lg:flex-row gap-4 sm:gap-6">
+          <div className="bg-white border border-[#DDE5EA] rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row gap-6">
             {/* Image Section */}
             <div className="lg:w-1/2">
               <div className="relative w-full aspect-square overflow-hidden rounded-lg">
@@ -198,7 +257,7 @@ export default function DetailProduk({ initialProduct = null }) {
                 <span className="text-sm font-inter text-gray-700">{categoryName}</span>
                 <button
                   onClick={handleCategoryClick}
-                  className="ml-2 px-4 py-2 text-sm font-poppins font-medium bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition flex items-center"
+                  className="ml-2 px-3.5 py-1.5 text-xs font-bold bg-[#FFEEB3] border border-[#24333C]/20 text-[#24333C] rounded-[6px] hover:border-[#24333C] transition-colors flex items-center cursor-pointer"
                   disabled={!product.category_id}
                 >
                   Lihat Kategori Produk
@@ -244,10 +303,10 @@ export default function DetailProduk({ initialProduct = null }) {
                       <button
                         key={variant.id}
                         onClick={() => handleVariantClick(index)}
-                        className={`px-4 py-2 text-sm font-inter rounded-lg transition ${
+                        className={`px-4 py-2 text-xs font-bold rounded-xl border transition cursor-pointer ${
                           currentVariantIndex === index
-                            ? 'bg-yellow-500 text-white shadow-sm'
-                            : 'bg-gray-100 text-gray-700 hover:bg-yellow-100 hover:shadow-sm'
+                            ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C]'
+                            : 'bg-[#F8FAFC] border-[#DDE5EA] text-[#526470] hover:border-[#24333C]'
                         } ${variant.stock <= 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
                         disabled={variant.stock <= 0}
                       >
@@ -300,24 +359,24 @@ export default function DetailProduk({ initialProduct = null }) {
                   </div>
                 )}
               </div>
-              <div className="flex gap-4 flex-wrap">
+              <div className="flex gap-3 flex-wrap">
                 <button
                   onClick={handleAddToCart}
                   disabled={addToCartLoading || checkoutLoading || !isStockAvailable || isOwnStore}
-                  className={`flex-1 py-3 px-6 text-base font-poppins font-semibold rounded-lg flex items-center justify-center transition ${
+                  className={`flex-1 py-3 px-6 text-sm font-bold rounded-xl border flex items-center justify-center transition cursor-pointer ${
                     addToCartLoading || checkoutLoading || !isStockAvailable || isOwnStore
-                      ? 'bg-gray-300 cursor-not-allowed'
-                      : 'bg-yellow-500 text-white hover:bg-yellow-600 hover:shadow-md'
+                      ? 'bg-[#DDE5EA] border-[#DDE5EA] text-[#526470] cursor-not-allowed'
+                      : 'bg-[#FFEEB3] border-[#24333C] text-[#24333C] hover:bg-[#ffe38a]'
                   }`}
                 >
                   {addToCartLoading ? (
                     <span className="flex items-center">
-                      <Loader2 className="w-6 h-6 mr-2 animate-spin" />
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
                       Menambahkan...
                     </span>
                   ) : (
                     <>
-                      <ShoppingCart className="w-6 h-6 mr-2" />
+                      <ShoppingCart className="w-5 h-5 mr-2" />
                       Tambah ke Keranjang
                     </>
                   )}
@@ -325,20 +384,20 @@ export default function DetailProduk({ initialProduct = null }) {
                 <button
                   onClick={handleCheckout}
                   disabled={addToCartLoading || checkoutLoading || !isStockAvailable || isOwnStore}
-                  className={`flex-1 py-3 px-6 text-base font-poppins font-semibold rounded-lg flex items-center justify-center transition ${
+                  className={`flex-1 py-3 px-6 text-sm font-bold rounded-xl flex items-center justify-center transition cursor-pointer ${
                     addToCartLoading || checkoutLoading || !isStockAvailable || isOwnStore
-                      ? 'bg-gray-300 cursor-not-allowed'
-                      : 'bg-red-600 text-white hover:bg-red-700 hover:shadow-md'
+                      ? 'bg-[#DDE5EA] text-[#526470] cursor-not-allowed'
+                      : 'bg-[#F47321] text-white hover:bg-[#D96218]'
                   }`}
                 >
                   {checkoutLoading ? (
                     <span className="flex items-center">
-                      <Loader2 className="w-6 h-6 mr-2 animate-spin" />
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
                       Memproses...
                     </span>
                   ) : (
                     <>
-                      <CreditCard className="w-6 h-6 mr-2" />
+                      <CreditCard className="w-5 h-5 mr-2" />
                       Beli Sekarang
                     </>
                   )}
@@ -398,6 +457,26 @@ export default function DetailProduk({ initialProduct = null }) {
                 />
               )}
               <Share product={product} />
+              <div className="mt-3 flex flex-wrap gap-2 items-center">
+                <button
+                  type="button"
+                  onClick={handleToggleWishlist}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                    wishlisted ? 'bg-red-50 border-red-200 text-red-600' : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${wishlisted ? 'fill-red-500 text-red-500' : ''}`} />
+                  {wishlisted ? 'Tersimpan di Wishlist' : 'Simpan Wishlist'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCreateAffiliate}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#FFEEB3] bg-[#FFFDF7] text-[#24333C] text-xs font-semibold hover:bg-[#FFEEB3]"
+                >
+                  <Share2 className="w-4 h-4 text-[#F47321]" /> Bagikan Link Affiliate (Komisi 3%)
+                </button>
+                {affiliateStatus && <span className="text-xs text-emerald-700 font-medium">{affiliateStatus}</span>}
+              </div>
             </div>
           </div>
 
@@ -420,6 +499,12 @@ export default function DetailProduk({ initialProduct = null }) {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="text-base font-poppins font-semibold text-gray-800">{product.seller.store_name}</h3>
+                    {product.seller.is_verified_umkm && (
+                      <span className="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full inline-flex items-center">
+                        <ShieldCheck className="w-3 h-3 mr-1" aria-hidden="true" />
+                        UMKM Terverifikasi
+                      </span>
+                    )}
                     {product.seller.is_official && (
                       <span className="text-xs bg-blue-500 text-white px-2 py-1 rounded-full flex items-center">
                         <CheckCircle className="w-3 h-3 mr-1" aria-hidden="true" />
@@ -449,7 +534,7 @@ export default function DetailProduk({ initialProduct = null }) {
                 </div>
                 <button
                   onClick={handleVisitStore}
-                  className="px-4 py-2 text-sm font-poppins font-medium bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 hover:shadow-md transition flex items-center"
+                  className="px-4 py-2 text-xs font-bold bg-[#24333C] text-[#FFEEB3] rounded-[8px] hover:bg-[#1B272E] transition-colors flex items-center cursor-pointer"
                 >
                   <Store className="w-5 h-5 mr-2" />
                   Kunjungi Toko
@@ -647,7 +732,7 @@ export default function DetailProduk({ initialProduct = null }) {
                 />
                 <button
                   onClick={handleZoomClose}
-                  className="absolute top-3 right-3 bg-yellow-500 text-white p-2 rounded-full hover:bg-yellow-600 transition"
+                  className="absolute top-3 right-3 bg-[#F47321] text-white p-2 rounded-full hover:bg-[#D96218] transition-colors cursor-pointer"
                   aria-label="Close zoom"
                 >
                   <X className="w-5 h-5" />

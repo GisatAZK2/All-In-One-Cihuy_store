@@ -105,12 +105,12 @@ export default function DetailSeller() {
           content={`Kunjungi toko ${sellerData.store_name} di CIHUY STORE. Lihat produk terbaik dan informasi toko.`}
         />
       </Helmet>
-      <div className="mt-15 bg-gray-50 min-h-screen">
-        {/* Store Header */}
-        <div className="bg-white shadow-sm sticky top-0 z-10">
-          <div className="max-w-[90%] mx-auto p-3">
-            <div className="flex items-center space-x-3">
-              <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-yellow-400 flex-shrink-0">
+      <div className="bg-[#FFFDF7] min-h-screen text-[#24333C] py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+          {/* Store Header Card */}
+          <div className="bg-white border border-[#DCE3E9] rounded-2xl p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="w-20 h-20 rounded-2xl overflow-hidden border border-[#DCE3E9] bg-[#F8FAFC] flex-shrink-0">
                 {sellerData.store_image_url ? (
                   <img
                     src={sellerData.store_image_url}
@@ -119,168 +119,156 @@ export default function DetailSeller() {
                     onClick={handleImageZoomOpen}
                   />
                 ) : (
-                  <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-                    <ImageOff className="w-10 h-10 text-gray-400" />
+                  <div className="w-full h-full bg-[#FFEEB3]/40 flex items-center justify-center">
+                    <ImageOff className="w-8 h-8 text-[#526470]" />
                   </div>
                 )}
               </div>
-              <div className="flex-grow">
-                <h1 className="text-lg font-bold text-gray-900 leading-tight">
+              <div className="flex-grow min-w-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#E8F9F2] border border-[#B4D7CD] text-[10px] font-bold text-[#059669]">
+                    UMKM Terverifikasi
+                  </span>
+                  {isOwnStore && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#FFEEB3] border border-[#24333C]/20 text-[10px] font-bold text-[#24333C]">
+                      Toko Anda
+                    </span>
+                  )}
+                </div>
+                <h1 className="text-xl font-extrabold text-[#24333C] leading-tight truncate">
                   {sellerData.store_name}
-                  {isOwnStore && <span className="text-xs text-gray-500 ml-2">(Toko Anda)</span>}
                 </h1>
-                <div className="flex items-center gap-2 mt-1 text-sm text-gray-600">
-                  <div className="flex items-center">
-                    <Star className="w-4 h-4 text-yellow-400 mr-1" fill="currentColor" />
+                <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-[#526470]">
+                  <div className="flex items-center font-bold text-[#24333C]">
+                    <Star className="w-3.5 h-3.5 text-[#F47321] mr-1" fill="currentColor" />
                     <span>{sellerData.rating.toFixed(1)}</span>
                   </div>
-                  <span className="text-gray-300">|</span>
+                  <span className="text-[#DCE3E9]">|</span>
                   <span>{sellerData.followers} Pengikut</span>
-                  <span className="text-gray-300">|</span>
+                  <span className="text-[#DCE3E9]">|</span>
                   <span>{ratings.total_reviews} Ulasan</span>
                 </div>
               </div>
               {isOwnStore ? (
                 <button
+                  type="button"
                   onClick={handleAccessStore}
-                  className="px-3 py-1.5 text-sm font-medium rounded-full bg-yellow-400 text-white hover:bg-yellow-500 transition-colors whitespace-nowrap"
+                  className="px-4 py-2 text-xs font-bold rounded-[8px] bg-[#24333C] text-[#FFEEB3] hover:bg-[#1B272E] transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  AKSES SEKARANG
+                  Buka Seller Center
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={handleFollowToggle}
                   disabled={loadingFollow}
-                  className={`px-3 py-1.5 text-sm font-medium rounded-full transition-colors whitespace-nowrap ${
+                  className={`px-4 py-2 text-xs font-bold rounded-[8px] border transition-colors whitespace-nowrap cursor-pointer ${
                     loadingFollow
-                      ? 'bg-gray-400 cursor-not-allowed'
+                      ? 'bg-[#DCE3E9] border-[#DCE3E9] text-[#526470] cursor-not-allowed'
                       : isFollowing
-                      ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                      : 'bg-yellow-400 text-white hover:bg-yellow-500'
+                      ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C]'
+                      : 'bg-[#F47321] border-[#F47321] text-white hover:bg-[#D96218]'
                   }`}
                 >
                   {loadingFollow ? (
                     <span className="flex items-center justify-center">
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
                       Memproses...
                     </span>
                   ) : isFollowing ? (
-                    'Berhenti Ikuti'
+                    'Mengikuti'
                   ) : (
-                    '+ Ikuti'
+                    '+ Ikuti Toko'
                   )}
                 </button>
               )}
             </div>
-          </div>
-        </div>
 
-        {/* Store Navigation */}
-        <div className="bg-white shadow-sm sticky top-16 z-10">
-          <div className="max-w-[90%] mx-auto">
-            <div className="flex border-b">
-              <button
-                className={`px-3 py-2 font-medium text-sm flex-1 text-center ${
-                  activeTab === 'produk'
-                    ? 'text-yellow-500 border-b-2 border-yellow-500'
-                    : 'text-gray-600 hover:text-yellow-500'
-                }`}
-                onClick={() => setActiveTab('produk')}
-              >
-                Produk
-              </button>
-              <button
-                className={`px-3 py-2 font-medium text-sm flex-1 text-center ${
-                  activeTab === 'toko'
-                    ? 'text-yellow-500 border-b-2 border-yellow-500'
-                    : 'text-gray-600 hover:text-yellow-500'
-                }`}
-                onClick={() => setActiveTab('toko')}
-              >
-                Tentang Toko
-              </button>
-              <button
-                className={`px-3 py-2 font-medium text-sm flex-1 text-center ${
-                  activeTab === 'ulasan'
-                    ? 'text-yellow-500 border-b-2 border-yellow-500'
-                    : 'text-gray-600 hover:text-yellow-500'
-                }`}
-                onClick={() => setActiveTab('ulasan')}
-              >
-                Ulasan
-              </button>
+            {/* Store Navigation Tabs */}
+            <div className="flex gap-2 mt-5 pt-4 border-t border-[#DCE3E9]">
+              {[
+                { id: 'produk', label: 'Produk Toko' },
+                { id: 'toko', label: 'Tentang Toko' },
+                { id: 'ulasan', label: `Ulasan (${ratings.total_reviews})` },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`px-4 py-2 rounded-[8px] font-bold text-xs border transition-colors cursor-pointer ${
+                    activeTab === tab.id
+                      ? 'bg-[#24333C] border-[#24333C] text-[#FFEEB3]'
+                      : 'bg-white border-[#DCE3E9] text-[#526470] hover:border-[#24333C] hover:text-[#24333C]'
+                  }`}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
-        </div>
 
-        {/* Main Content */}
-        <div className="max-w-[90%] mx-auto p-3">
+          {/* Main Content */}
           {activeTab === 'produk' ? (
             <>
               {/* Product Filters */}
-              <div className="bg-white rounded-lg shadow-sm p-2 mb-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-medium text-gray-700">Urutkan:</span>
+              <div className="bg-white border border-[#DCE3E9] rounded-xl p-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-bold text-[#24333C] mr-1">Urutkan:</span>
+                {[
+                  { id: 'popular', label: 'Populer' },
+                  { id: 'terbaru', label: 'Terbaru' },
+                  { id: 'terlaris', label: 'Terlaris' },
+                ].map((opt) => (
                   <button
-                    onClick={() => setSortBy('popular')}
-                    className={`px-2 py-1 rounded-full ${
-                      sortBy === 'popular' ? 'bg-yellow-100 text-yellow-600' : 'bg-white border hover:border-yellow-300'
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSortBy(opt.id)}
+                    className={`px-3 py-1.5 rounded-[6px] border font-semibold transition-colors cursor-pointer ${
+                      sortBy === opt.id
+                        ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C]'
+                        : 'bg-white border-[#DCE3E9] text-[#526470] hover:border-[#24333C]'
                     }`}
                   >
-                    Popular
+                    {opt.label}
                   </button>
+                ))}
+                <div className="relative" ref={dropdownRef}>
                   <button
-                    onClick={() => setSortBy('terbaru')}
-                    className={`px-2 py-1 rounded-full ${
-                      sortBy === 'terbaru' ? 'bg-yellow-100 text-yellow-600' : 'bg-white border hover:border-yellow-300'
+                    type="button"
+                    onClick={togglePriceDropdown}
+                    className={`px-3 py-1.5 rounded-[6px] border font-semibold flex items-center gap-1 cursor-pointer ${
+                      sortBy === 'harga-termahal' || sortBy === 'harga-termurah'
+                        ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C]'
+                        : 'bg-white border-[#DCE3E9] text-[#526470] hover:border-[#24333C]'
                     }`}
                   >
-                    Terbaru
+                    Harga
+                    <ChevronDown className="w-3.5 h-3.5" />
                   </button>
-                  <button
-                    onClick={() => setSortBy('terlaris')}
-                    className={`px-2 py-1 rounded-full ${
-                      sortBy === 'terlaris' ? 'bg-yellow-100 text-yellow-600' : 'bg-white border hover:border-yellow-300'
-                    }`}
-                  >
-                    Terlaris
-                  </button>
-                  <div className="relative" ref={dropdownRef}>
-                    <button
-                      onClick={togglePriceDropdown}
-                      className={`px-2 py-1 rounded-full flex items-center gap-1 ${
-                        sortBy === 'harga-termahal' || sortBy === 'harga-termurah'
-                          ? 'bg-yellow-100 text-yellow-600'
-                          : 'bg-white border hover:border-yellow-300'
-                      }`}
-                    >
-                      Harga
-                      <ChevronDown className="w-3 h-3" />
-                    </button>
-                    {isPriceDropdownOpen && (
-                      <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
-                        <button
-                          onClick={() => handlePriceSort('harga-termurah')}
-                          className="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-yellow-50 hover:text-yellow-600"
-                        >
-                          Termurah
-                        </button>
-                        <button
-                          onClick={() => handlePriceSort('harga-termahal')}
-                          className="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-yellow-50 hover:text-yellow-600"
-                        >
-                          Termahal
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  {isPriceDropdownOpen && (
+                    <div className="absolute top-full left-0 mt-1 w-36 bg-white border border-[#DCE3E9] rounded-xl shadow-lg z-20 py-1">
+                      <button
+                        type="button"
+                        onClick={() => handlePriceSort('harga-termurah')}
+                        className="block w-full text-left px-3.5 py-2 text-xs font-medium text-[#24333C] hover:bg-[#FFEEB3]/40 cursor-pointer"
+                      >
+                        Termurah
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePriceSort('harga-termahal')}
+                        className="block w-full text-left px-3.5 py-2 text-xs font-medium text-[#24333C] hover:bg-[#FFEEB3]/40 cursor-pointer"
+                      >
+                        Termahal
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Product Grid */}
+              {/* Product Grid (4 cols desktop) */}
               {sortedProducts.length > 0 ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
-                  <Suspense fallback={<div className="col-span-full text-center py-8">Memuat produk...</div>}>
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+                  <Suspense fallback={<div className="col-span-full text-center py-8 text-xs text-[#526470]">Memuat produk...</div>}>
                     {sortedProducts.map((product) => (
                       <div
                         key={product.id || product.productId}
@@ -288,7 +276,7 @@ export default function DetailSeller() {
                         className="cursor-pointer"
                       >
                         <ProductDesign
-                          product={product} // Data already normalized in useDetailSeller
+                          product={product}
                           compact={true}
                           theme="yellow"
                         />
@@ -297,63 +285,63 @@ export default function DetailSeller() {
                   </Suspense>
                 </div>
               ) : (
-                <div className="bg-white rounded-lg p-6 text-center">
-                  <Frown className="w-16 h-16 mx-auto text-gray-400" />
-                  <p className="text-gray-500 mt-2">Tidak ada produk yang tersedia</p>
+                <div className="bg-white border border-[#DCE3E9] rounded-2xl p-10 text-center">
+                  <Frown className="w-12 h-12 mx-auto text-[#8EA8C3]" />
+                  <p className="text-sm font-semibold text-[#526470] mt-2">Tidak ada produk yang tersedia</p>
                 </div>
               )}
             </>
           ) : activeTab === 'toko' ? (
-            <div className="bg-white rounded-lg shadow-sm p-3 sm:p-4">
-              <h2 className="text-lg font-bold mb-4">Informasi Toko</h2>
-              <div className="space-y-4">
-                <div>
-                  <h3 className="font-medium text-gray-800">Nama Toko</h3>
-                  <p className="text-gray-500 text-sm">{sellerData.store_name}</p>
+            <div className="bg-white border border-[#DCE3E9] rounded-2xl p-5 sm:p-6">
+              <h2 className="text-lg font-extrabold text-[#24333C] mb-4">Informasi Toko</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#526470]">Nama Toko</h3>
+                  <p className="text-[#24333C] font-semibold mt-1">{sellerData.store_name}</p>
                 </div>
-                <div>
-                  <h3 className="font-medium text-gray-800">Alamat Toko</h3>
-                  <p className="text-gray-500 text-sm">{sellerData.store_address}</p>
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#526470]">Alamat Toko</h3>
+                  <p className="text-[#24333C] font-semibold mt-1">{sellerData.store_address}</p>
                 </div>
-                <div>
-                  <h3 className="font-medium text-gray-800">Kontak</h3>
-                  <p className="text-gray-500 text-sm">{sellerData.phone}</p>
-                  <p className="text-gray-500 text-sm">{sellerData.name}</p>
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#526470]">Kontak</h3>
+                  <p className="text-[#24333C] font-semibold mt-1">{sellerData.phone}</p>
+                  <p className="text-[#526470] text-xs">{sellerData.name}</p>
                 </div>
-                <div>
-                  <h3 className="font-medium text-gray-800">Bergabung Sejak</h3>
-                  <p className="text-gray-500 text-sm">{sellerData.created_at}</p>
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#526470]">Bergabung Sejak</h3>
+                  <p className="text-[#24333C] font-semibold mt-1">{sellerData.created_at}</p>
                 </div>
-                <div className="pt-4 border-t">
-                  <h3 className="font-medium text-gray-800 mb-2">Lokasi Toko</h3>
-                  {sellerData.latitude !== 0 && sellerData.longitude !== 0 ? (
-                    <iframe
-                      className="w-full aspect-video rounded-lg"
-                      src={`https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d500!2d${sellerData.longitude}!3d${sellerData.latitude}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2z${encodeURIComponent(
-                        `${sellerData.latitude},${sellerData.longitude}`
-                      )}!5e0!3m2!1sen!2sid!4v1697051234567!6m8!1m7!1s${encodeURIComponent(
-                        sellerData.store_name
-                      )}!2m2!1d${sellerData.latitude}!2d${sellerData.longitude}!3f0!4f0!5f0.7820865974627469`}
-                      allowFullScreen=""
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                    ></iframe>
-                  ) : (
-                    <div className="aspect-video bg-gray-100 rounded-lg flex items-center justify-center">
-                      <p className="text-gray-500 text-sm">Lokasi toko tidak tersedia</p>
-                    </div>
-                  )}
-                </div>
+              </div>
+              <div className="pt-5 mt-5 border-t border-[#DCE3E9]">
+                <h3 className="text-sm font-bold text-[#24333C] mb-2.5">Lokasi Toko</h3>
+                {sellerData.latitude !== 0 && sellerData.longitude !== 0 ? (
+                  <iframe
+                    className="w-full aspect-video rounded-xl border border-[#DCE3E9]"
+                    src={`https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d500!2d${sellerData.longitude}!3d${sellerData.latitude}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2z${encodeURIComponent(
+                      `${sellerData.latitude},${sellerData.longitude}`
+                    )}!5e0!3m2!1sen!2sid!4v1697051234567!6m8!1m7!1s${encodeURIComponent(
+                      sellerData.store_name
+                    )}!2m2!1d${sellerData.latitude}!2d${sellerData.longitude}!3f0!4f0!5f0.7820865974627469`}
+                    allowFullScreen=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  ></iframe>
+                ) : (
+                  <div className="aspect-video bg-[#F8FAFC] border border-[#DCE3E9] rounded-xl flex items-center justify-center">
+                    <p className="text-[#526470] text-sm">Lokasi toko tidak tersedia</p>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
-            <div className="bg-white rounded-lg shadow-sm p-3 sm:p-4">
-              <h2 className="text-lg font-bold text-gray-800 mb-4">Ulasan Toko</h2>
+            <div className="bg-white border border-[#DCE3E9] rounded-2xl p-5 sm:p-6">
+              <h2 className="text-lg font-extrabold text-[#24333C] mb-4">Ulasan Toko</h2>
               {ratings.total_reviews > 0 ? (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-3 border-b border-gray-200 pb-3 mb-4">
-                    <div className="flex items-center gap-2 bg-yellow-50 px-3 py-1.5 rounded-lg">
-                      <span className="text-lg font-semibold text-yellow-600">
+                  <div className="flex items-center gap-3 border-b border-[#DCE3E9] pb-3 mb-4">
+                    <div className="flex items-center gap-2 bg-[#FFEEB3] border border-[#24333C]/15 px-3 py-1.5 rounded-[8px]">
+                      <span className="text-base font-extrabold text-[#24333C]">
                         {parseFloat(ratings.average_rating).toFixed(1)}
                       </span>
                       <div className="flex">
@@ -361,49 +349,49 @@ export default function DetailSeller() {
                           <Star
                             key={i}
                             className={`w-4 h-4 ${
-                              i < Math.round(parseFloat(ratings.average_rating)) ? 'text-yellow-400' : 'text-gray-300'
+                              i < Math.round(parseFloat(ratings.average_rating)) ? 'text-[#F47321]' : 'text-[#DCE3E9]'
                             }`}
                             fill="currentColor"
                           />
                         ))}
                       </div>
                     </div>
-                    <span className="text-xs text-gray-500 font-medium">{ratings.total_reviews} Ulasan</span>
+                    <span className="text-xs text-[#526470] font-semibold">{ratings.total_reviews} Ulasan</span>
                   </div>
                   {ratings.ratings.slice(0, visibleReviews).map((review) => (
-                    <div key={review.id} className="border-b border-gray-200 pb-4">
+                    <div key={review.id} className="border-b border-[#DCE3E9] pb-4 last:border-b-0">
                       <div className="flex gap-3">
                         <div className="flex-shrink-0">
                           <img
                             src={review.users?.avatar || '/Logo-Aplikasi.svg'}
                             alt={review.users?.username || 'Pengguna Anonim'}
-                            className="w-10 h-10 rounded-full object-cover border border-yellow-400"
-                            onError={(e) => (e.target.src = 'https://placehold.co/40x40?text=User')}
+                            className="w-10 h-10 rounded-full object-cover border border-[#DCE3E9]"
+                            onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
                           />
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-sm font-semibold text-gray-800">
+                            <span className="text-sm font-bold text-[#24333C]">
                               {review.users?.username || 'Pengguna Anonim'}
                             </span>
-                            <span className="text-xs text-gray-500">{formatDate(review.created_at)}</span>
+                            <span className="text-xs text-[#526470]">{formatDate(review.created_at)}</span>
                           </div>
                           <div className="flex items-center gap-2 mb-2">
                             <div className="flex">
                               {[...Array(5)].map((_, i) => (
                                 <Star
                                   key={i}
-                                  className={`w-4 h-4 ${i < review.rating ? 'text-yellow-400' : 'text-gray-300'}`}
+                                  className={`w-3.5 h-3.5 ${i < review.rating ? 'text-[#F47321]' : 'text-[#DCE3E9]'}`}
                                   fill="currentColor"
                                 />
                               ))}
                             </div>
-                            <span className="text-sm font-medium text-yellow-600">{review.rating.toFixed(1)}</span>
+                            <span className="text-xs font-bold text-[#24333C]">{review.rating.toFixed(1)}</span>
                           </div>
-                          <p className="text-sm text-gray-700 mb-2 font-medium">
+                          <p className="text-xs text-[#526470] mb-1 font-semibold">
                             Produk: {review.products?.product_name || 'Produk tidak diketahui'}
                           </p>
-                          <p className="text-sm text-gray-600 leading-relaxed">
+                          <p className="text-sm text-[#24333C] leading-relaxed">
                             {review.review_text || 'Tidak ada ulasan teks'}
                           </p>
                           {review.review_images && review.review_images.length > 0 && (
@@ -413,8 +401,8 @@ export default function DetailSeller() {
                                   key={idx}
                                   src={image}
                                   alt={`Review image ${idx + 1}`}
-                                  className="w-16 h-16 object-cover rounded-md border border-gray-200 hover:opacity-90 cursor-pointer transition-opacity"
-                                  onError={(e) => (e.target.src = 'https://placehold.co/80x80?text=Review')}
+                                  className="w-16 h-16 object-cover rounded-lg border border-[#DCE3E9] hover:opacity-90 cursor-pointer transition-opacity"
+                                  onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
                                 />
                               ))}
                             </div>
@@ -426,18 +414,19 @@ export default function DetailSeller() {
                   {ratings.ratings.length > visibleReviews && (
                     <div className="text-center mt-4">
                       <button
+                        type="button"
                         onClick={handleLoadMore}
-                        className="px-4 py-1.5 text-sm font-medium rounded-full bg-yellow-400 text-white hover:bg-yellow-500 transition-colors"
+                        className="px-5 py-2 text-xs font-bold rounded-[8px] bg-[#F47321] text-white hover:bg-[#D96218] transition-colors cursor-pointer"
                       >
-                        Lihat Lainnya
+                        Lihat Ulasan Lainnya
                       </button>
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="text-center py-8">
-                  <Frown className="w-16 h-16 mx-auto text-gray-400" />
-                  <p className="text-gray-500 mt-2 text-sm">Belum ada ulasan untuk toko ini</p>
+                  <Frown className="w-12 h-12 mx-auto text-[#8EA8C3]" />
+                  <p className="text-[#526470] mt-2 text-sm">Belum ada ulasan untuk toko ini</p>
                 </div>
               )}
             </div>
@@ -447,7 +436,7 @@ export default function DetailSeller() {
         {/* Image Zoom Modal */}
         {isImageZoomOpen && sellerData.store_image_url && (
           <div
-            className="fixed inset-0 bg-opacity-90 backdrop-blur-sm flex items-center justify-center z-50"
+            className="fixed inset-0 bg-[#24333C]/80 backdrop-blur-xs flex items-center justify-center z-50 p-4"
             onClick={handleImageZoomClose}
           >
             <div
@@ -461,15 +450,16 @@ export default function DetailSeller() {
               <img
                 src={sellerData.store_image_url}
                 alt={`Zoomed ${sellerData.store_name}`}
-                className="w-full h-auto max-h-[80vh] object-contain"
+                className="w-full h-auto max-h-[80vh] object-contain rounded-xl"
                 style={{
                   transform: `scale(${zoomTransform.scale}) translate(${zoomTransform.x}px, ${zoomTransform.y}px)`,
                   transition: 'transform 0.1s',
                 }}
               />
               <button
+                type="button"
                 onClick={handleImageZoomClose}
-                className="absolute top-4 right-4 bg-yellow-400 text-gray-900 rounded-full w-8 h-8 flex items-center justify-center text-lg shadow-lg hover:bg-yellow-500 transition-colors"
+                className="absolute top-3 right-3 bg-[#F47321] text-white rounded-full w-8 h-8 flex items-center justify-center text-lg shadow-lg hover:bg-[#D96218] transition-colors"
                 aria-label="Close zoom"
               >
                 ×

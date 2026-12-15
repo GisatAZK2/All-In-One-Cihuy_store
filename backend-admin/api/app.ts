@@ -56,8 +56,15 @@ const statistikSellerRoutes = require('./routes/seller/stastikdata');
 const awbLabelSellerRoutes = require('./routes/seller/awb');
 const paymentSellerRoutes = require('./routes/seller/finance');
 
-// === Global Sticker ===
+// === Global Sticker & Stage 2-3 Routes ===
 const stickerRoutes = require('./routes/sticker');
+const { buyerDisputeRoutes, sellerDisputeRoutes } = require('./routes/disputeRoutes');
+const { publicGrowthRoutes, sellerVoucherRoutes } = require('./routes/growthRoutes');
+const {
+  buyerNotificationRoutes,
+  sellerNotificationRoutes,
+  sellerKycRoutes,
+} = require('./routes/notificationRoutes');
 
 // === App & Server ===
 export const app = express();
@@ -223,6 +230,9 @@ app.use('/sticker', stickerRoutes);
 app.use('/discount', discountRoutes);
 app.use('/rating', ratingCustomerRoutes);
 app.use('/paymentuser', paymentBuyerRoutes);
+app.use('/disputes', buyerDisputeRoutes);
+app.use('/growth', publicGrowthRoutes);
+app.use('/notifications', buyerNotificationRoutes);
 app.use('/seller', cache('10 seconds'), sellerWithProductsRoutes);
 
 // === Seller V1 Routes ===
@@ -264,6 +274,10 @@ sellerRouter.use('/ratingseller', ratingSellerRoutes);
 sellerRouter.use('/statsSeller', statistikSellerRoutes);
 sellerRouter.use('/awbseller', awbLabelSellerRoutes);
 sellerRouter.use('/payment', paymentSellerRoutes);
+sellerRouter.use('/disputes', sellerDisputeRoutes);
+sellerRouter.use('/notifications', sellerNotificationRoutes);
+sellerRouter.use('/kyc', sellerKycRoutes);
+sellerRouter.use('/vouchers', sellerVoucherRoutes);
 sellerRouter.get('/test', (_req: Request, res: Response) => {
   res.json({ message: 'Seller V1 API aktif' });
 });

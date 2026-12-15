@@ -1,166 +1,60 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { 
-  Home, 
+import { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Home,
   Globe,
-  ShoppingCart, 
-  Package, 
-  Plus, 
-  Tag, 
-  Star, 
-  MessageCircle, 
-  Wallet, 
-  Settings, 
-  ChevronDown, 
-  ChevronUp, 
+  ShoppingCart,
+  Package,
+  Plus,
+  Tag,
+  Star,
+  MessageCircle,
+  Wallet,
+  Settings,
   Bolt,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Ticket,
+  ShieldCheck,
+  LogOut,
+  X,
 } from 'lucide-react';
 import { setLanguage } from '../utils/ComponentsUtils';
 import { translations } from '../translations/ComponentsTranslate';
+import { logout } from '../api/AuthGet';
 
-// Utility function for consistent link styles
-const getLinkStyles = (theme, isActive, isCollapsed) => {
-  const baseStyles = `flex items-center text-sm font-medium rounded-xl transition-all duration-300 group relative ${
-    isCollapsed ? 'justify-center px-3 py-3' : 'px-4 py-3'
-  }`;
-  const activeStyles = theme === 'dark' 
-    ? 'bg-gradient-to-r from-yellow-900/50 to-yellow-800/50 text-yellow-200 shadow-lg' 
-    : 'bg-gradient-to-r from-yellow-100 to-yellow-200 text-yellow-800 shadow-md';
-  const inactiveStyles = theme === 'dark' 
-    ? 'text-gray-300 hover:bg-gray-700/50 hover:text-yellow-200' 
-    : 'text-gray-700 hover:bg-gray-100 hover:text-yellow-800';
-  return `${baseStyles} ${isActive ? activeStyles : inactiveStyles}`;
-};
-
-// NavLink Component
-const NavLink = ({ item, isActive, onClose, theme, isCollapsed }) => {
-  const Icon = item.icon;
-  return (
-    <li className="relative">
-      <Link
-        to={item.path}
-        onClick={onClose}
-        className={getLinkStyles(theme, isActive(item.path), isCollapsed)}
-        aria-label={item.label}
-      >
-        <Icon className={`h-5 w-5 group-hover:scale-110 transition-transform duration-200 ${
-          isCollapsed ? '' : 'mr-3'
-        }`} />
-        {!isCollapsed && <span>{item.label}</span>}
-        {!isCollapsed && (
-          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-yellow-500 rounded-r-md opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        )}
-        {isCollapsed && (
-          <span className="hidden group-hover:block absolute left-full ml-2 top-1/2 -translate-y-1/2 bg-gray-800 text-white text-xs rounded px-2 py-1 z-50 whitespace-nowrap">
-            {item.label}
-          </span>
-        )}
-      </Link>
-    </li>
-  );
-};
-
-// Collapsible Section Component
-const CollapsibleSection = ({ title, items, isActive, onClose, theme, isCollapsed }) => {
-  const [isOpen, setIsOpen] = useState(true);
-  
-  if (isCollapsed) {
-    return (
-      <div className="mb-4">
-        <div className="px-3 py-2 text-center">
-          <div className="w-1 h-1 bg-gray-400 rounded-full mx-auto mb-1"></div>
-          <div className="w-1 h-1 bg-gray-400 rounded-full mx-auto"></div>
-        </div>
-        <ul className="space-y-1">
-          {items.map((item) => (
-            <NavLink 
-              key={item.path} 
-              item={item} 
-              isActive={isActive} 
-              onClose={onClose} 
-              theme={theme} 
-              isCollapsed={isCollapsed}
-            />
-          ))}
-        </ul>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mb-4">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center w-full px-4 py-2 text-sm font-semibold ${
-          theme === 'dark' ? 'text-gray-300 hover:text-yellow-200' : 'text-gray-700 hover:text-yellow-800'
-        } transition-colors duration-200`}
-        aria-expanded={isOpen}
-      >
-        {isOpen ? <ChevronUp className="h-4 w-4 mr-2" /> : <ChevronDown className="h-4 w-4 mr-2" />}
-        {title}
-      </button>
-      {isOpen && (
-        <ul className="space-y-1 px-3">
-          {items.map((item) => (
-            <NavLink 
-              key={item.path} 
-              item={item} 
-              isActive={isActive} 
-              onClose={onClose} 
-              theme={theme} 
-              isCollapsed={isCollapsed}
-            />
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-};
-
-const Sidebar = ({ isOpen, onClose, onCollapseChange }) => {
+const Sidebar = ({ isOpen, onClose, onCollapseChange }: any) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [currentLanguage, setCurrentLanguage] = useState(localStorage.getItem('language') || 'id');
-  const [currentTheme, setCurrentTheme] = useState(localStorage.getItem('theme') || 'light');
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  // Apply theme immediately
-  useEffect(() => {
-    document.documentElement.classList.remove('light', 'dark');
-    document.documentElement.classList.add(currentTheme);
-  }, [currentTheme]);
-
-  // Initialize language
   useEffect(() => {
     setLanguage(currentLanguage, setCurrentLanguage);
   }, [currentLanguage]);
 
-  // Load collapsed state from localStorage
   useEffect(() => {
     const savedState = localStorage.getItem('sidebarCollapsed');
     if (savedState) {
       const collapsed = JSON.parse(savedState);
       setIsCollapsed(collapsed);
-      onCollapseChange(collapsed);
+      onCollapseChange?.(collapsed);
     }
   }, [onCollapseChange]);
 
-  // Save collapsed state to localStorage and notify parent
   useEffect(() => {
     localStorage.setItem('sidebarCollapsed', JSON.stringify(isCollapsed));
-    onCollapseChange(isCollapsed);
+    onCollapseChange?.(isCollapsed);
   }, [isCollapsed, onCollapseChange]);
 
-  const toggleCollapse = () => {
-    setIsCollapsed(!isCollapsed);
-  };
-
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path: string) =>
+    path === '/dashboard'
+      ? location.pathname === '/dashboard'
+      : location.pathname === path || location.pathname.startsWith(`${path}/`);
 
   const menuGroups = [
     {
-      title: translations[currentLanguage].storeManagement,
+      title: 'MANAJEMEN TOKO',
       items: [
         { path: '/dashboard', icon: Home, label: translations[currentLanguage].dashboard },
         { path: '/orders', icon: ShoppingCart, label: translations[currentLanguage].manageOrders },
@@ -169,126 +63,153 @@ const Sidebar = ({ isOpen, onClose, onCollapseChange }) => {
       ],
     },
     {
-      title: translations[currentLanguage].promotions,
+      title: 'PROMOSI & EVENT',
       items: [
         { path: '/flash-sales', icon: Bolt, label: translations[currentLanguage].flashSale },
         { path: '/discounts', icon: Tag, label: translations[currentLanguage].storeDiscount },
+        { path: '/vouchers', icon: Ticket, label: 'Voucher Toko' },
         { path: '/event-global', icon: Globe, label: translations[currentLanguage].eventGlobal },
       ],
     },
     {
-      title: translations[currentLanguage].engagement,
+      title: 'LAYANAN & ULASAN',
       items: [
         { path: '/reviews', icon: Star, label: translations[currentLanguage].reviews },
         { path: '/messages', icon: MessageCircle, label: translations[currentLanguage].messages },
       ],
     },
     {
-      title: translations[currentLanguage].account,
+      title: 'KEUANGAN & AKUN',
       items: [
         { path: '/finance', icon: Wallet, label: translations[currentLanguage].finance },
+        { path: '/kyc', icon: ShieldCheck, label: 'Verifikasi KYC UMKM' },
         { path: '/settings', icon: Settings, label: translations[currentLanguage].settings },
       ],
     },
   ];
 
-  const sidebarWidth = isCollapsed ? 'w-20' : 'w-72';
+  const handleQuickLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      // fallback clear
+    }
+    localStorage.removeItem('token');
+    localStorage.removeItem('seller_token');
+    localStorage.removeItem('seller_id');
+    localStorage.removeItem('user_id');
+    navigate('/login');
+  };
+
+  const sidebarWidth = isCollapsed ? 'w-20' : 'w-64';
+
+  const sidebarContent = (
+    <div className={`flex flex-col h-full bg-white border-r border-[#DDE5EA] transition-all duration-200 ${sidebarWidth}`}>
+      {/* Top Collapse Bar */}
+      <div className="px-3 py-3 border-b border-[#DDE5EA] flex items-center justify-between gap-2">
+        {!isCollapsed ? (
+          <span className="px-2 text-[11px] font-bold uppercase tracking-wider text-[#526470]">
+            Navigasi Toko
+          </span>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className={`hidden lg:inline-flex items-center justify-center rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] hover:border-[#24333C] text-[#24333C] transition-colors cursor-pointer ${
+            isCollapsed ? 'w-full py-2' : 'h-8 w-8'
+          }`}
+          aria-label={isCollapsed ? translations[currentLanguage].expandSidebar : translations[currentLanguage].collapseSidebar}
+        >
+          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          className="lg:hidden inline-flex items-center justify-center h-8 w-8 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] text-[#24333C]"
+          aria-label={translations[currentLanguage].closeSidebar}
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Navigation Groups */}
+      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5" role="navigation" aria-label={translations[currentLanguage].mainNavigation}>
+        {menuGroups.map((group) => (
+          <div key={group.title}>
+            {!isCollapsed ? (
+              <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-[#8EA8C3]">
+                {group.title}
+              </div>
+            ) : (
+              <div className="my-2 border-t border-[#DDE5EA]" />
+            )}
+            <ul className="space-y-1">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.path);
+                return (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      onClick={onClose}
+                      title={isCollapsed ? item.label : undefined}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors border ${
+                        isCollapsed ? 'justify-center px-2' : ''
+                      } ${
+                        active
+                          ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C] font-bold'
+                          : 'bg-transparent border-transparent text-[#526470] font-medium hover:bg-[#F8FAFC] hover:text-[#24333C]'
+                      }`}
+                    >
+                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#24333C]' : 'text-[#526470]'}`} />
+                      {!isCollapsed ? <span className="truncate">{item.label}</span> : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      {/* Bottom Action */}
+      <div className="p-3 border-t border-[#DDE5EA] bg-[#F8FAFC]">
+        <button
+          type="button"
+          onClick={handleQuickLogout}
+          className={`w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[#DDE5EA] bg-white hover:border-[#C82828] hover:text-[#C82828] text-xs font-bold text-[#24333C] transition-colors cursor-pointer ${
+            isCollapsed ? 'px-2' : ''
+          }`}
+          title="Keluar dari Seller Center"
+        >
+          <LogOut className="w-4 h-4 shrink-0" />
+          {!isCollapsed ? <span>Keluar</span> : null}
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <>
-      {/* Mobile overlay - hanya untuk mobile */}
-      {isOpen && (
+      {isOpen ? (
         <div
-          className="fixed inset-0 bg-gray-900/60 backdrop-blur-md z-30 lg:hidden transition-opacity duration-300"
+          className="fixed inset-0 bg-[#24333C]/45 backdrop-blur-[2px] z-40 lg:hidden"
           onClick={onClose}
           aria-label={translations[currentLanguage].closeSidebar}
         />
-      )}
+      ) : null}
 
-      {/* Sidebar */}
-      <div
-        className={`
-          fixed top-16 left-0 z-40 shadow-xl transform transition-all duration-300 ease-in-out
-          h-[calc(100vh-4rem)] lg:top-16 lg:h-[calc(100vh-4rem)]
-          ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-          ${sidebarWidth}
-          ${currentTheme === 'dark' ? 'bg-gradient-to-b from-gray-900 to-gray-800' : 'bg-gradient-to-b from-white to-gray-50'}
-        `}
+      <aside className="hidden lg:block shrink-0 h-[calc(100vh-4rem)] sticky top-16">
+        {sidebarContent}
+      </aside>
+
+      <aside
+        className={`fixed top-16 left-0 bottom-0 z-50 lg:hidden transition-transform duration-200 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
       >
-        <div className="flex flex-col h-full">
-          {/* Toggle Button - Hanya tampil di desktop */}
-          <div className={`p-4 border-b hidden lg:block ${
-            currentTheme === 'dark' ? 'border-gray-700' : 'border-gray-200'
-          }`}>
-            <button
-              onClick={toggleCollapse}
-              className={`
-                flex items-center justify-center w-full p-2 rounded-md transition-colors duration-200
-                ${
-                  currentTheme === 'dark' 
-                    ? 'bg-gray-700 hover:bg-gray-600 text-gray-200' 
-                    : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
-                }
-              `}
-              aria-label={isCollapsed ? translations[currentLanguage].expandSidebar : translations[currentLanguage].collapseSidebar}
-            >
-              <div className="flex items-center justify-center">
-                {isCollapsed ? (
-                  <ChevronRight className="h-4 w-4" />
-                ) : (
-                  <>
-                    <ChevronLeft className="h-4 w-4 mr-2" />
-                    <span className="text-sm font-medium">{translations[currentLanguage].collapse}</span>
-                  </>
-                )}
-              </div>
-            </button>
-          </div>
-
-          {/* Menu */}
-          <nav 
-            className="flex-1 overflow-y-auto" 
-            role="navigation" 
-            aria-label={translations[currentLanguage].mainNavigation}
-          >
-            
-            {menuGroups.map((group, index) => (
-              <CollapsibleSection
-                key={index}
-                title={group.title}
-                items={group.items}
-                isActive={isActive}
-                onClose={onClose}
-                theme={currentTheme}
-                isCollapsed={isCollapsed}
-              />
-            ))}
-          </nav>
-
-          {/* Footer */}
-          <div className={`p-4 border-t ${
-            currentTheme === 'dark' ? 'border-gray-700' : 'border-gray-200'
-          } mt-auto`}>
-            <div className={`flex flex-col items-center gap-2 ${
-              isCollapsed ? 'text-center' : ''
-            }`}>
-              {!isCollapsed && (
-                <p className={`text-sm ${
-                  currentTheme === 'dark' ? 'text-gray-400' : 'text-gray-500'
-                }`}>
-                  © {new Date().getFullYear()} CihuyStore {translations[currentLanguage].allRightsReserved}.
-                </p>
-              )}
-              {isCollapsed && (
-                <div className="flex flex-col items-center">
-                  <div className="w-2 h-2 bg-gray-400 rounded-full mb-1"></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+        {sidebarContent}
+      </aside>
     </>
   );
 };

@@ -84,7 +84,7 @@ const CompleteProfileBubble = ({ isProfileIncomplete }) => {
             aria-label="Lengkapi Profil Anda"
           >
             {/* Main bubble */}
-            <div className="w-12 h-12 bg-yellow-500 rounded-full shadow-lg shadow-yellow-500/40 flex items-center justify-center">
+            <div className="w-12 h-12 bg-[#F47321] rounded-full shadow-lg border-2 border-white flex items-center justify-center">
               <svg
                 className="w-6 h-6 text-white"
                 fill="none"
@@ -103,16 +103,16 @@ const CompleteProfileBubble = ({ isProfileIncomplete }) => {
             {/* Improved chat tooltip */}
             {isHovered && (
               <motion.div
-                className="absolute bottom-full mb-2 right-0 min-w-max bg-yellow-500 text-white text-sm font-medium px-3 py-2 rounded-lg shadow-lg"
+                className="absolute bottom-full mb-2 right-0 min-w-max bg-[#24333C] text-[#FFEEB3] text-xs font-semibold px-3 py-2 rounded-lg shadow-lg"
                 initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 5 }}
                 transition={{ duration: 0.2 }}
               >
                 <div className="relative">
-                  <p className="whitespace-nowrap text-sm">Lengkapi profil Anda!</p>
+                  <p className="whitespace-nowrap text-xs">Lengkapi profil Anda!</p>
                   {/* Improved chat pointer */}
-                  <div className="absolute -bottom-3.7 right-2 w-3 h-3 bg-yellow-500 transform rotate-45"></div>
+                  <div className="absolute -bottom-3.5 right-2 w-3 h-3 bg-[#24333C] transform rotate-45"></div>
                 </div>
               </motion.div>
             )}

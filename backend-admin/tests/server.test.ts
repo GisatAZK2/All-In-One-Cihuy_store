@@ -115,6 +115,69 @@ test('validateRequest middleware rejects invalid payloads with 400 and passes va
   assert.equal(nextCalled, true);
 });
 
+test('Zod checkout & dispute schemas enforce required fields and valid bounds', async () => {
+  const { orderSchemas, disputeSchemas, authSchemas } = require('../api/validators/schemas');
+  const badOrder = orderSchemas.checkoutBody.safeParse({ itemsToCheckout: [], paymentMethod: 'cash' });
+  assert.equal(badOrder.success, false);
+
+  const okOrder = orderSchemas.checkoutBody.safeParse({
+    itemsToCheckout: [{ productId: 'prod-1', qty: 2 }],
+    paymentMethod: 'balance',
+    voucherCode: 'CIHUYLOKAL',
+    useLoyaltyCoins: 500,
+  });
+  assert.equal(okOrder.success, true);
+
+  const badDispute = disputeSchemas.createDisputeBody.safeParse({
+    order_id: 'not-uuid',
+    reason_category: 'damaged_item',
+    description: 'short',
+  });
+  assert.equal(badDispute.success, false);
+
+  const badPin = authSchemas.changePinBody.safeParse({ new_pin: 'abc' });
+  assert.equal(badPin.success, false);
+});
+
+test('No user_pin_plain or seller_pin_plain code references remain in backend-admin/api', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const apiDir = path.resolve(__dirname, '../api');
+  const offenders: string[] = [];
+
+  function walk(dir: string) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(ts|js)$/.test(entry.name)) {
+        const content = fs.readFileSync(full, 'utf8');
+        if (content.includes('user_pin_plain') || content.includes('seller_pin_plain')) {
+          offenders.push(full);
+        }
+      }
+    }
+  }
+  walk(apiDir);
+  assert.deepEqual(offenders, []);
+});
+
+test('Stage 2-3 private routes fail closed (401) when unauthenticated', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const [dRes, nRes, wRes] = await Promise.all([
+      fetch(`${baseUrl}/disputes`),
+      fetch(`${baseUrl}/notifications`),
+      fetch(`${baseUrl}/growth/wishlist`),
+    ]);
+    assert.equal(dRes.status, 401);
+    assert.equal(nRes.status, 401);
+    assert.equal(wRes.status, 401);
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
 test.after(() => {
   setImmediate(() => process.exit(0));
 });

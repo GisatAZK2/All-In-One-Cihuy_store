@@ -195,7 +195,7 @@ const RegisterSeller = () => {
                   />
                   <motion.button
                     type="button"
-                    className="absolute bottom-0 right-0 bg-yellow-500 hover:bg-yellow-600 text-white rounded-full p-2 transition-all duration-200"
+                    className="absolute bottom-0 right-0 bg-[#F47321] hover:bg-[#D96218] text-white rounded-full p-2 transition-colors cursor-pointer"
                     onClick={() => setShowImageSourceOptions(!showImageSourceOptions)}
                     variants={buttonVariants}
                     whileHover={!(isLoading || locationLoading || !isCaptchaValid) ? 'hover' : {}}
@@ -249,7 +249,7 @@ const RegisterSeller = () => {
                     <video ref={videoRef} autoPlay className="w-64 h-48 rounded-lg border border-gray-200" />
                     <motion.button
                       type="button"
-                      className="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 rounded-lg"
+                      className="w-full bg-[#F47321] hover:bg-[#D96218] text-white font-bold py-2.5 rounded-[8px] transition-colors cursor-pointer"
                       onClick={captureImage}
                       variants={buttonVariants}
                       whileHover={!(isLoading || locationLoading || !isCaptchaValid) ? 'hover' : {}}
@@ -516,7 +516,7 @@ const RegisterSeller = () => {
                     </div>
                     <motion.button
                       type="button"
-                      className="mt-2 w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 rounded-lg"
+                      className="mt-2 w-full bg-[#24333C] hover:bg-[#1B272E] text-[#FFEEB3] font-bold py-2.5 rounded-[8px] transition-colors cursor-pointer"
                       onClick={() => getLocationAndAddress({ setFormData, setError, setLocationLoading })}
                       variants={buttonVariants}
                       whileHover={!(isLoading || locationLoading || !isCaptchaValid) ? 'hover' : {}}
@@ -886,7 +886,7 @@ const RegisterSeller = () => {
               {/* Tombol Submit */}
               <motion.button
                 type="submit"
-                className={`w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-3 rounded-lg flex items-center justify-center ${
+                className={`w-full bg-[#F47321] hover:bg-[#D96218] text-white font-bold py-3 rounded-[8px] flex items-center justify-center transition-colors cursor-pointer ${
                   isLoading || locationLoading || !isCaptchaValid ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
                 variants={buttonVariants}

@@ -1,5 +1,7 @@
 const axios = require('axios');
+const EscrowLedgerModel = require('../models/EscrowLedgerModel');
 const FinanceModel = require('../models/FinanceModel');
+const NotificationModel = require('../models/NotificationModel');
 const OrderModel = require('../models/OrderModel');
 const { generateSignature, mapXenditToDBStatus } = require('../services/paymentService');
 
@@ -21,13 +23,29 @@ async function handlePaymentWebhook(req, res) {
 
     if (status === 'PAID') {
       const confirmDeadline = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
-      await OrderModel.updateById(orderId, { payment_status: 'paid', confirm_deadline: confirmDeadline });
+      await OrderModel.updateById(orderId, {
+        payment_status: 'paid',
+        confirm_deadline: confirmDeadline,
+        escrow_status: 'held',
+      });
 
       if (netToSeller > 0 && sellerId) {
-        await FinanceModel.mintSellerBalance(sellerId, netToSeller, {
+        await EscrowLedgerModel.createEscrowHoldForOrder({
           orderId,
-          metadata: { source: 'xendit_paid', grossAmount: netToSeller, platformFee: 0 },
+          buyerId: order.user_id,
+          sellerId,
+          grossAmount: netToSeller,
+          paymentChannel: order.payment_channel || 'xendit',
         });
+        NotificationModel.create({
+          recipientType: 'seller',
+          recipientId: sellerId,
+          title: 'Pembayaran Diterima (Dana Ditahan Escrow)',
+          message: `Pembayaran Xendit order #${orderId.slice(0, 8)} sebesar Rp ${netToSeller.toLocaleString('id-ID')} sudah masuk ke rekening escrow.`,
+          category: 'order',
+          linkUrl: '/seller/orders',
+          metadata: { order_id: orderId, gross_amount: netToSeller },
+        }).catch(() => {});
       }
 
       if (process.env.SEND_SERVICE_URL) {
@@ -50,18 +68,22 @@ async function handlePaymentWebhook(req, res) {
 
       if (order.payment_status === 'paid' && netToSeller > 0 && sellerId) {
         try {
-          await FinanceModel.withdrawSellerBalance(sellerId, netToSeller, {
-            orderId,
-            metadata: { source: 'expired_payment_refund_debit' },
-          });
-          await FinanceModel.mintUserBalance(order.buyer.id, netToSeller, {
-            orderId,
-            metadata: { source: 'expired_payment_refund_credit' },
-          });
+          const refundedEscrow = await EscrowLedgerModel.refundEscrowToBuyer(orderId, netToSeller);
+          if (!refundedEscrow || refundedEscrow.skipped) {
+            await FinanceModel.withdrawSellerBalance(sellerId, netToSeller, {
+              orderId,
+              metadata: { source: 'expired_payment_refund_debit' },
+            });
+            await FinanceModel.mintUserBalance(order.buyer.id, netToSeller, {
+              orderId,
+              metadata: { source: 'expired_payment_refund_credit' },
+            });
+          }
           await OrderModel.updateById(orderId, {
             refund_status: 'completed',
             refunded_at: new Date().toISOString(),
             refund_requested: false,
+            escrow_status: 'refunded',
           });
         } catch {
           await OrderModel.updateById(orderId, { refund_status: 'failed', refund_requested: true });

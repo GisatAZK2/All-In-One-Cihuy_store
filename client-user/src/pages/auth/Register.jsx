@@ -63,7 +63,7 @@ const Register = () => {
       <form className="space-y-6" onSubmit={handleRegister}>
         <div className="flex justify-center mb-4">
           <motion.div
-            className="relative w-28 h-28 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 border-2 border-gray-200 shadow-md hover:shadow-lg transition-shadow duration-300 ease-in-out overflow-hidden"
+            className="relative w-28 h-28 rounded-full bg-[#FFEEB3]/40 border-2 border-[#DCE3E9] hover:border-[#24333C] transition-colors overflow-hidden cursor-pointer"
             variants={avatarContainerVariants}
             whileHover={!isLoading && !isUploading ? 'hover' : {}}
             onClick={handleAvatarClick}
@@ -236,7 +236,7 @@ const Register = () => {
           <span className="ml-2 text-sm text-gray-600">Tampilkan kata sandi dan PIN</span>
         </div>
         <motion.button
-          className="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-3 rounded-lg transition-colors duration-300 disabled:opacity-50"
+          className="w-full bg-[#F47321] hover:bg-[#D96218] text-white font-bold py-3 rounded-[8px] transition-colors disabled:opacity-50 cursor-pointer"
           type="submit"
           variants={buttonVariants}
           whileHover={!isLoading && passwordStrength.score === 4 ? 'hover' : {}}

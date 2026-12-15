@@ -47,24 +47,27 @@ export default function Contact() {
   };
 
   return (
-    <div className="bg-white mt-10 min-h-screen overflow-x-hidden text-gray-800 font-inter">
-      <div className="max-w-8xl mx-auto rounded-b-[40px] sm:rounded-b-[50px]">
+    <div className="bg-[#FFFDF7] min-h-screen overflow-x-hidden text-[#24333C] py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-8">
         {/* Header Section */}
-        <section className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-white text-center py-10 sm:py-12 px-4 sm:px-6 rounded-b-[30px] sm:rounded-b-[40px] animate-slideDown">
-          <h1 className="font-poppins font-extrabold text-2xl sm:text-3xl md:text-4xl tracking-wide">
+        <section className="bg-[#FFEEB3] border border-[#24333C]/15 text-[#24333C] text-center py-10 px-6 rounded-2xl">
+          <span className="inline-flex items-center px-3 py-1 rounded-[6px] bg-white border border-[#24333C]/15 text-[11px] font-bold uppercase tracking-wider text-[#F47321] mb-3">
+            Layanan Pelanggan
+          </span>
+          <h1 className="font-extrabold text-2xl sm:text-3xl tracking-tight">
             Hubungi Kami
           </h1>
-          <p className="mt-3 max-w-md sm:max-w-lg md:max-w-xl mx-auto text-xs sm:text-sm md:text-base font-normal leading-relaxed opacity-90">
+          <p className="mt-2.5 max-w-xl mx-auto text-sm text-[#24333C]/80 leading-relaxed">
             Kami siap membantu Anda! Kirim pesan atau hubungi kami melalui informasi kontak di bawah ini untuk pertanyaan atau dukungan.
           </p>
         </section>
 
         {/* Contact Form and Information Section */}
-        <section className="px-4 sm:px-6 md:px-12 py-10 sm:py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12">
+        <section>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Contact Form */}
-            <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
-              <h2 className="text-xl sm:text-2xl font-poppins font-semibold text-gray-700 mb-6">
+            <div className="bg-white rounded-2xl border border-[#DCE3E9] p-6 sm:p-8">
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#24333C] mb-5">
                 Kirim Pesan
               </h2>
               <form onSubmit={handleSubmit} className="space-y-5">
@@ -145,7 +148,7 @@ export default function Contact() {
                 </div>
                 <button
                   type="submit"
-                  className={`w-full bg-gradient-to-r from-yellow-400 to-yellow-500 text-white font-poppins font-semibold py-3 rounded-lg hover:from-yellow-500 hover:to-yellow-600 transition-all duration-300 transform hover:scale-105 focus:ring-2 focus:ring-yellow-500 focus:outline-none ${
+                  className={`w-full bg-[#F47321] hover:bg-[#D96218] text-white font-bold py-3 rounded-[8px] transition-colors text-sm cursor-pointer ${
                     isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
                   }`}
                   disabled={isSubmitting}
@@ -156,8 +159,8 @@ export default function Contact() {
             </div>
 
             {/* Contact Information */}
-            <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
-              <h2 className="text-xl sm:text-2xl font-poppins font-semibold text-gray-700 mb-6">
+            <div className="bg-white rounded-2xl border border-[#DCE3E9] p-6 sm:p-8">
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#24333C] mb-5">
                 Informasi Kontak
               </h2>
               <div className="space-y-6">

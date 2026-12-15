@@ -12,8 +12,8 @@ import useReviews from '../../../hooks/ReviewProduct/useReview';
 const getButtonStyles = (theme, color, disabled) => {
   const baseStyles = 'flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200';
   const colorStyles = {
-    yellow: theme === 'dark' ? 'bg-yellow-600 text-gray-900 hover:bg-yellow-700' : 'bg-yellow-500 text-white hover:bg-yellow-600',
-    gray: theme === 'dark' ? 'bg-gray-600 border-gray-500 text-gray-200 hover:bg-gray-500' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100 border',
+    yellow: 'bg-[#F47321] text-white hover:bg-[#D96218]',
+    gray: 'bg-white border-[#DCE3E9] text-[#24333C] hover:border-[#24333C] border',
   };
   return `${baseStyles} ${colorStyles[color]} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`;
 };

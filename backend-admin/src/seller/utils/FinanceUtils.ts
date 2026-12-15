@@ -24,21 +24,15 @@ export const getThemeClasses = (theme, type) => {
     case 'border':
       return theme === 'dark' ? 'border-gray-700' : 'border-gray-200';
     case 'button-primary':
-      return theme === 'dark'
-        ? 'bg-yellow-400 text-gray-900 hover:bg-yellow-500'
-        : 'bg-yellow-500 text-white hover:bg-yellow-600';
+      return 'bg-[#F47321] text-white hover:bg-[#D96218]';
     case 'button-secondary':
-      return theme === 'dark'
-        ? 'bg-gray-600 text-gray-200 hover:bg-gray-700'
-        : 'bg-gray-300 text-gray-800 hover:bg-gray-400';
+      return 'bg-white border border-[#DCE3E9] text-[#24333C] hover:border-[#24333C]';
     case 'button-withdraw':
-      return theme === 'dark'
-        ? 'bg-green-400 text-gray-900 hover:bg-green-500'
-        : 'bg-green-500 text-white hover:bg-green-600';
+      return 'bg-[#0D7A52] text-white hover:bg-[#095C3E]';
     case 'modal':
-      return theme === 'dark' ? 'bg-gray-700 border-gray-600 text-gray-200' : 'bg-white border-gray-300 text-gray-900';
+      return 'bg-white border-[#DCE3E9] text-[#24333C]';
     case 'spinner':
-      return theme === 'dark' ? 'border-yellow-400 border-t-yellow-100' : 'border-blue-600 border-t-blue-200';
+      return 'border-[#DCE3E9] border-t-[#F47321]';
     default:
       return '';
   }

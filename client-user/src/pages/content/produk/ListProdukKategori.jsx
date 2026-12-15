@@ -11,14 +11,16 @@ export default function ProdukKategori() {
 
   if (loading) {
     return (
-      <div className="bg-gradient-to-b from-gray-50 to-white min-h-screen text-gray-800 font-inter px-4 sm:px-6 md:px-8 py-8">
-        <div className="h-6 w-48 sm:w-64 bg-gray-200 rounded mb-6 animate-pulse" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5 gap-4">
-          {Array.from({ length: 10 }).map((_, index) => (
-            <Suspense key={index} fallback={<div>Loading...</div>}>
-              <SkeletonProductCard compact />
-            </Suspense>
-          ))}
+      <div className="bg-[#FFFDF7] min-h-screen text-[#24333C] px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="h-14 w-64 bg-white border border-[#DCE3E9] rounded-xl mb-6 animate-pulse" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <Suspense key={index} fallback={<div>Loading...</div>}>
+                <SkeletonProductCard compact />
+              </Suspense>
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -34,39 +36,52 @@ export default function ProdukKategori() {
         <title>Kategori {categoryName}</title>
         <meta name="description" content={`Lihat produk terbaru di kategori ${categoryName} di CIHUY Store.`} />
       </Helmet>
-      <div className="mt-10 bg-gradient-to-b from-gray-50 to-white min-h-screen text-gray-800 font-inter px-4 sm:px-6 md:px-8 py-8">
-        <h1 className="text-xl sm:text-2xl font-semibold text-gray-800 mb-6">{categoryName}</h1>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5 gap-4 auto-rows-fr">
-          {products.length > 0 ? (
-            products.map((product) => (
-              <Suspense key={product.id} fallback={<SkeletonProductCard compact />}>
-                <ProductDesign
-                  product={product}
-                />
-              </Suspense>
-            ))
-          ) : (
-            <div className="col-span-full flex flex-col items-center justify-center py-16 sm:py-20 text-center">
-              <img
-                src="/assets/icon/Ic-NoKategori.svg"
-                alt="Empty Box Icon"
-                className="w-16 h-16 sm:w-20 sm:h-20 text-gray-400 mb-4"
-              />
-              <h2 className="text-lg sm:text-xl md:text-2xl font-inter font-semibold text-gray-800 mb-2">
-                Tidak Ada Produk di Kategori "{categoryName}"
-              </h2>
-              <p className="text-sm sm:text-base text-gray-500 max-w-md mb-6">
-                Maaf, sepertinya belum ada produk yang tersedia di kategori ini. Jelajahi kategori lain atau kembali ke
-                beranda untuk menemukan produk menarik!
-              </p>
-              <button
-                onClick={() => (window.location.href = '/')}
-                className="bg-orange-400 text-white font-inter font-semibold px-6 py-2.5 rounded-lg hover:bg-orange-500 focus:ring-2 focus:ring-orange-400 focus:outline-none transition-all duration-200 text-sm sm:text-base"
-              >
-                KEMBALI
-              </button>
+      <div className="bg-[#FFFDF7] min-h-screen text-[#24333C] px-4 sm:px-6 lg:px-8 py-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="bg-white border border-[#DCE3E9] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-[#FFEEB3] border border-[#24333C]/15 text-[11px] font-bold uppercase tracking-wider text-[#24333C] mb-1">
+                Kategori Pilihan
+              </span>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#24333C]">{categoryName}</h1>
             </div>
-          )}
+            <span className="text-xs font-semibold text-[#526470]">
+              {products.length} produk tersedia
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-fr">
+            {products.length > 0 ? (
+              products.map((product) => (
+                <Suspense key={product.id} fallback={<SkeletonProductCard compact />}>
+                  <ProductDesign
+                    product={product}
+                  />
+                </Suspense>
+              ))
+            ) : (
+              <div className="col-span-full bg-white border border-[#DCE3E9] rounded-2xl flex flex-col items-center justify-center py-14 px-6 text-center">
+                <img
+                  src="/assets/icon/Ic-NoKategori.svg"
+                  alt="Empty Box Icon"
+                  className="w-16 h-16 mb-4 opacity-80"
+                />
+                <h2 className="text-lg font-extrabold text-[#24333C] mb-2">
+                  Tidak Ada Produk di Kategori "{categoryName}"
+                </h2>
+                <p className="text-sm text-[#526470] max-w-md mb-5">
+                  Belum ada produk yang tersedia di kategori ini. Jelajahi kategori lain atau kembali ke beranda.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => (window.location.href = '/home?sort=Terdekat')}
+                  className="bg-[#F47321] hover:bg-[#D96218] text-white font-bold px-5 py-2.5 rounded-[8px] transition-colors text-xs cursor-pointer"
+                >
+                  Kembali ke Beranda
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </HelmetProvider>

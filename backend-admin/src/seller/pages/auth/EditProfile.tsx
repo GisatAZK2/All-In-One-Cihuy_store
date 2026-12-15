@@ -208,7 +208,7 @@ const EditProfile = () => {
                   type="button"
                   onClick={handleImageClick}
                   disabled={loading}
-                  className={`mt-4 px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors text-sm font-medium disabled:bg-yellow-300 ${theme === 'dark' ? 'bg-yellow-600 hover:bg-yellow-700' : ''}`}
+                  className="mt-4 px-4 py-2 bg-[#F47321] text-white rounded-[8px] hover:bg-[#D96218] transition-colors text-xs font-bold disabled:opacity-50 cursor-pointer"
                 >
                   {translations[language].changeProfilePicture}
                 </button>
@@ -603,7 +603,7 @@ const EditProfile = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className={`flex items-center justify-center px-6 py-3 rounded-lg transition-colors font-medium shadow-sm disabled:cursor-not-allowed ${theme === 'dark' ? 'bg-yellow-600 text-white hover:bg-yellow-700 disabled:bg-yellow-500' : 'bg-yellow-500 text-white hover:bg-yellow-600 disabled:bg-yellow-400'}`}
+                      className="flex items-center justify-center px-6 py-2.5 rounded-[8px] transition-colors text-xs font-bold bg-[#F47321] text-white hover:bg-[#D96218] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                       {loading ? (
                         <>

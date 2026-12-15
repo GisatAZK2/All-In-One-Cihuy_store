@@ -658,7 +658,7 @@ export default function EditProfile() {
                 </button>
                 <button
                   onClick={handleCropComplete}
-                  className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition flex items-center"
+                  className="px-4 py-2 bg-[#F47321] text-white rounded-[8px] hover:bg-[#D96218] transition-colors flex items-center text-xs font-bold cursor-pointer"
                 >
                   <Save className="w-4 h-4 mr-2" /> Simpan
                 </button>
@@ -674,7 +674,7 @@ export default function EditProfile() {
         >
           <div className="relative max-w-3xl w-full">
             <button
-              className="absolute -top-8 right-0 text-white bg-yellow-500 rounded-full p-2 hover:bg-yellow-600 transition"
+              className="absolute -top-8 right-0 text-white bg-[#F47321] rounded-full p-2 hover:bg-[#D96218] transition-colors cursor-pointer"
               onClick={() => setShowImagePreview(false)}
             >
               <X className="w-5 h-5" />
@@ -760,7 +760,7 @@ export default function EditProfile() {
               </motion.div>
               <p className="text-gray-500 text-sm mt-4 mb-6 text-center">Format JPG atau PNG, maksimal 5 MB</p>
               <button
-                className="bg-yellow-500 text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition disabled:opacity-50 flex items-center"
+                className="bg-[#F47321] text-white text-xs font-bold px-5 py-2.5 rounded-[8px] hover:bg-[#D96218] transition-colors disabled:opacity-50 flex items-center cursor-pointer"
                 type="button"
                 onClick={handleAvatarClick}
                 disabled={isUploading}
@@ -1096,26 +1096,18 @@ export default function EditProfile() {
                 />
               </div>
 
-              <div>
-                <label className="block text-gray-700 text-sm font-medium mb-2 flex items-center">
-                  <Lock className="w-4 h-4 mr-2 text-yellow-500" /> PIN Bank Anda
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
+                <label className="block text-[#24333C] text-xs font-bold mb-1.5 flex items-center">
+                  <Lock className="w-3.5 h-3.5 mr-1.5 text-[#0D7A52]" /> Pembayaran QRIS &amp; Xendit
                 </label>
-                <button
-                  type="button"
-                  onClick={() => navigate('/finance')}
-                  className="bg-yellow-500 text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition disabled:opacity-50 flex items-center"
-                  disabled={isUploading}
-                >
-                  <Lock className="w-4 h-4 mr-2" /> {hasPin ? 'Ubah PIN' : 'Buat PIN'}
-                </button>
-                <p className="text-xs text-gray-500 mt-1.5">
-                  {hasPin ? 'PIN sudah diatur. Klik untuk mengubah.' : 'Belum ada PIN. Klik untuk membuat PIN baru.'}
+                <p className="text-xs text-[#526470] leading-relaxed">
+                  Checkout produk UMKM menggunakan kanal pembayaran resmi Xendit (QRIS, Virtual Account, dan E-Wallet) secara aman tanpa perlu dompet terpisah.
                 </p>
               </div>
 
-              <div className="flex space-x-4">
+              <div className="flex space-x-3">
                 <button
-                  className="bg-yellow-500 text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition disabled:opacity-50 flex items-center"
+                  className="bg-[#F47321] text-white text-xs font-bold px-5 py-2.5 rounded-[8px] hover:bg-[#D96218] transition-colors disabled:opacity-50 flex items-center cursor-pointer"
                   type="submit"
                   disabled={isUploading}
                 >

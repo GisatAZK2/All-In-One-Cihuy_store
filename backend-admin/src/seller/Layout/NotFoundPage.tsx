@@ -1,50 +1,28 @@
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 
-const NotFound = ({ currentTheme = 'light' }) => {
+const NotFound = () => {
   const navigate = useNavigate();
 
   return (
-    <div
-      className={`min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 ${
-        currentTheme === 'dark' ? 'bg-gray-900' : 'bg-gray-50'
-      }`}
-    >
-      <div
-        className={`max-w-md w-full p-6 rounded-lg shadow-md border flex flex-col items-center justify-center ${
-          currentTheme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
-        }`}
-      >
-        <AlertTriangle
-          size={48}
-          className={`mx-auto mb-4 ${
-            currentTheme === 'dark' ? 'text-yellow-400' : 'text-yellow-500'
-          }`}
-        />
-        <h1
-          className={`text-2xl font-bold mb-2 ${
-            currentTheme === 'dark' ? 'text-gray-100' : 'text-gray-800'
-          }`}
-        >
-          TIDAK ADA APAPUN
+    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 bg-[#FFFDF7]">
+      <div className="max-w-md w-full p-8 rounded-2xl border border-[#DCE3E9] bg-white flex flex-col items-center justify-center text-center">
+        <div className="h-14 w-14 rounded-2xl bg-[#FFEEB3] border border-[#24333C]/15 flex items-center justify-center mb-4">
+          <AlertTriangle size={28} className="text-[#F47321]" />
+        </div>
+        <h1 className="text-xl font-extrabold mb-2 text-[#24333C]">
+          Halaman Tidak Ditemukan
         </h1>
-        <p
-          className={`text-sm mb-6 ${
-            currentTheme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-          }`}
-        >
-          SILAHKAN TEKAN TOMBOL KEMBALI/BACKTOHOME DI BAWAH.
+        <p className="text-sm mb-6 text-[#526470]">
+          Silakan kembali ke dashboard utama Seller Center Cihuy Store.
         </p>
         <button
-          onClick={() => navigate('/')}
-          className={`flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-medium transition-all duration-200 hover:scale-105 focus:ring-2 focus:ring-yellow-400 ${
-            currentTheme === 'dark'
-              ? 'bg-yellow-600 text-white hover:bg-yellow-700'
-              : 'bg-yellow-500 text-white hover:bg-yellow-600'
-          }`}
-          aria-label="Back to Home"
+          type="button"
+          onClick={() => navigate('/dashboard')}
+          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-[8px] text-xs font-bold bg-[#F47321] text-white hover:bg-[#D96218] transition-colors cursor-pointer"
+          aria-label="Kembali ke Dashboard"
         >
-          Back to Home
+          Kembali ke Dashboard
         </button>
       </div>
     </div>
