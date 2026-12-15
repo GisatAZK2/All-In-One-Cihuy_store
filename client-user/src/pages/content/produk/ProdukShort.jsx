@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MapPin, Package } from 'lucide-react';
 import Error from '../../../layout/Error';
 import { useHasilShort } from '../../../hooks/Produk/useProdukHasilShort';
@@ -24,7 +24,6 @@ export default function HasilShort() {
     error,
     userLocation,
     locationError,
-    titleMap,
     requestLocationPermission,
     selectOption,
   } = useHasilShort();
@@ -33,6 +32,7 @@ export default function HasilShort() {
   const needsLocationPermission = needsLocation && !userLocation;
   const isLoading = loading;
   const [visibleCount, setVisibleCount] = useState(PRODUCT_BATCH_SIZE);
+  const productGridRef = useRef(null);
 
   useEffect(() => {
     setVisibleCount(PRODUCT_BATCH_SIZE);
@@ -41,13 +41,22 @@ export default function HasilShort() {
   const visibleProducts = products.slice(0, visibleCount);
   const hasMoreProducts = visibleCount < products.length;
 
+  const showNextProductRow = () => {
+    const grid = productGridRef.current;
+    const columnCount = grid
+      ? Math.max(1, window.getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length)
+      : 2;
+
+    setVisibleCount((count) => Math.min(count + columnCount, products.length));
+  };
+
   return (
     <section className="w-[calc(100%_-_2rem)] sm:w-[calc(100%_-_3rem)] xl:w-[calc(100%_-_300px)] max-w-none mx-auto py-6" aria-labelledby="home-product-heading">
       <div className="bg-white border border-[#DDE5EA] rounded-3xl p-5 sm:p-6 space-y-5">
         <div className="sticky top-24 z-30 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-2 pb-4 bg-white border-b border-[#DDE5EA] shadow-sm space-y-4 before:content-[''] before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-[#FFFDF7] before:pointer-events-none">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="home-product-heading" className="text-lg sm:text-xl font-extrabold text-[#24333C] tracking-tight">
-              {titleMap[selectedOption] || titleMap.Terdekat}
+              Rekomendasi Produk
             </h2>
             {selectedOption === 'Terdekat' ? (
               <span className="text-xs font-semibold text-[#526470]">
@@ -112,7 +121,7 @@ export default function HasilShort() {
             {locationError && needsLocation ? (
               <p className="text-xs font-semibold text-[#C82828]">{locationError}</p>
             ) : null}
-            <div id="home-product-grid" className={`${PRODUCT_GRID_CLASS} auto-rows-fr`}>
+            <div id="home-product-grid" ref={productGridRef} className={`${PRODUCT_GRID_CLASS} auto-rows-fr`}>
               {visibleProducts.map((product) => (
                 <Suspense key={product.id} fallback={<SkeletonProductCard />}>
                   <ProductDesign product={product} showDistance={needsLocation} />
@@ -123,7 +132,7 @@ export default function HasilShort() {
               <div className="flex justify-center pt-2">
                 <button
                   type="button"
-                  onClick={() => setVisibleCount((count) => Math.min(count + PRODUCT_BATCH_SIZE, products.length))}
+                  onClick={showNextProductRow}
                   aria-controls="home-product-grid"
                   className="min-h-11 px-5 rounded-xl border border-[#24333C] bg-[#FFEEB3] text-[#24333C] text-sm font-bold hover:bg-[#F47321] hover:text-white hover:border-[#F47321] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] focus-visible:ring-offset-2 transition-colors"
                 >

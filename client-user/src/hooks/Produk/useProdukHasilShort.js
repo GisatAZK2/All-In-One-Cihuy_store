@@ -21,15 +21,6 @@ export const useHasilShort = () => {
   const [locationError, setLocationError] = useState(null);
   const [locationPermission, setLocationPermission] = useState('prompt');
 
-  // Title map for section headings
-  const titleMap = {
-    Terdekat: 'Produk terdekat dengan promo pilihan',
-    Promo: 'Produk Promo',
-    Terlaris: 'Produk paling banyak diminati',
-    Terhemat: 'Harga paling hemat',
-    Semua: 'Semua Produk',
-  };
-  
   // Check geolocation once; changing product tabs should not re-request location.
   useEffect(() => {
     let active = true;
@@ -158,7 +149,6 @@ export const useHasilShort = () => {
     userLocation,
     locationError,
     locationPermission,
-    titleMap,
     selectOption: (option) => {
       const params = new URLSearchParams(location.search);
       params.set('sort', option);

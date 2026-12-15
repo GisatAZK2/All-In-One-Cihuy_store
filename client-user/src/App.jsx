@@ -30,6 +30,8 @@ import RiwayatPesanan from './pages/content/StatusPesanan/RiwayatPesanan';
 import PetaUmkm from './pages/menu/PetaUmkm';
 import Wishlist from './pages/menu/Wishlist';
 import LoyaltyAffiliate from './pages/menu/LoyaltyAffiliate';
+import MenuDaftarToko from './pages/menu/MenuDaftarToko';
+import MenuAkun from './pages/menu/MenuAkun';
 
 // Components and Utilities
 import Error from './layout/Error';
@@ -51,6 +53,8 @@ function App() {
     main: [
       { path: '/', element: <Navigate to="/home?sort=Semua" replace /> },
       { path: '/home', component: Beranda },
+      { path: '/daftar-toko', component: MenuDaftarToko },
+      { path: '/akun', component: MenuAkun },
       { path: '/about', component: About },
       { path: '/contact', component: Contact },
       { path: '/detail/produk/:name/:id', component: Detail },
@@ -125,7 +129,7 @@ function App() {
 
   return (
     <CartProvider>
-      <div className="min-h-screen flex flex-col bg-[#FFFDF7] text-[#24333C]">
+      <div className="min-h-screen flex flex-col bg-[#FFFDF7] pb-24 text-[#24333C] lg:pb-0">
         <InstallPrompt />
         <Routes>
           {routes.public.map(({ path, component: Component }) => (

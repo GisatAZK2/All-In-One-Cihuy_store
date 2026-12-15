@@ -3,6 +3,7 @@ import { HelmetProvider, Helmet } from '@/components/legacy-head';
 import SweetAlert from '../../Ui/SweetAlert';
 import { Loader2 } from 'lucide-react';
 import { useMenuFlashSale } from '../../hooks/Menu/useMenuFlashSale';
+import Error from '../../layout/Error';
 
 const ProductDesign = lazy(() => import('../../Ui/ProductDesign'));
 

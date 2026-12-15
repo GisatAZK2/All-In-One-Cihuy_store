@@ -65,12 +65,16 @@ export const useMenuFlashSale = () => {
   const [error, setError] = useState(null);
   const [showErrorAlert, setShowErrorAlert] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0, expired: true });
+  const [requestVersion, setRequestVersion] = useState(0);
 
   // Fetch data flash sale sekali pas mount
   useEffect(() => {
+    let active = true;
     const fetchFlashSaleList = async () => {
-      setLoading(true);
-      setError(null);
+      if (active) {
+        setLoading(true);
+        setError(null);
+      }
       try {
         const response = await getFlashSaleCustomerList({ cacheBust: Date.now() });
         if (response?.sessions?.[response.current_session]?.flash_sales) {
@@ -79,22 +83,29 @@ export const useMenuFlashSale = () => {
             response.sessions[response.current_session].flash_sales,
             sessionLabel
           );
-          setProducts(mappedProducts);
-          setFlashSale(flashSaleData);
+          if (active) {
+            setProducts(mappedProducts);
+            setFlashSale(flashSaleData);
+          }
         } else {
           throw new Error('Data flash sale tidak valid');
         }
       } catch (err) {
-        setError(err.message || 'Gagal memuat data flash sale');
-        setShowErrorAlert(true);
-        setProducts([]);
+        if (active) {
+          setError(err.message || 'Gagal memuat data flash sale');
+          setShowErrorAlert(true);
+          setProducts([]);
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchFlashSaleList();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [requestVersion]);
 
   // Effect buat timer, update tiap detik kalo ga expired
   useEffect(() => {
@@ -104,14 +115,12 @@ export const useMenuFlashSale = () => {
     const updateTimer = () => {
       const newTimeLeft = calculateTimeLeft(flashSale);
       setTimeLeft(newTimeLeft);
-      if (newTimeLeft.expired) {
-        if (timer) clearInterval(timer);
-      }
+      if (newTimeLeft.expired && timer) clearInterval(timer);
     };
 
     updateTimer(); // Initial call
 
-    if (!timeLeft.expired) { // Cek initial expired
+    if (!calculateTimeLeft(flashSale).expired) {
       timer = setInterval(updateTimer, 1000);
     }
 
@@ -128,5 +137,9 @@ export const useMenuFlashSale = () => {
     showErrorAlert,
     setShowErrorAlert,
     timeLeft, // Export timer ke component
+    retryFetch: () => {
+      setShowErrorAlert(false);
+      setRequestVersion((version) => version + 1);
+    },
   };
 };
