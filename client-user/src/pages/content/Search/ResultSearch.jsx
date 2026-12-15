@@ -1,718 +1,639 @@
-import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
-import { useLocation, useParams, useNavigate } from 'react-router-dom';
-import { HelmetProvider, Helmet } from '@/components/legacy-head';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import PropTypes from 'prop-types';
+import { Helmet, HelmetProvider } from '@/components/legacy-head';
+import {
+  CircleHelp,
+  Filter,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import { getAllCategories } from '../../../api/ProductGet';
+import { searchProducts, searchSellers } from '../../../api/SearchGet';
+import Pagination from '../../../components/shared/Pagination';
 
-import { useHandleSearch, useHandleLoadMore } from '../../../handlers/searchHandlers';
-import SkeletonProductCard from '../../../Ui/SkeletonProductCard';
-import SkeletonSellerCard from '../../../Ui/SkeletonSellerCard';
-
-const ProductDesign = lazy(() => import('../../../Ui/ProductDesign'));
 const SellerDesign = lazy(() => import('../../../Ui/SellerDesainSearch'));
+const PAGE_SIZE = 20;
+const DEFAULT_FILTERS = {
+  categoryId: '',
+  stockOnly: false,
+  discountOnly: false,
+  deliveryOnly: false,
+  ratingFourPlus: false,
+  distanceMax: '',
+};
 
-// Error Boundary Component
-class ErrorBoundary extends React.Component {
-  state = { hasError: false };
+const SORT_OPTIONS = [
+  { value: 'relevance', label: 'Paling sesuai' },
+  { value: 'reviews', label: 'Ulasan terbanyak' },
+  { value: 'newest', label: 'Terbaru' },
+  { value: 'price-desc', label: 'Harga tertinggi' },
+  { value: 'price-asc', label: 'Harga terendah' },
+];
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+const formatPrice = (value) =>
+  new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value) || 0);
+
+const parseImages = (value) => {
+  if (Array.isArray(value)) return value.filter(Boolean).map(String);
+  if (typeof value !== 'string' || !value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter(Boolean).map(String) : [value];
+  } catch {
+    return [value];
   }
+};
 
-  componentDidCatch(error, errorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+const normalizeProduct = (product) => ({
+  ...product,
+  images: parseImages(product.product_image_url || product.images || product.image),
+  finalPrice: product.finalPrice || product.product_price || product.price || 0,
+  discountPercentage: Number(product.discountPercentage || product.applied_discount || 0),
+  avg_rating: Number(product.avg_rating || product.average_rating || 0),
+  total_reviews: Number(product.total_reviews || 0),
+  stock: Number(product.stock || product.total_stock || 0),
+  seller_name: product.seller_name || product.seller?.name || 'UMKM Lokal',
+});
+
+const productPath = (product) => {
+  const slug = String(product.product_name || 'produk')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `/detail/produk/${slug}/${product.id}`;
+};
+
+const productStock = (product) => {
+  if (Number(product.stock) > 0) return Number(product.stock);
+  if (Array.isArray(product.variants)) {
+    return product.variants.reduce((total, variant) => total + Number(variant.variant_stock || variant.stock || 0), 0);
   }
+  return 0;
+};
 
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="text-center text-red-500 font-poppins py-4">
-          Terjadi kesalahan saat merender item. Silakan coba lagi.
+function SearchProductCard({ product }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const image = product.images?.[0];
+  const discount = Math.abs(Number(product.discountPercentage || 0));
+  const rating = Number(product.avg_rating || 0);
+
+  return (
+    <article className="group min-w-0 overflow-hidden rounded-xl border border-[#DDE5EA] bg-white transition-colors hover:border-[#8EA8C3]">
+      <Link
+        to={productPath(product)}
+        className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F47321]"
+      >
+        <div className="relative aspect-[4/3] overflow-hidden bg-[#F8FAFC] sm:aspect-[2.15/1]">
+          {image && !imageFailed ? (
+            <img src={image} alt={product.product_name} loading="lazy" className="h-full w-full object-contain" onError={() => setImageFailed(true)} />
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm font-semibold text-[#647681]">Foto belum tersedia</div>
+          )}
+          {discount > 0 && (
+            <span className="absolute left-2 top-2 rounded-md bg-[#FFEEB3] px-2 py-1 text-sm font-bold text-[#24333C]">Diskon {discount}%</span>
+          )}
         </div>
-      );
-    }
-    return this.props.children;
-  }
+        <div className="p-2.5 sm:p-3">
+          <span className="inline-flex min-h-6 items-center rounded bg-[#B4D7CD] px-1.5 text-sm font-bold text-[#24333C]">Produk UMKM</span>
+          <h2 className="mt-1.5 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-[#24333C]">
+            {product.product_name || product.name || 'Produk UMKM'}
+          </h2>
+          <p className="mt-1 text-sm font-extrabold text-[#24333C] sm:text-base">Rp {formatPrice(product.finalPrice)}</p>
+          <div className="mt-2 flex min-w-0 items-center justify-between gap-2 text-sm text-[#647681]">
+            <span className="truncate">{product.seller_name}</span>
+            <span className="shrink-0">{rating > 0 ? `★ ${rating.toFixed(1)}` : `${productStock(product) > 0 ? 'Tersedia' : 'Cek stok'}`}</span>
+          </div>
+          {product.distanceInKm != null && Number.isFinite(Number(product.distanceInKm)) && (
+            <p className="mt-1 truncate text-sm text-[#647681]">{product.seller_name}, {Number(product.distanceInKm).toFixed(1)} km</p>
+          )}
+        </div>
+      </Link>
+    </article>
+  );
 }
 
-ErrorBoundary.propTypes = {
+SearchProductCard.propTypes = {
+  product: PropTypes.object.isRequired,
+};
+
+function FilterCheckbox({ checked, onChange, children }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-[#526470]">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        className="h-4 w-4 accent-[#F47321] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] focus-visible:ring-offset-2"
+      />
+      <span>{children}</span>
+    </label>
+  );
+}
+
+FilterCheckbox.propTypes = {
+  checked: PropTypes.bool.isRequired,
+  onChange: PropTypes.func.isRequired,
   children: PropTypes.node.isRequired,
 };
 
-// Loading Indicator Component
-function LoadingIndicator() {
+function FilterControls({ categories, filters, onChange, hasDistance }) {
+  const setFilter = (name, value) => onChange({ ...filters, [name]: value });
+
   return (
-    <div className="flex flex-col items-center justify-center py-8">
-      <div className="w-8 h-8 rounded-full border-2 border-[#DCE3E9] border-t-[#F47321] animate-spin" />
-      <span className="mt-2 text-[#526470] text-xs font-bold uppercase tracking-wider">
-        Memuat Hasil...
-      </span>
+    <div className="space-y-5">
+      {categories.length > 0 && (
+        <fieldset>
+          <legend className="mb-2 text-sm font-bold text-[#24333C]">Kategori</legend>
+          <div className="max-h-44 space-y-0.5 overflow-y-auto pr-1">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-[#526470]">
+              <input type="radio" name="search-category" checked={!filters.categoryId} onChange={() => setFilter('categoryId', '')} className="h-3.5 w-3.5 accent-[#F47321] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]" />
+              <span>Semua kategori</span>
+            </label>
+            {categories.map((category) => (
+              <label key={category.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-[#526470]">
+                <input type="radio" name="search-category" checked={filters.categoryId === String(category.id)} onChange={() => setFilter('categoryId', String(category.id))} className="h-3.5 w-3.5 accent-[#F47321] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]" />
+                <span className="truncate">{category.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      <fieldset className="border-t border-[#E8EDF0] pt-4">
+        <legend className="mb-2 text-sm font-bold text-[#24333C]">Ketersediaan & promo</legend>
+        <FilterCheckbox checked={filters.stockOnly} onChange={(event) => setFilter('stockOnly', event.target.checked)}>Stok tersedia</FilterCheckbox>
+        <FilterCheckbox checked={filters.discountOnly} onChange={(event) => setFilter('discountOnly', event.target.checked)}>Sedang promo</FilterCheckbox>
+        <FilterCheckbox checked={filters.deliveryOnly} onChange={(event) => setFilter('deliveryOnly', event.target.checked)}>Bisa dikirim</FilterCheckbox>
+        <FilterCheckbox checked={filters.ratingFourPlus} onChange={(event) => setFilter('ratingFourPlus', event.target.checked)}>Rating 4 ke atas</FilterCheckbox>
+      </fieldset>
+
+      {hasDistance && (
+        <fieldset className="border-t border-[#E8EDF0] pt-4">
+          <legend className="mb-2 text-sm font-bold text-[#24333C]">Jarak dari Anda</legend>
+          {[
+            { value: '', label: 'Semua jarak' },
+            { value: '3', label: 'Hingga 3 km' },
+            { value: '5', label: 'Hingga 5 km' },
+          ].map((option) => (
+            <label key={option.value || 'all'} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-[#526470]">
+              <input type="radio" name="search-distance" checked={filters.distanceMax === option.value} onChange={() => setFilter('distanceMax', option.value)} className="h-3.5 w-3.5 accent-[#F47321] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]" />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
     </div>
   );
 }
 
-// Utility function to chunk array into groups of n
-const chunkArray = (array, size, isMobile = false) => {
-  if (isMobile && size > 2) {
-    size = 2;
-  }
-  const result = [];
-  for (let i = 0; i < array.length; i += size) {
-    result.push(array.slice(i, i + size));
-  }
-  return result;
+FilterControls.propTypes = {
+  categories: PropTypes.array.isRequired,
+  filters: PropTypes.object.isRequired,
+  onChange: PropTypes.func.isRequired,
+  hasDistance: PropTypes.bool,
 };
 
-// Utility function to capitalize first letter
-const capitalizeFirstLetter = (string) => {
-  if (!string) return 'Semua';
-  return string.charAt(0).toUpperCase() + string.slice(1);
-};
+function FilterSheet({
+  type,
+  onClose,
+  sort,
+  setSort,
+  filters,
+  setFilters,
+  categories,
+  hasDistance,
+  onReset,
+  onApply,
+}) {
+  const closeButtonRef = useRef(null);
 
-// Function to parse image URLs
-const parseImageUrls = (imageUrl) => {
-  const defaultImage = 'https://placehold.co/300x200?text=Product';
-
-  if (!imageUrl) {
-    return [defaultImage];
-  }
-
-  try {
-    // Handle array of URLs (e.g., images field from API)
-    if (Array.isArray(imageUrl)) {
-      const validUrls = imageUrl.filter(url => url && typeof url === 'string' && url.startsWith('http'));
-      return validUrls.length > 0 ? validUrls : [defaultImage];
-    }
-    // Handle single HTTP URL
-    if (typeof imageUrl === 'string' && imageUrl.startsWith('http')) {
-      return [imageUrl];
-    }
-    // Handle JSON string array
-    if (typeof imageUrl === 'string' && imageUrl.startsWith('[')) {
-      const parsed = JSON.parse(imageUrl);
-      if (Array.isArray(parsed)) {
-        const validUrls = parsed.filter(url => url && typeof url === 'string' && url.startsWith('http'));
-        return validUrls.length > 0 ? validUrls : [defaultImage];
+  useEffect(() => {
+    closeButtonRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key === 'Tab') {
+        const dialog = event.currentTarget.querySelector('[role="dialog"]');
+        const focusable = dialog?.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]');
+        if (!focusable?.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
-    }
-    // Handle unexpected cases
-    return [defaultImage];
-  } catch (e) {
-    return [defaultImage];
-  }
-};
-
-// Function to map and normalize product data
-const mapProducts = (products, seller = null) => {
-  return products.map((product) => {
-    const productImageSource = product.images || product.product_image_url || product.image ||
-      (Array.isArray(product.variants) && product.variants.length > 0 && product.variants[0].variant_image_url
-        ? product.variants[0].variant_image_url
-        : null);
-    const productImages = parseImageUrls(productImageSource);
-
-    return {
-      ...product,
-      id: product.id,
-      product_name: product.product_name || product.name || 'Unnamed Product',
-      price: product.finalPrice || product.product_price || 0,
-      originalPrice: product.product_price || 0,
-      discountPercentage: product.discountPercentage || product.applied_discount || 0,
-      stock: product.finalStock || product.stock || product.total_stock || 0,
-      sold: product.terjual || product.sold || 0,
-      average_rating: product.avg_rating || product.average_rating || null,
-      total_reviews: product.total_reviews || 0,
-      images: productImages,
-      keywords: product.keywords || [],
-      variants: Array.isArray(product.variants)
-        ? product.variants.map((variant) => {
-          const variantImages = parseImageUrls(
-            variant.variant_image_url ||
-            variant.image ||
-            productImages[0] ||
-            'https://placehold.co/300x200?text=Product'
-          );
-          return {
-            ...variant,
-            id: variant.id,
-            variant_name: variant.variant_name || variant.name || 'Varian Tanpa Nama',
-            variant_price: variant.final_price || variant.variant_price || product.product_price || 0,
-            original_price: variant.original_price || variant.variant_price || product.product_price || 0,
-            variant_stock: variant.variant_stock || variant.stock || 0,
-            images: variantImages,
-          };
-        })
-        : [],
-      distanceInKm: seller ? seller.distanceInKm : product.distanceInKm ? parseFloat(product.distanceInKm.toFixed(1)) : null,
-      seller_name: seller ? seller.store_name : product.seller_name || 'Toko Tidak Diketahui',
     };
-  });
-};
-
-// Function to flatten products from search results
-const flattenProducts = (results) => {
-  const allProducts = [];
-  results.forEach((item) => {
-    if (item.type === 'seller' && item.products && item.products.length > 0) {
-      allProducts.push(...mapProducts(item.products, item));
-    } else if (item.type === 'product') {
-      allProducts.push(mapProducts([item])[0]);
-    }
-  });
-  const uniqueProducts = Array.from(
-    new Map(allProducts.map((product) => [product.id, product])).values()
-  );
-  return uniqueProducts;
-};
-
-// Seller Results Component
-function SellerResults({ sellers, isLoading, hasMore, lastResultElementRef, filterType }) {
-  const isMobile = window.innerWidth < 640;
-
-  if (filterType !== 'seller') return null;
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
 
   return (
-    <div className="mt-8 mb-8">
-      {isLoading && !sellers.length ? (
-        <div className="grid grid-cols-1 gap-6 sm:gap-8">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <SkeletonSellerCard key={`seller-skeleton-${index}`} />
-          ))}
+    <div className="fixed inset-0 z-[70] flex items-end bg-[#24333C]/60 md:hidden" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section role="dialog" aria-modal="true" aria-labelledby="search-sheet-title" className="max-h-[86dvh] w-full overscroll-contain overflow-hidden rounded-t-2xl bg-white shadow-2xl">
+        <header className="flex items-center justify-between border-b border-[#E8EDF0] px-4 py-3.5">
+          <div className="flex items-center gap-2">
+            <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Tutup panel" className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md text-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <h2 id="search-sheet-title" className="text-base font-bold text-[#24333C]">{type === 'sort' ? 'Urutkan' : 'Filter Produk'}</h2>
+          </div>
+          <button type="button" onClick={onReset} className="min-h-11 cursor-pointer px-2 text-sm font-bold text-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]">Reset</button>
+        </header>
+
+        <div className="max-h-[calc(86dvh-126px)] overscroll-contain overflow-y-auto px-4 py-3">
+          {type === 'sort' ? (
+            <fieldset>
+              <legend className="sr-only">Pilih urutan hasil</legend>
+              {SORT_OPTIONS.map((option) => (
+                <label key={option.value} className="flex min-h-[52px] cursor-pointer items-center justify-between border-b border-[#EEF1F3] text-sm text-[#24333C]">
+                  <span>{option.label}</span>
+                  <input type="radio" name="search-sort-sheet" checked={sort === option.value} onChange={() => setSort(option.value)} className="h-5 w-5 accent-[#F47321] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]" />
+                </label>
+              ))}
+            </fieldset>
+          ) : (
+            <FilterControls categories={categories} filters={filters} onChange={setFilters} hasDistance={hasDistance} />
+          )}
         </div>
-      ) : sellers.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 sm:gap-8">
-          {sellers.map((seller, index) => {
-            if (!seller.store_name || seller.store_name === 'Toko Tidak Diketahui') {
-              return null;
-            }
-            const isLastElement = sellers.length === index + 1;
-            return (
-              <div
-                key={`seller-${seller.id}`}
-                ref={isLastElement && hasMore ? lastResultElementRef : null}
-                className="w-full"
-              >
-                <ErrorBoundary>
-                  <Suspense fallback={<SkeletonSellerCard />}>
-                    <SellerDesign
-                      seller={{
-                        ...seller,
-                        average_rating: seller.average_rating || null,
-                        total_reviews: seller.total_reviews || 0,
-                        total_followers: seller.total_followers || 0,
-                        total_sold: seller.total_sold || 0,
-                      }}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="text-center text-gray-500 font-poppins py-4">
-          Tidak ada toko ditemukan
-        </div>
-      )}
+
+        <footer className="border-t border-[#E8EDF0] bg-white px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+          <button type="button" onClick={onApply} className="min-h-11 w-full cursor-pointer rounded-lg bg-[#24333C] px-4 text-sm font-bold text-white hover:bg-[#344955] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]">
+            {type === 'sort' ? 'Terapkan urutan' : 'Tampilkan hasil'}
+          </button>
+        </footer>
+      </section>
     </div>
   );
 }
 
-SellerResults.propTypes = {
-  sellers: PropTypes.array.isRequired,
-  isLoading: PropTypes.bool.isRequired,
-  hasMore: PropTypes.bool.isRequired,
-  lastResultElementRef: PropTypes.func,
-  filterType: PropTypes.oneOf(['product', 'seller', 'all']).isRequired,
+FilterSheet.propTypes = {
+  type: PropTypes.oneOf(['sort', 'filter']).isRequired,
+  onClose: PropTypes.func.isRequired,
+  sort: PropTypes.string.isRequired,
+  setSort: PropTypes.func.isRequired,
+  filters: PropTypes.object.isRequired,
+  setFilters: PropTypes.func.isRequired,
+  categories: PropTypes.array.isRequired,
+  hasDistance: PropTypes.bool,
+  onReset: PropTypes.func.isRequired,
+  onApply: PropTypes.func.isRequired,
 };
 
-// Product Results Component
-function ProductResults({ products, isLoading, hasMore, lastResultElementRef, filterType }) {
-  const isMobile = window.innerWidth < 640;
-  const productChunks = chunkArray(products, isMobile ? 2 : 4, isMobile);
-
-  if (filterType !== 'product') return null;
-
+function ProductSkeletonGrid() {
   return (
-    <div>
-      {isLoading && !products.length ? (
-        <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {Array.from({ length: isMobile ? 2 : 4 }).map((_, index) => (
-            <div key={`product-skeleton-${index}`} className="w-full min-w-0">
-              <SkeletonProductCard />
-            </div>
-          ))}
+    <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+      {Array.from({ length: 8 }).map((_, index) => (
+        <div key={index} className="min-w-0 overflow-hidden rounded-xl border border-[#DDE5EA] bg-white">
+          <div className="aspect-[4/3] animate-pulse bg-[#F8FAFC] motion-reduce:animate-none md:aspect-[2.15/1]" />
+          <div className="space-y-2 p-3"><div className="h-3 w-20 animate-pulse rounded bg-[#F8FAFC] motion-reduce:animate-none" /><div className="h-4 animate-pulse rounded bg-[#F8FAFC] motion-reduce:animate-none" /><div className="h-4 w-24 animate-pulse rounded bg-[#F8FAFC] motion-reduce:animate-none" /></div>
         </div>
-      ) : products.length > 0 ? (
-        <div className="flex flex-col gap-5">
-          {productChunks.map((chunk, chunkIndex) => (
-            <div
-              key={`product-chunk-${chunkIndex}`}
-              className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
-            >
-              {chunk.map((product, index) => {
-                const isLastElement = chunkIndex === productChunks.length - 1 && index === chunk.length - 1;
-                return (
-                  <div
-                    key={`product-${product.id}`}
-                    ref={isLastElement && hasMore ? lastResultElementRef : null}
-                    className="w-full min-w-0"
-                  >
-                    <ErrorBoundary>
-                      <Suspense fallback={<SkeletonProductCard />}>
-                        <ProductDesign product={product} isUnderSeller={false} />
-                      </Suspense>
-                    </ErrorBoundary>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="text-center text-gray-500 font-poppins py-4">
-          Tidak ada produk ditemukan
-        </div>
-      )}
-    </div>
-  );
-}
-
-ProductResults.propTypes = {
-  products: PropTypes.array.isRequired,
-  isLoading: PropTypes.bool.isRequired,
-  hasMore: PropTypes.bool.isRequired,
-  lastResultElementRef: PropTypes.func,
-  filterType: PropTypes.oneOf(['product', 'seller', 'all']).isRequired,
-};
-
-// Combined Results Component for "Semua" filter
-function CombinedResults({ sellers, isLoading, hasMore, lastResultElementRef, allProducts }) {
-  const isMobile = window.innerWidth < 640;
-
-  return (
-    <div className="mt-8">
-      {isLoading && !sellers.length && !allProducts.length ? (
-        <div className="space-y-8">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={`seller-skeleton-group-${index}`}>
-              <SkeletonSellerCard />
-              <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {Array.from({ length: isMobile ? 2 : 4 }).map((_, idx) => (
-                  <div key={`product-skeleton-${idx}`} className="w-full min-w-0">
-                    <SkeletonProductCard />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : sellers.length > 0 || allProducts.length > 0 ? (
-        <div className="space-y-8">
-          {sellers.map((seller, index) => {
-            if (!seller.store_name || seller.store_name === 'Toko Tidak Diketahui') {
-              return null;
-            }
-            const sellerProducts = allProducts.filter(
-              (product) => product.seller_name === seller.store_name
-            );
-            const productChunks = chunkArray(sellerProducts, isMobile ? 2 : 4, isMobile);
-            const isLastSeller = sellers.length === index + 1;
-            const isLastElement = isLastSeller && (!sellerProducts.length || productChunks.length === 0);
-
-            return (
-              <div key={`seller-group-${seller.id}`} className="space-y-4">
-                <div
-                  ref={isLastElement && hasMore ? lastResultElementRef : null}
-                  className="w-full"
-                >
-                  <ErrorBoundary>
-                    <Suspense fallback={<SkeletonSellerCard />}>
-                      <SellerDesign
-                        seller={{
-                          ...seller,
-                          average_rating: seller.average_rating || null,
-                          total_reviews: seller.total_reviews || 0,
-                          total_followers: seller.total_followers || 0,
-                          total_sold: seller.total_sold || 0,
-                        }}
-                      />
-                    </Suspense>
-                  </ErrorBoundary>
-                </div>
-                {sellerProducts.length > 0 ? (
-                  <div className="flex flex-col gap-6">
-                    {productChunks.map((chunk, chunkIndex) => (
-                      <div
-                        key={`product-chunk-${seller.id}-${chunkIndex}`}
-                        className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
-                      >
-                        {chunk.map((product, idx) => {
-                          const isLastProduct = isLastSeller && chunkIndex === productChunks.length - 1 && idx === chunk.length - 1;
-                          return (
-                            <div
-                              key={`product-${product.id}`}
-                              ref={isLastProduct && hasMore ? lastResultElementRef : null}
-                              className="w-full min-w-0"
-                            >
-                              <ErrorBoundary>
-                                <Suspense fallback={<SkeletonProductCard />}>
-                                  <ProductDesign product={product} isUnderSeller={true} />
-                                </Suspense>
-                              </ErrorBoundary>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center text-gray-500 font-poppins py-4">
-                    Tidak ada produk untuk toko ini
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          {allProducts
-            .filter((product) => !sellers.some((seller) => seller.store_name === product.seller_name))
-            .length > 0 && (
-              <div className="space-y-4">
-                {chunkArray(
-                  allProducts.filter(
-                    (product) => !sellers.some((seller) => seller.store_name === product.seller_name)
-                  ),
-                  isMobile ? 2 : 4,
-                  isMobile
-                ).map((chunk, chunkIndex) => (
-                  <div
-                    key={`product-chunk-standalone-${chunkIndex}`}
-                    className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
-                  >
-                    {chunk.map((product, idx) => {
-                      const isLastProduct = chunkIndex === chunk.length - 1 && idx === chunk.length - 1;
-                      return (
-                        <div
-                          key={`product-${product.id}`}
-                          ref={isLastProduct && hasMore ? lastResultElementRef : null}
-                          className="w-full min-w-0"
-                        >
-                          <ErrorBoundary>
-                            <Suspense fallback={<SkeletonProductCard />}>
-                              <ProductDesign product={product} isUnderSeller={false} />
-                            </Suspense>
-                          </ErrorBoundary>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            )}
-        </div>
-      ) : (
-        <div className="text-center text-gray-500 font-poppins py-4">
-          Tidak ada toko atau produk ditemukan
-        </div>
-      )}
-    </div>
-  );
-}
-
-CombinedResults.propTypes = {
-  sellers: PropTypes.array.isRequired,
-  isLoading: PropTypes.bool.isRequired,
-  hasMore: PropTypes.bool.isRequired,
-  lastResultElementRef: PropTypes.func,
-  allProducts: PropTypes.array.isRequired,
-};
-
-
-function FilterBar({ filterType, setFilterType }) {
-  return (
-    <div className="bg-white border border-[#DCE3E9] rounded-xl p-3 flex flex-wrap gap-2">
-      {[
-        { id: 'all', label: 'Semua' },
-        { id: 'seller', label: 'Toko UMKM' },
-        { id: 'product', label: 'Produk' },
-      ].map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          className={`px-4 py-1.5 rounded-[8px] text-xs font-bold border transition-colors cursor-pointer ${
-            filterType === tab.id
-              ? 'bg-[#24333C] border-[#24333C] text-[#FFEEB3]'
-              : 'bg-white border-[#DCE3E9] text-[#24333C] hover:border-[#24333C]'
-          }`}
-          onClick={() => setFilterType(tab.id)}
-        >
-          {tab.label}
-        </button>
       ))}
     </div>
   );
 }
 
-FilterBar.propTypes = {
-  filterType: PropTypes.oneOf(['product', 'seller', 'all']).isRequired,
-  setFilterType: PropTypes.func.isRequired,
-};
-
-// Helper to normalize search items
-const mapSearchItem = (item) => {
-  if (item.type === 'seller') {
-    return {
-      ...item,
-      products: mapProducts(item.products || [], item),
-      is_delivery_available: item.is_delivery_available,
-      delivery_fee: item.delivery_fee,
-      business_name: item.business_name,
-      kabupaten: item.kabupaten,
-      kecamatan: item.kecamatan,
-      kelurahan: item.kelurahan,
-      average_rating: item.average_rating || null,
-      total_reviews: item.total_reviews || 0,
-      total_followers: item.total_followers || 0,
-      total_sold: item.total_sold || 0,
-    };
-  }
-  return mapProducts([item])[0];
-};
-
-// Hasil Search Component
 function HasilSearch() {
-  const [searchResults, setSearchResults] = useState([]);
-  const [isResultsVisible, setIsResultsVisible] = useState(true);
-  const [, setPagination] = useState({ limit: 20, offset: 0 });
-  const [hasMore, setHasMore] = useState(false);
-  const [, setCurrentQuery] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [filterType, setFilterType] = useState('all');
-  const [decodedQuery, setDecodedQuery] = useState('');
-  const [, setIsMobile] = useState(window.innerWidth < 640);
-  const observer = useRef();
-  const isLoadingMoreRef = useRef(false);
   const location = useLocation();
   const { productName, query } = useParams();
+  const initialType = location.state?.suggestionType === 'seller' ? 'seller' : 'product';
+  const [resultType, setResultType] = useState(initialType);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [products, setProducts] = useState([]);
+  const [sellers, setSellers] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const currentPage = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [draftFilters, setDraftFilters] = useState(DEFAULT_FILTERS);
+  const [sort, setSort] = useState('relevance');
+  const [draftSort, setDraftSort] = useState('relevance');
+  const [sheetType, setSheetType] = useState('');
+  const sheetTriggerRef = useRef(null);
+  const resultsHeadingRef = useRef(null);
+  const routeStateType = location.state?.suggestionType;
+  const previousRouteRef = useRef({
+    pathname: location.pathname,
+    productName,
+    query,
+    routeStateType,
+  });
+
+  const decodedQuery = useMemo(() => {
+    try {
+      return decodeURIComponent(query || '');
+    } catch {
+      return query || '';
+    }
+  }, [query]);
+  const searchQuery = productName && productName !== 'all' ? productName : decodedQuery;
 
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 640);
+    let active = true;
+    getAllCategories()
+      .then((response) => {
+        if (!active) return;
+        setCategories(Array.isArray(response?.categories) ? response.categories.filter((item) => item?.id && item?.name) : []);
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      })
+      .finally(() => {
+        if (active) setCategoriesLoading(false);
+      });
+    return () => {
+      active = false;
     };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const handleSearch = useHandleSearch(
-    setCurrentQuery,
-    setSearchResults,
-    setIsResultsVisible,
-    setPagination,
-    setHasMore,
-    20
-  );
+  useEffect(() => {
+    let active = true;
+    const loadResults = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const offset = (currentPage - 1) * PAGE_SIZE;
+        if (resultType === 'seller') {
+          const response = await searchSellers({ query: searchQuery, limit: PAGE_SIZE + 1, offset });
+          if (!active) return;
+          const rows = Array.isArray(response.sellers)
+            ? response.sellers
+                .filter((seller) => seller?.id && (seller?.store_name || seller?.business_name || seller?.name))
+                .map((seller) => ({ ...seller, store_name: seller.store_name || seller.business_name || seller.name }))
+            : [];
+          setSellers(rows.slice(0, PAGE_SIZE));
+          setProducts([]);
+          setHasNextPage(rows.length > PAGE_SIZE);
+        } else {
+          const response = await searchProducts({ query: searchQuery, limit: PAGE_SIZE + 1, offset });
+          if (!active) return;
+          const rows = Array.isArray(response.products) ? response.products.filter((product) => product?.id && product?.product_name).map(normalizeProduct) : [];
+          setProducts(rows.slice(0, PAGE_SIZE));
+          setSellers([]);
+          setHasNextPage(rows.length > PAGE_SIZE);
+        }
+      } catch (loadError) {
+        if (!active) return;
+        setProducts([]);
+        setSellers([]);
+        setHasNextPage(false);
+        setError(loadError?.error || loadError?.message || 'Hasil pencarian belum dapat dimuat. Coba lagi.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    if (searchQuery.trim()) loadResults();
+    else {
+      setProducts([]);
+      setSellers([]);
+      setHasNextPage(false);
+      setLoading(false);
+    }
+    return () => {
+      active = false;
+    };
+  }, [searchQuery, resultType, currentPage, reloadKey]);
 
   useEffect(() => {
-    const newDecodedQuery = query ? decodeURIComponent(query) : '';
-    setDecodedQuery(newDecodedQuery);
+    const nextRoute = { pathname: location.pathname, productName, query, routeStateType };
+    const previousRoute = previousRouteRef.current;
+    const routeChanged = Object.keys(nextRoute).some((key) => nextRoute[key] !== previousRoute[key]);
+    if (!routeChanged) return;
+    previousRouteRef.current = nextRoute;
 
-    if (!query) {
-      setSearchResults([]);
-      setIsResultsVisible(true);
-      setHasMore(false);
-      setLoading(false);
-      return;
+    setResultType(routeStateType === 'seller' ? 'seller' : 'product');
+    setSearchParams((current) => {
+      if (current.has('page')) current.delete('page');
+      return current;
+    }, { replace: true });
+    setFilters(DEFAULT_FILTERS);
+    setDraftFilters(DEFAULT_FILTERS);
+  }, [location.pathname, productName, query, routeStateType, setSearchParams]);
+
+  const hasDistance = (resultType === 'product' ? products : sellers).some((item) => Number.isFinite(Number(item.distanceInKm)) && item.distanceInKm !== null);
+  const filteredProducts = useMemo(() => {
+    const filtered = products.filter((product) => {
+      if (filters.categoryId && String(product.category_id) !== filters.categoryId) return false;
+      if (filters.stockOnly && productStock(product) <= 0) return false;
+      if (filters.discountOnly && !(Number(product.discountPercentage) > 0)) return false;
+      if (filters.deliveryOnly && !product.is_delivery_available) return false;
+      if (filters.ratingFourPlus && Number(product.avg_rating || 0) < 4) return false;
+      if (filters.distanceMax && (product.distanceInKm == null || Number(product.distanceInKm) > Number(filters.distanceMax))) return false;
+      return true;
+    });
+
+    const sorted = [...filtered];
+    if (sort === 'price-asc') sorted.sort((a, b) => Number(a.finalPrice) - Number(b.finalPrice));
+    if (sort === 'price-desc') sorted.sort((a, b) => Number(b.finalPrice) - Number(a.finalPrice));
+    if (sort === 'reviews') sorted.sort((a, b) => Number(b.total_reviews || 0) - Number(a.total_reviews || 0));
+    if (sort === 'newest') sorted.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    return sorted;
+  }, [products, filters, sort]);
+
+  const openSheet = (type, event) => {
+    sheetTriggerRef.current = event.currentTarget;
+    setDraftFilters(filters);
+    setDraftSort(sort);
+    setSheetType(type);
+  };
+  const closeSheet = useCallback(() => {
+    setDraftFilters(filters);
+    setDraftSort(sort);
+    setSheetType('');
+    requestAnimationFrame(() => sheetTriggerRef.current?.focus());
+  }, [filters, sort]);
+  const applySheet = useCallback(() => {
+    setFilters(draftFilters);
+    setSort(draftSort);
+    setSheetType('');
+    requestAnimationFrame(() => sheetTriggerRef.current?.focus());
+  }, [draftFilters, draftSort]);
+  const resetFilters = () => {
+    setDraftFilters(DEFAULT_FILTERS);
+    setDraftSort('relevance');
+    if (!sheetType) {
+      setFilters(DEFAULT_FILTERS);
+      setSort('relevance');
     }
+  };
+  const changePage = (nextPage) => {
+    if (nextPage < 1 || (nextPage > currentPage && !hasNextPage)) return;
+    setSearchParams((current) => {
+      if (nextPage === 1) current.delete('page');
+      else current.set('page', String(nextPage));
+      return current;
+    });
+    requestAnimationFrame(() => resultsHeadingRef.current?.focus());
+  };
+  const retrySearch = () => setReloadKey((value) => value + 1);
+  const changeResultType = (nextType) => {
+    if (nextType === resultType) return;
+    setResultType(nextType);
+    setSearchParams((current) => {
+      current.delete('page');
+      return current;
+    }, { replace: true });
+    setFilters(DEFAULT_FILTERS);
+  };
 
-        setLoading(true);
-        let isCancelled = false;
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
-        // Use pre-loaded selectedItem or searchResults from location.state if available
-        if (location.state?.selectedItem) {
-          const { selectedItem, searchResults: initialResults } = location.state;
-          if (selectedItem.type === 'seller' && selectedItem.id && selectedItem.id !== 'search' && selectedItem.store_name) {
-            setSearchResults([mapSearchItem(selectedItem)]);
-            setIsResultsVisible(true);
-            setHasMore(false);
-            setLoading(false);
-            return;
-          } else if (selectedItem.type === 'product' && selectedItem.id && selectedItem.product_name) {
-            setSearchResults([mapSearchItem(selectedItem)]);
-            setIsResultsVisible(true);
-            setHasMore(false);
-            setLoading(false);
-            return;
-          } else if (Array.isArray(initialResults) && initialResults.length > 0) {
-            const mapped = initialResults
-              .filter((item) => (item.type === 'seller' ? item.id && item.store_name : item.id && item.product_name))
-              .map(mapSearchItem);
-            setSearchResults(mapped);
-            setIsResultsVisible(true);
-            setHasMore(initialResults.length >= 20);
-            setLoading(false);
-            return;
-          }
-            }
-
-            const performSearch = async () => {
-              try {
-                let type = 'all';
-                if (location.pathname.startsWith('/seller')) {
-                  type = 'seller';
-                } else if (productName && productName !== 'all') {
-                  type = 'product';
-                }
-
-            const searchQuery = type === 'product' ? productName : newDecodedQuery;
-            const response = await handleSearch(searchQuery, '', type, false);
-
-            if (isCancelled) return;
-
-            if (response && response.length > 0) {
-              const mappedResults = response
-                .filter((item) => {
-                  if (item.type === 'seller') return item.id && item.store_name;
-                  return item.type === 'product' && item.id && item.product_name;
-                })
-            .map(mapSearchItem);
-
-              setSearchResults(mappedResults);
-            } else {
-              setSearchResults([]);
-            }
-          } catch (err) {
-            if (!isCancelled) {
-              setSearchResults([]);
-            }
-          } finally {
-            if (!isCancelled) {
-              setLoading(false);
-            }
-          }
-        };
-
-        performSearch();
-
-        return () => {
-          isCancelled = true;
-        };
-      }, [location.pathname, productName, query, handleSearch]);
-
-  const handleLoadMore = useCallback(async () => {
-    if (!hasMore || isLoadingMoreRef.current || loading || loadingMore || !decodedQuery) {
-      return;
-    }
-    isLoadingMoreRef.current = true;
-    setLoadingMore(true);
-    try {
-      let type = 'all';
-      if (location.pathname.startsWith('/seller')) {
-        type = 'seller';
-      } else if (productName && productName !== 'all') {
-        type = 'product';
-      }
-      const searchQuery = type === 'product' ? productName : decodedQuery;
-      const moreResults = await handleSearch(searchQuery, '', type, true);
-
-      if (moreResults && moreResults.length > 0) {
-        const mappedMore = moreResults
-          .filter((item) => {
-            if (item.type === 'seller') return item.id && item.store_name;
-            return item.type === 'product' && item.id && item.product_name;
-          })
-          .map(mapSearchItem);
-
-  setSearchResults((prev) => {
-    const existingIds = new Set(prev.map((p) => `${p.type}-${p.id}`));
-    const uniqueMore = mappedMore.filter((p) => !existingIds.has(`${p.type}-${p.id}`));
-    return [...prev, ...uniqueMore];
-  });
-}
-} catch (err) {
-  console.error('Error loading more search results:', err);
-} finally {
-  isLoadingMoreRef.current = false;
-  setLoadingMore(false);
-}
-  }, [hasMore, loading, loadingMore, decodedQuery, location.pathname, productName, handleSearch]);
-
-const lastResultElementRef = useCallback(
-  (node) => {
-    if (loading || loadingMore || !hasMore) return;
-    if (observer.current) observer.current.disconnect();
-    observer.current = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && hasMore && !isLoadingMoreRef.current) {
-          handleLoadMore();
-        }
-      });
-    if (node) observer.current.observe(node);
-  },
-  [loading, loadingMore, hasMore, handleLoadMore]
-);
-
-const sellers = searchResults.filter((item) => item.type === 'seller');
-const allProducts = flattenProducts(searchResults);
-
-return (
-  <HelmetProvider>
-    <Helmet>
-      <title>Hasil Pencarian: {capitalizeFirstLetter(decodedQuery || 'Semua')} - CIHUY STORE</title>
-      <meta name="description" content={`Temukan hasil pencarian untuk ${decodedQuery || 'semua'} di CIHUY STORE.`} />
-    </Helmet>
-    <div className="min-h-screen bg-[#FFFDF7] text-[#24333C] px-4 sm:px-6 lg:px-8 py-6">
-      <div className="max-w-7xl mx-auto space-y-5">
-        <FilterBar filterType={filterType} setFilterType={setFilterType} />
-        {decodedQuery && (
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#24333C]">
-            Hasil Pencarian: <span className="text-[#F47321]">{capitalizeFirstLetter(decodedQuery)}</span>
-          </h1>
-        )}
-      {isResultsVisible ? (
-        <>
-          {filterType === 'all' && (
-            <CombinedResults
-              sellers={sellers}
-              isLoading={loading}
-              hasMore={hasMore}
-              lastResultElementRef={lastResultElementRef}
-              allProducts={allProducts}
-            />
-          )}
-          {filterType === 'seller' && (
-            <SellerResults
-              sellers={sellers}
-              isLoading={loading}
-              hasMore={hasMore}
-              lastResultElementRef={lastResultElementRef}
-              filterType={filterType}
-            />
-          )}
-          {filterType === 'product' && (
-            <ProductResults
-              products={allProducts}
-              isLoading={loading}
-              hasMore={hasMore}
-              lastResultElementRef={lastResultElementRef}
-              filterType={filterType}
-            />
-          )}
-            { loadingMore && <LoadingIndicator />}
-          {!loading && sellers.length === 0 && allProducts.length === 0 && (
-            <div className="text-center text-gray-500 font-poppins py-10">
-              Tidak ada hasil pencarian
-            </div>
-          )}
-        </>
-        ) : (
-          <div className="bg-white border border-[#DCE3E9] rounded-2xl text-center text-[#526470] text-sm font-semibold py-10">
-            Tidak ada hasil pencarian
+  return (
+    <HelmetProvider>
+      <Helmet>
+        <title>Hasil Pencarian: {decodedQuery || 'Produk UMKM'} | CIHUY STORE</title>
+        <meta name="description" content={`Temukan produk dan toko UMKM untuk ${decodedQuery || 'kebutuhan Anda'} di CIHUY STORE.`} />
+      </Helmet>
+      <main className="min-h-screen bg-[#FFFDF7] px-3 pt-4 pb-24 text-[#24333C] md:px-6 md:py-6 md:pb-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-3 flex items-center justify-between gap-3 md:mb-5">
+            <h1 ref={resultsHeadingRef} tabIndex={-1} className="min-w-0 text-sm font-extrabold text-[#24333C] focus:outline-none sm:text-lg">
+              {resultType === 'seller' ? 'Toko UMKM' : 'Katalog Produk UMKM'}
+              {decodedQuery && <span className="font-semibold">: {decodedQuery}</span>}
+              {!loading && <span className="ml-1 font-semibold text-[#647681]">({resultType === 'seller' ? sellers.length : filteredProducts.length} ditampilkan)</span>}
+            </h1>
+            {resultType === 'product' && (
+              <label className="hidden shrink-0 items-center gap-2 text-sm text-[#526470] md:flex">
+                Urutkan:
+                <select value={sort} onChange={(event) => setSort(event.target.value)} className="min-h-9 cursor-pointer rounded-lg border border-[#DDE5EA] bg-white px-2 font-semibold text-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]">
+                  {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </label>
+            )}
           </div>
-        )}
-      </div>
-    </div>
-  </HelmetProvider>
-);
+
+          <div className="mb-3 flex border-b border-[#DDE5EA] md:hidden" role="group" aria-label="Jenis hasil pencarian">
+            {[
+              { id: 'product', label: 'Produk' },
+              { id: 'seller', label: 'Toko' },
+            ].map((tab) => (
+              <button key={tab.id} type="button" aria-pressed={resultType === tab.id} onClick={() => changeResultType(tab.id)} className={`min-h-11 flex-1 cursor-pointer border-b-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F47321] ${resultType === tab.id ? 'border-[#F47321] text-[#24333C]' : 'border-transparent text-[#647681]'}`}>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1 md:hidden">
+            {resultType === 'product' && (
+              <>
+                <button type="button" aria-pressed={filters.discountOnly} onClick={() => setFilters((current) => ({ ...current, discountOnly: !current.discountOnly }))} className={`min-h-11 shrink-0 cursor-pointer rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] ${filters.discountOnly ? 'border-[#24333C] bg-[#FFEEB3]' : 'border-[#DDE5EA] bg-white'}`}>Promo</button>
+                <button type="button" aria-pressed={filters.stockOnly} onClick={() => setFilters((current) => ({ ...current, stockOnly: !current.stockOnly }))} className={`min-h-11 shrink-0 cursor-pointer rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] ${filters.stockOnly ? 'border-[#24333C] bg-[#FFEEB3]' : 'border-[#DDE5EA] bg-white'}`}>Stok tersedia</button>
+                <button type="button" aria-pressed={filters.ratingFourPlus} onClick={() => setFilters((current) => ({ ...current, ratingFourPlus: !current.ratingFourPlus }))} className={`min-h-11 shrink-0 cursor-pointer rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] ${filters.ratingFourPlus ? 'border-[#24333C] bg-[#FFEEB3]' : 'border-[#DDE5EA] bg-white'}`}>Rating 4+</button>
+              </>
+            )}
+            {resultType === 'product' && (
+              <>
+                <button type="button" onClick={(event) => openSheet('sort', event)} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#DDE5EA] bg-white px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]">
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" /> Urutkan
+                </button>
+                <button type="button" onClick={(event) => openSheet('filter', event)} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#DDE5EA] bg-white px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]">
+                  <Filter className="h-3.5 w-3.5" aria-hidden="true" /> Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[180px_minmax(0,1fr)] md:gap-5">
+            {resultType === 'product' && (
+              <aside className="hidden self-start rounded-xl border border-[#DDE5EA] bg-white p-3 md:block">
+                <div className="mb-4 flex items-center justify-between border-b border-[#E8EDF0] pb-3">
+                  <h2 className="text-sm font-extrabold">Filter Produk</h2>
+                  <button type="button" onClick={resetFilters} className="cursor-pointer text-sm font-bold text-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]">Reset</button>
+                </div>
+                {categoriesLoading ? (
+                  <div className="space-y-2" aria-label="Memuat kategori">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-4 animate-pulse rounded bg-[#F8FAFC] motion-reduce:animate-none" />)}</div>
+                ) : categories.length > 0 ? (
+                  <FilterControls categories={categories} filters={filters} onChange={setFilters} hasDistance={hasDistance} />
+                ) : (
+                  <div className="flex items-start gap-2 text-sm text-[#647681]"><CircleHelp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Filter kategori belum tersedia.</div>
+                )}
+              </aside>
+            )}
+
+            <section aria-label="Hasil pencarian" aria-busy={loading} className="min-w-0">
+              {loading ? (
+                resultType === 'product' ? <ProductSkeletonGrid /> : <div className="grid gap-4">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-36 animate-pulse rounded-xl bg-white motion-reduce:animate-none" />)}</div>
+              ) : !searchQuery.trim() ? (
+                <div className="rounded-xl border border-[#DDE5EA] bg-white px-5 py-12 text-center">
+                  <Search className="mx-auto h-7 w-7 text-[#8EA8C3]" aria-hidden="true" />
+                  <h2 className="mt-3 font-bold">Cari produk dan toko lokal</h2>
+                  <p className="mt-1 text-sm text-[#647681]">Masukkan nama produk, kategori, atau toko pada kolom pencarian.</p>
+                </div>
+              ) : error ? (
+                <div role="alert" className="rounded-xl border border-[#F47321] bg-white px-5 py-10 text-center">
+                  <h2 className="font-bold text-[#24333C]">Hasil belum bisa dimuat</h2>
+                  <p className="mt-1 text-sm text-[#647681]">{error}</p>
+                  <button type="button" onClick={retrySearch} className="mt-4 min-h-11 cursor-pointer rounded-lg bg-[#24333C] px-4 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]">Coba lagi</button>
+                </div>
+              ) : resultType === 'seller' ? (
+                sellers.length > 0 ? (
+                  <div className="space-y-3">
+                    {sellers.map((seller) => <Suspense key={seller.id} fallback={<div className="h-36 animate-pulse rounded-xl bg-white motion-reduce:animate-none" />}><SellerDesign seller={seller} /></Suspense>)}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-[#DDE5EA] bg-white px-5 py-12 text-center">
+                    <Search className="mx-auto h-7 w-7 text-[#8EA8C3]" aria-hidden="true" />
+                    <h2 className="mt-3 font-bold">Toko belum ditemukan</h2>
+                    <p className="mt-1 text-sm text-[#647681]">Coba kata pencarian lain untuk menemukan penjual lokal.</p>
+                  </div>
+                )
+              ) : filteredProducts.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+                  {filteredProducts.map((product) => <SearchProductCard key={product.id} product={product} />)}
+                </div>
+              ) : products.length > 0 ? (
+                <div className="rounded-xl border border-[#DDE5EA] bg-white px-5 py-12 text-center">
+                  <Filter className="mx-auto h-7 w-7 text-[#8EA8C3]" aria-hidden="true" />
+                  <h2 className="mt-3 font-bold">Tidak ada produk yang cocok dengan filter ini</h2>
+                  <p className="mt-1 text-sm text-[#647681]">Hapus atau ubah filter untuk melihat produk lainnya.</p>
+                  <button type="button" onClick={resetFilters} className="mt-4 min-h-11 cursor-pointer rounded-lg border border-[#DDE5EA] px-4 text-sm font-bold hover:border-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]">Hapus filter</button>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[#DDE5EA] bg-white px-5 py-12 text-center">
+                  <Search className="mx-auto h-7 w-7 text-[#8EA8C3]" aria-hidden="true" />
+                  <h2 className="mt-3 font-bold">Produk belum ditemukan</h2>
+                  <p className="mt-1 text-sm text-[#647681]">Periksa ejaan atau coba kata pencarian yang lebih umum.</p>
+                </div>
+              )}
+
+              {!loading && !error && (currentPage > 1 || hasNextPage) && (
+                <Pagination currentPage={currentPage} hasNextPage={hasNextPage} onPageChange={changePage} className="mt-4" />
+              )}
+            </section>
+          </div>
+        </div>
+      </main>
+
+      {sheetType && (
+        <FilterSheet
+          type={sheetType}
+          onClose={closeSheet}
+          onApply={applySheet}
+          sort={draftSort}
+          setSort={setDraftSort}
+          filters={draftFilters}
+          setFilters={setDraftFilters}
+          categories={categories}
+          hasDistance={hasDistance}
+          onReset={resetFilters}
+        />
+      )}
+    </HelmetProvider>
+  );
 }
 
 HasilSearch.propTypes = {};
