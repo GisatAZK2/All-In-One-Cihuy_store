@@ -135,7 +135,7 @@ function readEnvPort(filePath, key, fallback) {
 
 function printServiceUrls() {
   const backendPort = readEnvPort(path.join(__dirname, 'backend-admin', '.env'), 'PORT', '4000');
-  const clientPort = readEnvPort(path.join(__dirname, 'client-user', '.env'), 'VITE_PORT', '3000');
+  const clientPort = '5173';
   const base = `http://localhost:${backendPort}`;
 
   console.log('');
@@ -199,7 +199,7 @@ ${C.bold}Cihuy Store Platform — Cross-Platform Setup & Runner${C.reset}
 Cara pakai (Windows / Linux / macOS):
   ${C.cyan}node setup.mjs${C.reset}              Setup .env & install dependencies di semua folder
   ${C.cyan}node setup.mjs --force${C.reset}      Install ulang dependencies di semua folder
-  ${C.cyan}node setup.mjs --dev${C.reset}        Jalankan client-user (3000) & backend-admin (4000)
+  ${C.cyan}node setup.mjs --dev${C.reset}        Jalankan client-user (5173) & backend-admin (4000)
   ${C.cyan}node setup.mjs --db${C.reset}         Jalankan migrasi SQL & seeder ke Supabase
   ${C.cyan}node setup.mjs --test${C.reset}       Jalankan typecheck & semua test
   ${C.cyan}node setup.mjs --build${C.reset}      Jalankan production build

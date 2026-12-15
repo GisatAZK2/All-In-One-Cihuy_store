@@ -39,7 +39,7 @@
 
 | Service | Package | Default URL | Description |
 | :--- | :--- | :--- | :--- |
-| **Client User (Storefront)** | `client-user/` | `http://localhost:3000/` | Buyer Storefront UI (proxies API & WebSocket to port `4000`) |
+| **Client User (Storefront)** | `client-user/` | `http://localhost:5173/` | Buyer Storefront UI (proxies API & WebSocket to port `4000`) |
 | **Backend API Health** | `backend-admin/api/` | `http://localhost:4000/health` | Express 5 REST API & WebSocket Chat server |
 | **Admin Login** | `backend-admin/src/admin/` | `http://localhost:4000/admin-login` | Admin portal authentication (Username/Password & Google OAuth) |
 | **Admin Panel** | `backend-admin/src/admin/` | `http://localhost:4000/dashboard` | Marketplace administration & analytics |
@@ -72,10 +72,10 @@ Each package only stores the variables it needs (browser secrets are never place
 | File | Scope | Key Variables |
 | :--- | :--- | :--- |
 | `backend-admin/.env` | Server API + Admin/Seller UI | `PORT=4000`, `JWT_SECRET`, `WITHDRAW_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_KEY`, `XENDIT_SECRET_KEY` |
-| `client-user/.env` | Public browser variables only (`VITE_*`) | `VITE_PORT=3000`, `VITE_BACKEND_URL=http://localhost:4000`, `VITE_API_KEY`, `VITE_GOOGLE_CLIENT_ID`, `VITE_RECAPTCHA_SITE_KEY` |
+| `client-user/.env` | Public browser variables only (`VITE_*`) | `VITE_BACKEND_URL=http://localhost:4000`, `VITE_API_KEY`, `VITE_GOOGLE_CLIENT_ID`, `VITE_RECAPTCHA_SITE_KEY` |
 | `database/.env` | Migrations & seeders only | `DATABASE_URL` (Supabase PostgreSQL URI), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, optional `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` |
 
-> **Google OAuth Note:** Add `http://localhost:3000` (and `http://localhost:4000` for Admin/Seller Google Login) under **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client ID → Authorized JavaScript origins**.
+> **Google OAuth Note:** Add `http://localhost:5173` (and `http://localhost:4000` for Admin/Seller Google Login) under **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client ID → Authorized JavaScript origins**.
 
 ### 3. Run database migrations & seeders to Supabase
 
@@ -86,8 +86,10 @@ node setup.mjs --db
 ### 4. Start development servers
 
 ```bash
-node setup.mjs --dev
+npm run dev
 ```
+
+This starts `backend-admin` and `client-user` together. The storefront is fixed to port `5173`.
 
 ---
 
@@ -103,8 +105,8 @@ node setup.mjs --force
 # Run automated SQL migrations + seeders to Supabase
 node setup.mjs --db
 
-# Start backend-admin (port 4000) and client-user (port 3000) concurrently
-node setup.mjs --dev
+# Start backend-admin (port 4000) and client-user (port 5173) concurrently
+npm run dev
 
 # Run TypeScript typechecks & all automated unit/integration tests
 node setup.mjs --test
@@ -150,7 +152,7 @@ npm start               # Start compiled production server
 </details>
 
 <details>
-<summary><strong>3. client-user/</strong> — React JS Storefront (Port 3000)</summary>
+<summary><strong>3. client-user/</strong> — React JS Storefront (Port 5173)</summary>
 
 ```bash
 cd client-user
@@ -190,7 +192,7 @@ All-In-One-Cihuy_store/
 │   ├── tests/                      # API & validation integration tests
 │   └── .env.example                # Scoped backend-admin environment template
 │
-├── client-user/                    # Standalone React JS Storefront (Port 3000)
+├── client-user/                    # Standalone React JS Storefront (Port 5173)
 │   ├── src/
 │   │   ├── api/                    # 10 API client modules consuming backend-admin
 │   │   ├── components/             # Google OAuth, reCAPTCHA, head manager
@@ -230,5 +232,5 @@ All-In-One-Cihuy_store/
 ```bash
 node setup.mjs --test    # Typecheck + run all 10 automated tests (database, backend-admin, client-user)
 node setup.mjs --build   # Verify full production builds (Next.js + TS server + Vite bundle)
-node setup.mjs --dev     # Launch client-user (3000) & backend-admin (4000)
+npm run dev              # Launch client-user (5173) & backend-admin (4000)
 ```

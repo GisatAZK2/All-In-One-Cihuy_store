@@ -1,0 +1,8 @@
+{
+  "name": "All-In-One-Cihuy_store",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node setup.mjs --dev"
+  }
+}

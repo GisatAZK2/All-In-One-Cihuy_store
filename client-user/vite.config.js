@@ -11,7 +11,7 @@ const envDir = fs.existsSync(path.join(__dirname, '.env')) ? __dirname : backend
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, envDir, ['VITE_', 'NEXT_PUBLIC_', 'PORT']);
   const backendTarget = env.VITE_BACKEND_URL || 'http://localhost:4000';
-  const clientPort = Number(env.VITE_PORT || 3000);
+  const clientPort = 5173;
 
   const apiProxyPrefixes = [
     '/auth',
@@ -96,7 +96,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: clientPort,
-      strictPort: false,
+      strictPort: true,
       proxy,
     },
     build: {

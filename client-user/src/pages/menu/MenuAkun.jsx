@@ -1,28 +1,17 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Award,
   CircleHelp,
-  Flame,
   Info,
   Mail,
-  Package,
-  ShoppingBag,
-  ShoppingCart,
-  Store,
+  Trash2,
   UserRound,
 } from 'lucide-react';
+import { useState } from 'react';
+import Swal from 'sweetalert2';
+import { deleteUser } from '../../api/AuthGet';
 
 const menuGroups = [
-  {
-    title: 'Belanja & Jelajahi',
-    items: [
-      { label: 'Flash Sale', description: 'Lihat promo yang sedang berlangsung', to: '/flash-sale/active', icon: Flame },
-      { label: 'Produk Trending', description: 'Temukan produk yang populer', to: '/Trending', icon: ShoppingBag },
-      { label: 'Kategori Produk', description: 'Jelajahi produk berdasarkan kategori', to: '/home#kategori-bar', icon: Package },
-      { label: 'Daftar Toko UMKM', description: 'Temukan toko dan penjual lokal', to: '/daftar-toko', icon: Store },
-      { label: 'Keranjang Belanja', description: 'Lanjutkan ke produk pilihan Anda', to: '/keranjang', icon: ShoppingCart },
-    ],
-  },
   {
     title: 'Akun & Bantuan',
     items: [
@@ -31,18 +20,87 @@ const menuGroups = [
         description: 'Perbarui informasi akun Anda',
         icon: UserRound,
       },
+      {
+        label: 'Pesanan',
+        description: 'Lihat status dan riwayat pesanan Anda',
+        to: '/StatusPesanan',
+        iconSrc: '/assets/ic-menu/Ic-Dikemas.gif',
+        requiresLogin: true,
+        mobileOnly: true,
+      },
       { label: 'Koin Loyalty & Afiliasi', description: 'Kelola poin dan program afiliasi', to: '/loyalty', icon: Award },
       { label: 'Pusat Bantuan', description: 'Temukan jawaban pertanyaan umum', to: '/faq', icon: CircleHelp },
       { label: 'Hubungi Kami', description: 'Sampaikan pertanyaan kepada tim kami', to: '/contact', icon: Mail },
       { label: 'Tentang Cihuy Store', description: 'Kenali marketplace produk lokal', to: '/about', icon: Info },
+      {
+        label: 'Hapus Akun',
+        description: 'Hapus akun dan data terkait secara permanen',
+        icon: Trash2,
+        action: 'delete-account',
+        requiresLogin: true,
+        mobileOnly: true,
+      },
     ],
   },
 ];
 
 export default function MenuAkun() {
+  const navigate = useNavigate();
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const username = localStorage.getItem('username');
   const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
   const userId = localStorage.getItem('userId');
+
+  const handleDeleteAccount = async () => {
+    if (!userId) {
+      navigate('/login');
+      return;
+    }
+
+    const confirmation = await Swal.fire({
+      icon: 'warning',
+      title: 'Hapus akun?',
+      text: 'Akun dan data terkait akan dihapus secara permanen.',
+      showCancelButton: true,
+      confirmButtonText: 'Hapus Akun',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#C82828',
+    });
+    if (!confirmation.isConfirmed) return;
+
+    setIsDeletingAccount(true);
+    try {
+      await deleteUser(userId);
+      localStorage.removeItem('isLoggedIn');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('buyer_token');
+      if (!localStorage.getItem('seller_token')) localStorage.removeItem('token');
+      localStorage.removeItem('username');
+      localStorage.removeItem('avatar');
+      localStorage.removeItem('isSeller');
+      localStorage.removeItem('isGoogleOtp');
+      document.cookie = 'buyer_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      document.cookie = 'user_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      fetch('/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+
+      await Swal.fire({
+        icon: 'success',
+        title: 'Akun dihapus',
+        text: 'Akun Anda telah berhasil dihapus.',
+        confirmButtonText: 'OK',
+      });
+      navigate('/login');
+    } catch (error) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'Gagal menghapus akun',
+        text: error?.error || 'Silakan coba lagi.',
+        confirmButtonText: 'OK',
+      });
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  };
 
   return (
     <div className="min-h-[60vh] bg-[#FFFDF7] px-4 py-8 sm:px-6 lg:px-8">
@@ -67,16 +125,48 @@ export default function MenuAkun() {
           <section key={group.title} className="rounded-3xl border border-[#DDE5EA] bg-white p-4 sm:p-5">
             <h2 className="mb-3 px-1 text-sm font-extrabold text-[#24333C]">{group.title}</h2>
             <div className="divide-y divide-[#E8EDF0]">
-              {group.items.map((item) => {
+              {group.items.filter((item) => !item.requiresLogin || isLoggedIn).map((item) => {
                 const Icon = item.icon;
+                const rowClassName = `flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F47321] ${
+                  item.mobileOnly ? 'lg:hidden ' : ''
+                }${item.action === 'delete-account' ? 'bg-white text-[#C82828] hover:bg-[#FEF2F2]' : 'hover:bg-[#FFFDF7]'}`;
+                const iconClassName = `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  item.action === 'delete-account' ? 'bg-[#FEF2F2] text-[#C82828]' : 'bg-[#FFEEB3] text-[#24333C]'
+                }`;
+
+                if (item.action === 'delete-account') {
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={handleDeleteAccount}
+                      disabled={isDeletingAccount}
+                      aria-busy={isDeletingAccount}
+                      className={`${rowClassName} w-full text-left disabled:cursor-wait disabled:opacity-60`}
+                    >
+                      <span className={iconClassName}>
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold">{isDeletingAccount ? 'Menghapus akun…' : item.label}</span>
+                        <span className="mt-0.5 block text-xs text-[#647681]">{item.description}</span>
+                      </span>
+                    </button>
+                  );
+                }
+
                 return (
                   <Link
                     key={item.label}
                     to={item.label === 'Edit Profil' ? (userId ? `/edit-profile?id=${userId}` : '/login') : item.to}
-                    className="flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-[#FFFDF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F47321]"
+                    className={rowClassName}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFEEB3] text-[#24333C]">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    <span className={iconClassName}>
+                      {item.iconSrc ? (
+                        <img src={item.iconSrc} alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
+                      ) : (
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      )}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-bold text-[#24333C]">{item.label}</span>

@@ -1,4 +1,4 @@
-import { Heart, Home, MapPin, Package } from 'lucide-react';
+import { Heart, Home, LogIn, MapPin, UserPlus, UserRound } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
 const navItems = [
@@ -21,15 +21,22 @@ const navItems = [
     isActive: (pathname) => pathname === '/wishlist',
   },
   {
-    to: '/StatusPesanan',
-    label: 'Pesanan',
-    icon: Package,
-    isActive: (pathname) => ['/statuspesanan', '/riwayatpesanan'].includes(pathname.toLowerCase()),
+    to: '/akun',
+    label: 'Akun',
+    icon: UserRound,
+    isActive: (pathname) => pathname === '/akun',
   },
 ];
 
-export default function SidebarMobile() {
+export default function SidebarMobile({ isLoggedIn }) {
   const { pathname } = useLocation();
+  const visibleNavItems = isLoggedIn
+    ? navItems
+    : [
+        ...navItems.slice(0, 2),
+        { to: '/register', label: 'Daftar', icon: UserPlus, isActive: (path) => path === '/register', isAction: true },
+        { to: '/login', label: 'Masuk', icon: LogIn, isActive: (path) => path === '/login', isAction: true },
+      ];
 
   return (
     <nav
@@ -37,7 +44,7 @@ export default function SidebarMobile() {
       aria-label="Navigasi bawah"
     >
       <div className="mx-auto grid max-w-2xl grid-cols-4 gap-1 px-2 pt-1">
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const active = item.isActive(pathname);
           const Icon = item.icon;
 
@@ -47,10 +54,21 @@ export default function SidebarMobile() {
               to={item.to}
               aria-current={active ? 'page' : undefined}
               className={`flex min-h-[3.75rem] flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-center text-[9px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F47321] sm:text-[10px] ${
-                active ? 'bg-[#FFEEB3] text-[#24333C]' : 'text-[#526470] hover:bg-[#F8FAFC] hover:text-[#24333C]'
+                item.isAction
+                  ? item.label === 'Masuk'
+                    ? 'bg-[#24333C] text-white hover:bg-[#344955]'
+                    : 'border border-[#DDE5EA] bg-white text-[#24333C] hover:bg-[#FFF7E0]'
+                  : active
+                    ? 'bg-[#FFEEB3] text-[#24333C]'
+                    : 'text-[#526470] hover:bg-[#F8FAFC] hover:text-[#24333C]'
               }`}
             >
-              <Icon className={`h-5 w-5 ${active ? 'text-[#24333C]' : 'text-[#526470]'}`} aria-hidden="true" />
+              <Icon
+                className={`h-5 w-5 ${
+                  item.isAction ? (item.label === 'Masuk' ? 'text-white' : 'text-[#F47321]') : active ? 'text-[#24333C]' : 'text-[#526470]'
+                }`}
+                aria-hidden="true"
+              />
               <span>{item.label}</span>
             </Link>
           );

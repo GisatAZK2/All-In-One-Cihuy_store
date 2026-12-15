@@ -29,7 +29,7 @@ const ForgotPassword = ({ email, setError, setAlertConfig, isLoading, setIsLoadi
         confirmButtonText: 'OK',
       });
     } catch (err) {
-      const errorMessage = err.error || (err.message?.includes('ERR_CONNECTION_REFUSED') ? 'Tidak dapat terhubung ke server. Pastikan backend aktif di http://localhost:3000.' : 'Gagal mengirim link reset password.');
+      const errorMessage = err.error || (err.message?.includes('ERR_CONNECTION_REFUSED') ? 'Tidak dapat terhubung ke server. Pastikan backend aktif di http://localhost:4000.' : 'Gagal mengirim link reset password.');
       setError(errorMessage);
       setAlertConfig({
         icon: 'error',

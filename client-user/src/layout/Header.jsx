@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import { X, User, LogOut, Edit, Award, Trash2, Heart, ShoppingCart, Package, MapPin } from 'lucide-react';
+import { X, Search, User, LogOut, Edit, Award, Trash2, Heart, Package, MapPin } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getUser, deleteUser } from '../api/AuthGet';
 import { getSellerPortalUrl } from '../config/portalUrl';
@@ -31,30 +31,49 @@ const clearCookies = () => {
   document.cookie = 'user_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 };
 
-function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onDelete, isProfileIncomplete }) {
+function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onDelete, isProfileIncomplete, inTopbar = false }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const userId = localStorage.getItem('userId');
+  const triggerClass = inTopbar
+    ? isOpen
+      ? 'border-white/40 bg-white/10 text-[#FFEEB3]'
+      : 'border-transparent bg-transparent text-white/90 hover:bg-white/10 hover:text-[#FFEEB3]'
+    : isOpen
+      ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C]'
+      : 'bg-white border-[#DDE5EA] text-[#24333C] hover:border-[#24333C]';
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggle();
-        }}
-        className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
-          isOpen
-            ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C]'
-            : 'bg-white border-[#DDE5EA] text-[#24333C] hover:border-[#24333C]'
-        }`}
-      >
-        <User className="w-3.5 h-3.5" />
-        <span className="max-w-[90px] truncate">{isLoggedIn ? username || 'Profil' : 'Masuk'}</span>
-        <CompleteProfileBubble isProfileIncomplete={isProfileIncomplete} />
-      </button>
+      {isLoggedIn ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
+          aria-expanded={isOpen}
+          className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] ${triggerClass}`}
+        >
+          <User className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="max-w-[90px] truncate">{username || 'Profil'}</span>
+          <CompleteProfileBubble isProfileIncomplete={isProfileIncomplete} />
+        </button>
+      ) : (
+        <Link
+          to="/login"
+          className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] ${
+            inTopbar
+              ? 'border-transparent bg-transparent text-white/90 hover:bg-white/10 hover:text-[#FFEEB3]'
+              : 'bg-white border-[#DDE5EA] text-[#24333C] hover:border-[#24333C]'
+          }`}
+        >
+          <User className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Masuk</span>
+        </Link>
+      )}
 
-      {isOpen ? (
+      {isLoggedIn && isOpen && pathname !== '/akun' ? (
         <div className="absolute right-0 mt-2 w-56 bg-white border border-[#DDE5EA] rounded-2xl shadow-xl py-2 z-50">
           <Link
             to="/akun"
@@ -100,7 +119,7 @@ function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onD
                   navigate('/StatusPesanan');
                   onToggle();
                 }}
-                className="w-full text-left px-4 py-2 text-xs font-semibold text-[#24333C] hover:bg-[#FFFDF7] flex items-center gap-2.5 cursor-pointer"
+                className="hidden lg:flex w-full text-left px-4 py-2 text-xs font-semibold text-[#24333C] hover:bg-[#FFFDF7] items-center gap-2.5 cursor-pointer"
               >
                 <Package className="w-3.5 h-3.5 text-[#526470]" />
                 <span>Pesanan</span>
@@ -123,7 +142,7 @@ function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onD
                   e.stopPropagation();
                   onDelete();
                 }}
-                className="w-full text-left px-4 py-2 text-[11px] font-semibold text-[#526470] hover:text-[#C82828] hover:bg-[#FEF2F2] flex items-center gap-2.5 cursor-pointer"
+                className="hidden lg:flex w-full text-left px-4 py-2 text-[11px] font-semibold text-[#526470] hover:text-[#C82828] hover:bg-[#FEF2F2] items-center gap-2.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Hapus Akun</span>
@@ -203,6 +222,28 @@ export default function Header() {
       setIsProfileIncomplete(false);
     }
 
+  }, []);
+
+  useEffect(() => {
+    setIsProfileDropdownOpen(false);
+    const loggedInStatus = localStorage.getItem('isLoggedIn') === 'true';
+    const userId = localStorage.getItem('userId');
+    const storedUsername = localStorage.getItem('username');
+    const storedAvatar = localStorage.getItem('avatar');
+
+    if (loggedInStatus && !userId) {
+      setIsLoggedIn(false);
+      setUsername('');
+      setIsProfileIncomplete(false);
+      return;
+    }
+
+    setIsLoggedIn(loggedInStatus);
+    setUsername(loggedInStatus ? storedUsername || '' : '');
+    setIsProfileIncomplete(loggedInStatus && (!storedUsername || !storedAvatar));
+  }, [location.pathname]);
+
+  useEffect(() => {
     const handleClickOutside = (event) => {
       if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target)) {
         setIsProfileDropdownOpen(false);
@@ -210,7 +251,7 @@ export default function Header() {
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [navigate]);
+  }, []);
 
   const handleLogoutConfirm = async () => {
     clearBuyerSession();
@@ -259,19 +300,24 @@ export default function Header() {
 
   const navItems = [
     { label: 'Peta UMKM', to: '/peta-umkm', icon: MapPin, activeMatch: (p) => p === '/peta-umkm' },
-    { label: 'Wishlist', to: '/wishlist', icon: Heart, activeMatch: (p) => p === '/wishlist' },
-    {
-      label: `Keranjang${cartCount > 0 ? ` (${cartCount})` : ''}`,
-      to: '/keranjang',
-      icon: ShoppingCart,
-      activeMatch: (p) => p === '/keranjang',
-    },
-    {
-      label: 'Pesanan',
-      to: '/StatusPesanan',
-      icon: Package,
-      activeMatch: (p) => ['/statuspesanan', '/riwayatpesanan'].includes(p.toLowerCase()),
-    },
+    ...(isLoggedIn
+      ? [
+          { label: 'Wishlist', to: '/wishlist', icon: Heart, activeMatch: (p) => p === '/wishlist' },
+          {
+            label: 'Pesanan',
+            to: '/StatusPesanan',
+            iconSrc: '/assets/ic-menu/Ic-Dikemas.gif',
+            activeMatch: (p) => ['/statuspesanan', '/riwayatpesanan'].includes(p.toLowerCase()),
+          },
+          {
+            label: 'Keranjang',
+            to: '/keranjang',
+            iconSrc: '/assets/ic-menu/Ic-Keranjang.gif',
+            isEmphasized: true,
+            activeMatch: (p) => p === '/keranjang',
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -293,7 +339,7 @@ export default function Header() {
       />
 
       {/* Top Dark Ink Promo Strip */}
-      <div className="bg-[#24333C] text-[#FFEEB3] text-[11px] sm:text-xs py-2 px-4 sm:px-6 lg:px-8 border-b border-black/15">
+      <div className="hidden lg:block bg-[#24333C] text-[#FFEEB3] text-[11px] sm:text-xs py-2 px-4 sm:px-6 lg:px-8 border-b border-black/15">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1">
           <span className="font-medium text-center sm:text-left">
             Gratis ongkir pengiriman lokal hingga 3 km • Pembayaran cepat dengan QRIS &amp; Xendit
@@ -310,6 +356,25 @@ export default function Header() {
             <Link to="/about" className="hover:text-[#FFEEB3] transition-colors">
               Tentang Kami
             </Link>
+            <span className="hidden lg:inline text-[#64748B]">|</span>
+            <div className="hidden lg:block" ref={profileDropdownRef}>
+              <ProfileDropdown
+                isOpen={isProfileDropdownOpen}
+                onToggle={() => setIsProfileDropdownOpen((p) => !p)}
+                isLoggedIn={isLoggedIn}
+                username={username}
+                onLogout={() => {
+                  setShowLogoutConfirm(true);
+                  setIsProfileDropdownOpen(false);
+                }}
+                onDelete={() => {
+                  setShowDeleteConfirm(true);
+                  setIsProfileDropdownOpen(false);
+                }}
+                isProfileIncomplete={isProfileIncomplete}
+                inTopbar
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -331,7 +396,7 @@ export default function Header() {
           </Link>
 
           {/* Search Bar Desktop */}
-          <div className="hidden md:block flex-1 max-w-sm lg:max-w-md mx-1">
+          <div className="hidden md:block flex-1 min-w-0 max-w-2xl mx-3">
             <SearchComponent />
           </div>
 
@@ -339,18 +404,46 @@ export default function Header() {
           <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi Utama">
             {navItems.map((item) => {
               const active = item.activeMatch(location.pathname, location.hash);
+              const Icon = item.icon;
               return (
                 <Link
                   key={item.label}
                   to={item.to}
                   onClick={item.onClick}
-                  className={`px-2.5 py-1.5 rounded-[6px] text-[11px] transition-colors border whitespace-nowrap ${
-                    active
-                      ? 'bg-[#FFEEB3] border-[#24333C] font-semibold text-[#24333C]'
-                      : 'bg-white border-[#DCE3E9] font-medium text-[#24333C] hover:border-[#24333C] hover:bg-[#F8FAFC]'
+                  aria-label={item.isEmphasized ? `Keranjang${cartCount > 0 ? `, ${cartCount} barang` : ''}` : undefined}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-[6px] transition-colors border whitespace-nowrap ${
+                    item.isEmphasized
+                      ? 'relative h-12 w-12 rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] hover:bg-[#ffe38a]'
+                      : active
+                        ? 'px-2.5 py-1.5 text-[11px] bg-[#FFEEB3] border-[#24333C] font-semibold text-[#24333C]'
+                        : 'px-2.5 py-1.5 text-[11px] bg-white border-[#DCE3E9] font-medium text-[#24333C] hover:border-[#24333C] hover:bg-[#F8FAFC]'
                   }`}
                 >
-                  {item.label}
+                  {item.isEmphasized ? (
+                    <>
+                      <img
+                        src={item.iconSrc}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-7 w-7 object-contain mix-blend-multiply"
+                      />
+                      {cartCount > 0 && (
+                        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-white bg-[#F47321] px-1 text-[9px] font-extrabold leading-none text-white">
+                          {cartCount}
+                        </span>
+                      )}
+                    </>
+                  ) : item.iconSrc ? (
+                    <img
+                      src={item.iconSrc}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-5 w-5 object-contain"
+                    />
+                  ) : Icon ? (
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  ) : null}
+                  {!item.isEmphasized && item.label}
                 </Link>
               );
             })}
@@ -364,26 +457,8 @@ export default function Header() {
               className="md:hidden h-9 w-9 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] inline-flex items-center justify-center text-[#24333C]"
               aria-label="Cari produk"
             >
-              {isSearchOpen ? <X className="w-4 h-4" /> : <span className="text-xs font-bold">Cari</span>}
+              {isSearchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" aria-hidden="true" />}
             </button>
-
-            <div ref={profileDropdownRef}>
-              <ProfileDropdown
-                isOpen={isProfileDropdownOpen}
-                onToggle={() => setIsProfileDropdownOpen((p) => !p)}
-                isLoggedIn={isLoggedIn}
-                username={username}
-                onLogout={() => {
-                  setShowLogoutConfirm(true);
-                  setIsProfileDropdownOpen(false);
-                }}
-                onDelete={() => {
-                  setShowDeleteConfirm(true);
-                  setIsProfileDropdownOpen(false);
-                }}
-                isProfileIncomplete={isProfileIncomplete}
-              />
-            </div>
 
           </div>
         </div>
@@ -396,7 +471,7 @@ export default function Header() {
         ) : null}
 
       </header>
-      <SidebarMobile />
+      <SidebarMobile isLoggedIn={isLoggedIn} />
     </>
   );
 }
