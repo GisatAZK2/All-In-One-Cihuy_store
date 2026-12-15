@@ -21,7 +21,7 @@ function ProductSkeleton() {
 }
 
 export default function FlashSaleSection() {
-  const { flashSale, products, loading, error, timeLeft, retryFetch } = useMenuFlashSale();
+  const { products, loading, error, timeLeft, retryFetch } = useMenuFlashSale();
   const [visibleCount, setVisibleCount] = useState(INITIAL_PRODUCT_COUNT);
   const productGridRef = useRef(null);
 
@@ -43,7 +43,6 @@ export default function FlashSaleSection() {
   const hours = String(timeLeft.hours).padStart(2, '0');
   const minutes = String(timeLeft.minutes).padStart(2, '0');
   const seconds = String(timeLeft.seconds).padStart(2, '0');
-  const saleStatus = flashSale?.display_status === 'ongoing' ? 'Sedang berlangsung' : 'Segera dimulai';
 
   return (
     <section className="mx-auto w-[calc(100%-2rem)] px-0 py-6 sm:w-[calc(100%-3rem)] lg:w-[calc(100%-300px)]" aria-labelledby="home-flash-sale-heading">
@@ -60,9 +59,6 @@ export default function FlashSaleSection() {
                 />
                 Flash Sale
               </h2>
-              <p className="mt-1 text-xs font-medium text-[#526470]">
-                {loading ? 'Memuat penawaran' : flashSale ? `${saleStatus}, sesi ${flashSale.label}` : 'Penawaran produk UMKM'}
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">

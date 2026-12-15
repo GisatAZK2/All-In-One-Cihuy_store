@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import { X, User, LogOut, Edit, Award, Trash2, Heart, ShoppingCart, Package, MapPin, Store } from 'lucide-react';
+import { X, User, LogOut, Edit, Award, Trash2, Heart, ShoppingCart, Package, MapPin } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getUser, deleteUser } from '../api/AuthGet';
 import { getSellerPortalUrl } from '../config/portalUrl';
@@ -258,23 +258,6 @@ export default function Header() {
   };
 
   const navItems = [
-    { label: 'Beranda', to: '/home?sort=Semua', activeMatch: (p) => p === '/home' || p === '/' },
-    { label: 'Flash Sale', to: '/flash-sale/active', activeMatch: (p) => p.startsWith('/flash-sale') },
-    {
-      label: 'Kategori',
-      to: '/home#kategori-bar',
-      activeMatch: (p, h) => (p === '/home' && h === '#kategori-bar') || p.startsWith('/produk/kategori'),
-      onClick: (e) => {
-        if (location.pathname === '/home') {
-          const el = document.getElementById('kategori-bar');
-          if (el) {
-            e.preventDefault();
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }
-      },
-    },
-    { label: 'Daftar Toko', to: '/daftar-toko', icon: Store, activeMatch: (p) => p === '/daftar-toko' },
     { label: 'Peta UMKM', to: '/peta-umkm', icon: MapPin, activeMatch: (p) => p === '/peta-umkm' },
     { label: 'Wishlist', to: '/wishlist', icon: Heart, activeMatch: (p) => p === '/wishlist' },
     {
@@ -352,7 +335,7 @@ export default function Header() {
             <SearchComponent />
           </div>
 
-          {/* Nav Pills Desktop (All 7 Figma pills + ProfileDropdown) */}
+          {/* Desktop navigation */}
           <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi Utama">
             {navItems.map((item) => {
               const active = item.activeMatch(location.pathname, location.hash);
