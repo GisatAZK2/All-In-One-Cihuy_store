@@ -1,9 +1,24 @@
-﻿node_modules/
-.next/
-/data/
+# Dependencies (per package)
+**/node_modules/
+
+# Environment files
 .env
-.env.*
-!.env.example
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Build outputs
+**/.next/
+**/dist/
+**/out/
+**/*.tsbuildinfo
+
+# Logs & OS files
 *.log
+npm-debug.log*
 .DS_Store
-/ProjectCihuy_V1/
+Thumbs.db
+
+# Runtime uploads & local sqlite
+**/uploads/tmp/*
+**/data/*.sqlite
