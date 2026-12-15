@@ -13,7 +13,7 @@ export const useHasilShort = () => {
   const navigate = useNavigate();
 
   // State for sorting option, products, loading, and location
-  const [selectedOption, setSelectedOption] = useState('Terdekat');
+  const [selectedOption, setSelectedOption] = useState('Semua');
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -27,7 +27,7 @@ export const useHasilShort = () => {
     Promo: 'Produk Promo',
     Terlaris: 'Produk paling banyak diminati',
     Terhemat: 'Harga paling hemat',
-    Semua: 'Jelajahi semua produk UMKM',
+    Semua: 'Semua Produk',
   };
   
   // Check geolocation once; changing product tabs should not re-request location.
@@ -44,7 +44,28 @@ export const useHasilShort = () => {
           if (permissionStatus.state !== 'granted') {
             setUserLocation(null);
             localStorage.removeItem('userLocation');
+            return;
           }
+
+          if (!navigator.geolocation) return;
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              if (!active) return;
+              const currentLocation = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude,
+              };
+              setUserLocation(currentLocation);
+              saveLocationToStorage(currentLocation.lat, currentLocation.lng);
+              setLocationError(null);
+            },
+            (err) => {
+              if (!active) return;
+              console.error('Location error:', err);
+              setLocationError('Gagal mendapatkan lokasi. Silakan aktifkan lokasi Anda.');
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+          );
         };
 
         const storedLocation = loadLocationFromStorage();
@@ -99,11 +120,11 @@ export const useHasilShort = () => {
   // Keep the selected tab in sync with the shareable URL.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    const option = params.get('sort') || 'Terdekat';
+    const option = params.get('sort') || 'Semua';
     if (['Terdekat', 'Promo', 'Terlaris', 'Terhemat', 'Semua'].includes(option)) {
       setSelectedOption(option);
     } else {
-      setSelectedOption('Terdekat');
+      setSelectedOption('Semua');
     }
   }, [location.search]);
 

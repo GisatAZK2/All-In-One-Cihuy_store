@@ -179,7 +179,7 @@ function RiwayatPesanan() {
               </p>
               <button
                 type="button"
-                onClick={() => navigate('/home?sort=Terdekat')}
+                onClick={() => navigate('/home?sort=Semua')}
                 className="mt-4 bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold py-2.5 px-6 rounded-[8px] transition-colors cursor-pointer"
               >
                 Belanja Sekarang

@@ -1,17 +1,19 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { MapPin, Package } from 'lucide-react';
 import Error from '../../../layout/Error';
 import { useHasilShort } from '../../../hooks/Produk/useProdukHasilShort';
 
 const ProductDesign = lazy(() => import('../../../Ui/ProductDesign'));
 const SkeletonProductCard = lazy(() => import('../../../Ui/SkeletonProductCard'));
+const PRODUCT_BATCH_SIZE = 12;
+const PRODUCT_GRID_CLASS = 'grid grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4';
 
 const productTabs = [
+  { value: 'Semua', label: 'Semua Produk' },
   { value: 'Terdekat', label: 'Terdekat' },
   { value: 'Promo', label: 'Produk Promo' },
   { value: 'Terlaris', label: 'Terlaris' },
   { value: 'Terhemat', label: 'Terhemat' },
-  { value: 'Semua', label: 'Semua produk' },
 ];
 
 export default function HasilShort() {
@@ -30,11 +32,19 @@ export default function HasilShort() {
   const needsLocation = selectedOption === 'Terdekat';
   const needsLocationPermission = needsLocation && !userLocation;
   const isLoading = loading;
+  const [visibleCount, setVisibleCount] = useState(PRODUCT_BATCH_SIZE);
+
+  useEffect(() => {
+    setVisibleCount(PRODUCT_BATCH_SIZE);
+  }, [products, selectedOption]);
+
+  const visibleProducts = products.slice(0, visibleCount);
+  const hasMoreProducts = visibleCount < products.length;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" aria-labelledby="home-product-heading">
+    <section className="w-[calc(100%_-_2rem)] sm:w-[calc(100%_-_3rem)] xl:w-[calc(100%_-_300px)] max-w-none mx-auto py-6" aria-labelledby="home-product-heading">
       <div className="bg-white border border-[#DDE5EA] rounded-3xl p-5 sm:p-6 space-y-5">
-        <div className="border-b border-[#DDE5EA] pb-4 space-y-4">
+        <div className="sticky top-24 z-30 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-2 pb-4 bg-white border-b border-[#DDE5EA] shadow-sm space-y-4 before:content-[''] before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-[#FFFDF7] before:pointer-events-none">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="home-product-heading" className="text-lg sm:text-xl font-extrabold text-[#24333C] tracking-tight">
               {titleMap[selectedOption] || titleMap.Terdekat}
@@ -71,7 +81,7 @@ export default function HasilShort() {
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4" aria-label="Memuat produk">
+          <div className={`${PRODUCT_GRID_CLASS} auto-rows-fr`} aria-label="Memuat produk">
             {Array.from({ length: 4 }).map((_, index) => (
               <Suspense key={index} fallback={<div className="h-72 rounded-2xl bg-[#F8FAFC] border border-[#DDE5EA] animate-pulse" />}>
                 <SkeletonProductCard />
@@ -102,13 +112,25 @@ export default function HasilShort() {
             {locationError && needsLocation ? (
               <p className="text-xs font-semibold text-[#C82828]">{locationError}</p>
             ) : null}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-fr">
-              {products.map((product) => (
+            <div id="home-product-grid" className={`${PRODUCT_GRID_CLASS} auto-rows-fr`}>
+              {visibleProducts.map((product) => (
                 <Suspense key={product.id} fallback={<SkeletonProductCard />}>
                   <ProductDesign product={product} showDistance={needsLocation} />
                 </Suspense>
               ))}
             </div>
+            {hasMoreProducts ? (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((count) => Math.min(count + PRODUCT_BATCH_SIZE, products.length))}
+                  aria-controls="home-product-grid"
+                  className="min-h-11 px-5 rounded-xl border border-[#24333C] bg-[#FFEEB3] text-[#24333C] text-sm font-bold hover:bg-[#F47321] hover:text-white hover:border-[#F47321] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] focus-visible:ring-offset-2 transition-colors"
+                >
+                  Tampilkan Lebih Banyak
+                </button>
+              </div>
+            ) : null}
           </>
         ) : (
           <div className="flex flex-col items-center justify-center py-10 px-4 text-center space-y-2">

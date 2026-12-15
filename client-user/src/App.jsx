@@ -49,7 +49,7 @@ function App() {
       { path: '/reset-password', component: ResetPassword },
     ],
     main: [
-      { path: '/', element: <Navigate to="/home?sort=Terdekat" replace /> },
+      { path: '/', element: <Navigate to="/home?sort=Semua" replace /> },
       { path: '/home', component: Beranda },
       { path: '/about', component: About },
       { path: '/contact', component: Contact },

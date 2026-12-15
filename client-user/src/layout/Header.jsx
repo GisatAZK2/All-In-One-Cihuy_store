@@ -250,7 +250,7 @@ export default function Header() {
   };
 
   const navItems = [
-    { label: 'Beranda', to: '/home?sort=Terdekat', activeMatch: (p) => p === '/home' || p === '/' },
+    { label: 'Beranda', to: '/home?sort=Semua', activeMatch: (p) => p === '/home' || p === '/' },
     { label: 'Flash Sale', to: '/flash-sale/active', activeMatch: (p) => p.startsWith('/flash-sale') },
     {
       label: 'Kategori',
@@ -321,7 +321,7 @@ export default function Header() {
       <header className="sticky top-0 z-40 bg-white border-b border-[#DCE3E9] shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2.5">
           {/* Logo */}
-          <Link to="/home?sort=Terdekat" className="flex items-center gap-2 shrink-0">
+          <Link to="/home?sort=Semua" className="flex items-center gap-2 shrink-0">
             <div className="h-9 w-9 rounded-lg bg-[#FFEEB3] border border-[#24333C] p-1.5 flex items-center justify-center">
               <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-full w-full object-contain" />
             </div>

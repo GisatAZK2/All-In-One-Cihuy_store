@@ -107,7 +107,7 @@ function Banner() {
     if (slide.target.startsWith('#')) {
       const el = document.querySelector(slide.target);
       if (el) el.scrollIntoView({ behavior: 'smooth' });
-      else navigate('/home?sort=Terdekat');
+      else navigate('/home?sort=Semua');
       return;
     }
     navigate(slide.target);

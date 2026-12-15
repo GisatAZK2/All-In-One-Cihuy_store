@@ -20,7 +20,7 @@ function SidebarMobile({ isOpen, onClose }) {
   const location = useLocation();
 
   const navItems = [
-    { path: '/home?sort=Terdekat', match: '/home', label: 'Beranda', icon: Home },
+    { path: '/home?sort=Semua', match: '/home', label: 'Beranda', icon: Home },
     { path: '/flash-sale/active', match: '/flash-sale', label: 'Flash Sale', icon: Flame },
     { path: '/Trending', match: '/Trending', label: 'Produk Trending', icon: Award },
     { path: '/peta-umkm', match: '/peta-umkm', label: 'Peta UMKM Terdekat', icon: MapPin },

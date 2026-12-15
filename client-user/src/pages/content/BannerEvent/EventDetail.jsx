@@ -151,7 +151,7 @@ const BannerEventDetail = () => {
           <h3 className="text-lg font-bold text-[#24333C]">{error}</h3>
           <button
             type="button"
-            onClick={() => navigate('/home?sort=Terdekat')}
+            onClick={() => navigate('/home?sort=Semua')}
             className="px-5 py-2.5 bg-[#F47321] hover:bg-[#D96218] text-white rounded-[8px] text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
           >
             Kembali ke Beranda
