@@ -1,8 +1,14 @@
 
 function SyaratKetentuan() {
   return (
-    <div className="max-w-4xl mt-10 mx-auto px-4 py-8 text-justify leading-relaxed text-gray-800">
-      <h1 className="text-3xl font-bold mb-6 text-center">Syarat dan Ketentuan</h1>
+    <div className="min-h-screen bg-[#FFFDF7] text-[#24333C] py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto bg-white border border-[#DCE3E9] rounded-2xl p-6 sm:p-10 text-justify leading-relaxed">
+        <div className="text-center mb-6 pb-5 border-b border-[#DCE3E9]">
+          <span className="inline-flex items-center px-3 py-1 rounded-[6px] bg-[#FFEEB3] border border-[#24333C]/15 text-[11px] font-bold uppercase tracking-wider text-[#24333C] mb-2">
+            Dokumen Legal
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#24333C]">Syarat dan Ketentuan</h1>
+        </div>
 
       <p>
         Dengan mengakses dan menggunakan layanan <strong>CIHUY STORE</strong>, Anda menyetujui untuk terikat dengan syarat dan ketentuan berikut.
@@ -49,9 +55,10 @@ function SyaratKetentuan() {
         Segala sengketa yang timbul akan diselesaikan melalui jalur hukum yang sesuai.
       </p>
 
-      <p className="mt-6 text-sm text-gray-500 text-center">
-        © {new Date().getFullYear()} CIHUY STORE – Semua Hak Dilindungi
-      </p>
+        <p className="mt-6 text-xs text-[#526470] text-center">
+          © {new Date().getFullYear()} CIHUY STORE – Semua Hak Dilindungi
+        </p>
+      </div>
     </div>
   );
 }

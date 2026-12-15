@@ -2,8 +2,14 @@ import { useState } from 'react';
 
 export default function KebijakanPrivasi() {
   return (
-    <div className="max-w-4xl mt-10 mx-auto px-4 py-8 text-justify leading-relaxed text-gray-800">
-      <h1 className="text-3xl font-bold mb-6 text-center">Kebijakan Privasi</h1>
+    <div className="min-h-screen bg-[#FFFDF7] text-[#24333C] py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto bg-white border border-[#DCE3E9] rounded-2xl p-6 sm:p-10 text-justify leading-relaxed">
+        <div className="text-center mb-6 pb-5 border-b border-[#DCE3E9]">
+          <span className="inline-flex items-center px-3 py-1 rounded-[6px] bg-[#FFEEB3] border border-[#24333C]/15 text-[11px] font-bold uppercase tracking-wider text-[#24333C] mb-2">
+            Dokumen Legal
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#24333C]">Kebijakan Privasi</h1>
+        </div>
 
       <p>
         Selamat datang di <strong>CIHUY STORE</strong>! Kami menghargai privasi Anda dan berkomitmen untuk melindungi data pribadi Anda.
@@ -53,9 +59,10 @@ export default function KebijakanPrivasi() {
         Jika Anda memiliki pertanyaan seputar kebijakan privasi ini, silakan hubungi tim kami melalui email atau kontak yang tersedia di halaman utama.
       </p>
 
-      <p className="mt-6 text-sm text-gray-500 text-center">
-        © {new Date().getFullYear()} CIHUY STORE – Platform Penjualan Makanan Online
-      </p>
+        <p className="mt-6 text-xs text-[#526470] text-center">
+          © {new Date().getFullYear()} CIHUY STORE – Platform Ekosistem UMKM Lokal
+        </p>
+      </div>
     </div>
   );
 }

@@ -2,60 +2,10 @@
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { FaEye, FaEyeSlash, FaLock, FaSpinner, FaUser } from 'react-icons/fa';
+import { Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { GoogleSignInButton } from '@/components/google-auth';
-
-const TypingAnimation = ({ text }: { text: string }) => {
-  const [displayedText, setDisplayedText] = useState('');
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const typeForward = async () => {
-      for (let i = 0; i <= text.length; i++) {
-        if (!isMounted) return;
-        setDisplayedText(text.slice(0, i));
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-    };
-
-    const typeBackward = async () => {
-      for (let i = text.length; i >= 0; i--) {
-        if (!isMounted) return;
-        setDisplayedText(text.slice(0, i));
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-    };
-
-    const animate = async () => {
-      while (isMounted) {
-        await typeForward();
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        await typeBackward();
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      }
-    };
-
-    animate();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [text]);
-
-  return (
-    <h1 className="text-3xl font-bold text-gray-800 mb-2 flex items-center">
-      {displayedText}
-      <motion.span
-        animate={{ opacity: [0, 1, 0] }}
-        transition={{ duration: 0.5, repeat: Infinity }}
-        className="inline-block w-1 h-6 bg-gray-800 ml-1 align-middle"
-      />
-    </h1>
-  );
-};
+import { AuthSplitShell } from '@/components/ui/auth-split-shell';
 
 export default function AdminLoginPage() {
   const [formData, setFormData] = useState({
@@ -66,11 +16,6 @@ export default function AdminLoginPage() {
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
-
-  const buttonVariants: any = {
-    hover: { scale: 1.05, transition: { duration: 0.2, ease: 'easeOut' } },
-    tap: { scale: 0.95 },
-  };
 
   useEffect(() => {
     const token = localStorage.getItem('admin_token');
@@ -159,170 +104,162 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-yellow-50 to-yellow-100 flex items-center justify-center p-4 sm:p-6">
-      <div className="container mx-auto flex flex-col md:flex-row items-center justify-center gap-8">
-        <div className="hidden md:flex flex-col items-center justify-center w-full md:w-1/2">
-          <img
-            alt="CIHUY Store Logo"
-            className="w-64 h-64 mb-6"
-            src="/Logo-Aplikasi.svg"
-          />
-          <TypingAnimation text="Selamat Datang" />
-          <p className="text-lg text-gray-600">PANEL ADMINISTRATOR CIHUY STORE</p>
-        </div>
+    <AuthSplitShell
+      roleBadge="ADMIN CONSOLE"
+      title="Selamat Datang"
+      subtitle="PANEL ADMINISTRATOR CIHUY STORE"
+      highlights={[
+        'Kelola kurasi seller UMKM, verifikasi KYC, dan status toko secara terpusat',
+        'Atur kategori produk, event promo global, voucher platform, dan laporan',
+        'Pantau live chat CS serta audit log operasional dengan kontrol penuh',
+      ]}
+      headerRight={
+        <a
+          href="/seller-portal/login"
+          className="px-3 py-1.5 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] hover:border-[#24333C] text-[#24333C] transition-colors"
+        >
+          Masuk sebagai Seller →
+        </a>
+      }
+    >
+      <div className="mb-6">
+        <span className="inline-flex items-center px-2.5 py-0.5 mb-2 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#FFEEB3] text-[#24333C] border border-[#24333C]/20">
+          Otorisasi Administrator
+        </span>
+        <h2 className="text-2xl font-extrabold text-[#24333C] tracking-tight">MASUK ADMIN</h2>
+        <p className="text-xs text-[#526470] mt-1">
+          Gunakan kredensial administrator resmi atau akun Google terdaftar.
+        </p>
+      </div>
 
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-6 sm:p-8">
-          <div className="md:hidden flex justify-center mb-6">
-            <img
-              alt="CIHUY Store Logo"
-              className="w-32 h-32"
-              src="/Logo-Aplikasi.svg"
+      {error ? (
+        <div
+          role="alert"
+          className="mb-5 px-4 py-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#C82828] text-xs font-semibold"
+        >
+          {error}
+        </div>
+      ) : null}
+
+      <form className="space-y-4" onSubmit={handleSubmit}>
+        <div>
+          <label
+            htmlFor="admin-username"
+            className="block text-xs font-bold uppercase tracking-wide text-[#526470] mb-1.5"
+          >
+            Username
+          </label>
+          <div className="relative">
+            <User className="w-4 h-4 text-[#8EA8C3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="admin-username"
+              className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAFC] border border-[#DDE5EA] rounded-xl text-sm text-[#24333C] placeholder:text-[#8EA8C3] focus:outline-none focus:bg-white focus:border-[#24333C] transition-colors"
+              placeholder="Masukkan Username"
+              type="text"
+              name="username"
+              autoComplete="username"
+              value={formData.username}
+              onChange={handleInputChange}
+              required
+              disabled={loading}
             />
           </div>
+        </div>
 
-          <h2 className="text-3xl font-bold text-gray-800 mb-6 text-center">MASUK ADMIN</h2>
-
-          {error && (
-            <motion.p
-              role="alert"
-              className="text-red-500 text-sm mb-4 text-center"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.3 }}
-            >
-              {error}
-            </motion.p>
-          )}
-
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-              <label
-                htmlFor="admin-username"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Username
-              </label>
-              <div className="relative input-icon">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaUser className="text-gray-400" aria-hidden="true" />
-                </div>
-                <input
-                  id="admin-username"
-                  className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
-                  placeholder="Masukkan Username"
-                  type="text"
-                  name="username"
-                  autoComplete="username"
-                  value={formData.username}
-                  onChange={handleInputChange}
-                  required
-                  disabled={loading}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="admin-password"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Kata Sandi
-              </label>
-              <div className="relative input-icon">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaLock className="text-gray-400" aria-hidden="true" />
-                </div>
-                <input
-                  id="admin-password"
-                  className="w-full pl-10 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
-                  placeholder="Masukkan Kata Sandi"
-                  type={showPassword ? 'text' : 'password'}
-                  name="password"
-                  autoComplete="current-password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  required
-                  disabled={loading}
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                  onClick={() => setShowPassword(!showPassword)}
-                  disabled={loading}
-                >
-                  {showPassword ? (
-                    <FaEyeSlash className="text-gray-400" aria-hidden="true" />
-                  ) : (
-                    <FaEye className="text-gray-400" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center">
-              <input
-                id="admin-show-password"
-                type="checkbox"
-                className="h-4 w-4 text-yellow-500 focus:ring-yellow-400 border-gray-300 rounded"
-                checked={showPassword}
-                onChange={() => setShowPassword(!showPassword)}
-                disabled={loading}
-              />
-              <label htmlFor="admin-show-password" className="ml-2 text-sm text-gray-600">
-                Tampilkan kata sandi
-              </label>
-            </div>
-
-            <motion.button
-              className="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-3 rounded-lg transition-colors duration-300 disabled:opacity-50"
-              type="submit"
-              variants={buttonVariants}
-              whileHover={!loading ? 'hover' : {}}
-              whileTap={!loading ? 'tap' : {}}
+        <div>
+          <label
+            htmlFor="admin-password"
+            className="block text-xs font-bold uppercase tracking-wide text-[#526470] mb-1.5"
+          >
+            Kata Sandi
+          </label>
+          <div className="relative">
+            <Lock className="w-4 h-4 text-[#8EA8C3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="admin-password"
+              className="w-full pl-10 pr-10 py-2.5 bg-[#F8FAFC] border border-[#DDE5EA] rounded-xl text-sm text-[#24333C] placeholder:text-[#8EA8C3] focus:outline-none focus:bg-white focus:border-[#24333C] transition-colors"
+              placeholder="Masukkan Kata Sandi"
+              type={showPassword ? 'text' : 'password'}
+              name="password"
+              autoComplete="current-password"
+              value={formData.password}
+              onChange={handleInputChange}
+              required
+              disabled={loading}
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#526470] hover:text-[#24333C] cursor-pointer"
+              onClick={() => setShowPassword(!showPassword)}
               disabled={loading}
             >
-              {loading ? (
-                <span className="flex items-center justify-center">
-                  <FaSpinner className="mr-2 animate-spin" aria-hidden="true" />
-                  Sedang Memproses...
-                </span>
-              ) : (
-                'MASUK'
-              )}
-            </motion.button>
-
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200" />
-              </div>
-              <div className="relative flex justify-center">
-                <span className="px-3 bg-white text-sm text-gray-500">Atau masuk dengan</span>
-              </div>
-            </div>
-
-            <div
-              className={`flex justify-center items-center p-2 bg-white hover:bg-gray-100 rounded-md shadow-sm transition-colors ${
-                loading ? 'opacity-50 pointer-events-none' : ''
-              }`}
-            >
-              <GoogleSignInButton
-                onSuccess={handleGoogleLogin}
-                onError={() => {
-                  const message = 'Google login gagal. Silakan coba lagi.';
-                  setError(message);
-                  toast.error(message);
-                }}
-                theme="outline"
-                size="large"
-                text="signin_with"
-                shape="rectangular"
-                logo_alignment="left"
-              />
-            </div>
-          </form>
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+
+        <div className="flex items-center justify-between pt-1">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#526470] cursor-pointer">
+            <input
+              id="admin-show-password"
+              type="checkbox"
+              className="h-4 w-4 accent-[#F47321] border-[#DDE5EA] rounded"
+              checked={showPassword}
+              onChange={() => setShowPassword(!showPassword)}
+              disabled={loading}
+            />
+            <span>Tampilkan kata sandi</span>
+          </label>
+          <span className="text-xs font-semibold text-[#526470]">Sesi JWT Admin</span>
+        </div>
+
+        <button
+          className="w-full bg-[#F47321] hover:bg-[#D96218] text-white font-bold py-3 rounded-xl text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+          type="submit"
+          disabled={loading}
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Sedang Memproses...</span>
+            </>
+          ) : (
+            <span>MASUK ADMIN</span>
+          )}
+        </button>
+
+        <div className="relative my-5">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-[#DDE5EA]" />
+          </div>
+          <div className="relative flex justify-center">
+            <span className="px-3 bg-white text-xs font-semibold text-[#526470]">
+              Atau masuk dengan
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`flex justify-center items-center p-2 bg-[#F8FAFC] border border-[#DDE5EA] rounded-xl transition-colors ${
+            loading ? 'opacity-50 pointer-events-none' : 'hover:border-[#24333C]'
+          }`}
+        >
+          <GoogleSignInButton
+            onSuccess={handleGoogleLogin}
+            onError={() => {
+              const message = 'Google login gagal. Silakan coba lagi.';
+              setError(message);
+              toast.error(message);
+            }}
+            theme="outline"
+            size="large"
+            text="signin_with"
+            shape="rectangular"
+            logo_alignment="left"
+          />
+        </div>
+      </form>
+    </AuthSplitShell>
   );
 }

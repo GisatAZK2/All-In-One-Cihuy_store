@@ -32,7 +32,7 @@ const ButtonUp = ({ currentTheme }: any) => {
       className={`
         fixed bottom-4 z-100 right-4 p-3 rounded-full shadow-lg transition-all duration-300
         ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}
-        ${currentTheme === 'dark' ? 'bg-yellow-400 text-gray-900 hover:bg-yellow-500' : 'bg-yellow-500 text-white hover:bg-yellow-600'}
+        bg-[#24333C] text-[#FFEEB3] border border-[#DCE3E9] hover:bg-[#1B272E] cursor-pointer
       `}
       aria-label="Scroll to top"
     >

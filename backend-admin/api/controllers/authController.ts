@@ -65,7 +65,6 @@ async function register(req, res) {
       const pinHash = await bcrypt.hash(pin.toString(), 12);
       await FinanceModel.upsertUserBalance(newUser.id, {
         user_pin_hash: pinHash,
-        user_pin_plain: pin.toString(),
       });
     } else {
       await FinanceModel.upsertUserBalance(newUser.id, {});
@@ -215,7 +214,6 @@ async function changePin(req, res) {
     const newPinHash = await bcrypt.hash(new_pin.toString(), 12);
     await FinanceModel.updateUserBalance(userId, {
       user_pin_hash: newPinHash,
-      user_pin_plain: new_pin.toString(),
     });
     return res.json({ message: '✅ PIN berhasil diubah.' });
   } catch (err) {
@@ -231,14 +229,9 @@ async function requestPin(req, res) {
       FinanceModel.getUserBalance(userId),
     ]);
     if (!user) return res.status(404).json({ error: 'User tidak ditemukan.' });
-    if (!balance?.user_pin_plain) return res.status(404).json({ error: 'PIN belum diset.' });
-
-    if (process.env.SEND_SERVICE_URL) {
-      await axios.post(`${process.env.SEND_SERVICE_URL}/send-email-user-pin`, {
-        email: user.email,
-        pin: balance.user_pin_plain,
-      });
-    }
+    return res.status(400).json({
+      error: 'Demi keamanan, PIN tidak lagi disimpan dalam plaintext dan tidak dapat dikirim ulang via email. Silakan gunakan fitur ganti/reset PIN.',
+    });
     return res.json({ message: '✅ PIN telah dikirim ke email.' });
   } catch (err) {
     return res.status(500).json({ error: 'Terjadi kesalahan server.' });

@@ -530,7 +530,7 @@ const AddDiscount = () => {
               <button
                 type="submit"
                 disabled={loading || globalCooldown}
-                className={`px-4 py-2 text-sm font-medium text-white rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-500 flex items-center transition ${currentTheme === 'dark' ? 'bg-yellow-600 hover:bg-yellow-700 disabled:bg-yellow-800' : 'bg-yellow-500 hover:bg-yellow-600 disabled:bg-yellow-300'} disabled:cursor-not-allowed`}
+                className="px-4 py-2 text-xs font-bold text-white rounded-[8px] bg-[#F47321] hover:bg-[#D96218] disabled:opacity-50 flex items-center transition-colors disabled:cursor-not-allowed cursor-pointer"
               >
                 {loading ? (
                   <>

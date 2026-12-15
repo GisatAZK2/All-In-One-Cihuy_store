@@ -34,7 +34,7 @@ class FinanceModel {
     if (getProviderName() === 'supabase') {
       const { data, error } = await supabase
         .from('user_balances')
-        .select('balance, withdrawable_balance, user_pin_hash, user_pin_plain, bank_code, account_holder_name, account_number, updated_at')
+        .select('balance, withdrawable_balance, user_pin_hash, bank_code, account_holder_name, account_number, updated_at')
         .eq('user_id', userId)
         .maybeSingle();
       if (error) throw error;
@@ -43,7 +43,6 @@ class FinanceModel {
           balance: 0,
           withdrawable_balance: 0,
           user_pin_hash: null,
-          user_pin_plain: null,
           bank_code: null,
           account_holder_name: null,
           account_number: null,
@@ -65,7 +64,6 @@ class FinanceModel {
         balance: 0,
         withdrawable_balance: 0,
         user_pin_hash: null,
-        user_pin_plain: null,
         bank_code: null,
         account_holder_name: null,
         account_number: null,
@@ -246,7 +244,7 @@ class FinanceModel {
     if (getProviderName() === 'supabase') {
       const { data, error } = await supabase
         .from('seller_balances')
-        .select('balance, withdrawable_balance, seller_pin_hash, seller_pin_plain, bank_code, account_holder_name, account_number')
+        .select('balance, withdrawable_balance, seller_pin_hash, bank_code, account_holder_name, account_number')
         .eq('seller_id', sellerId)
         .maybeSingle();
       if (error) throw error;
@@ -255,7 +253,6 @@ class FinanceModel {
           balance: 0,
           withdrawable_balance: 0,
           seller_pin_hash: null,
-          seller_pin_plain: null,
           bank_code: null,
           account_holder_name: null,
           account_number: null,
@@ -276,7 +273,6 @@ class FinanceModel {
         balance: 0,
         withdrawable_balance: 0,
         seller_pin_hash: null,
-        seller_pin_plain: null,
         bank_code: null,
         account_holder_name: null,
         account_number: null,

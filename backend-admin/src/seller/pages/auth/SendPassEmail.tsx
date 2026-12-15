@@ -150,7 +150,7 @@ const SendPassEmail = () => {
 
         {/* Submit button */}
         <motion.button
-          className={`w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-3 rounded-lg transition-colors duration-300 ${
+          className={`w-full bg-[#F47321] hover:bg-[#D96218] text-white font-bold py-3 rounded-[8px] transition-colors cursor-pointer ${
             isLoading || !isCaptchaValid ? 'opacity-50 cursor-not-allowed' : ''
           }`}
           type="submit"

@@ -17,7 +17,10 @@ const uploadFields = uploadMulter.fields([
   { name: 'variantImages', maxCount: 10 },
 ]);
 
-router.post('/upload', uploadFields, sellerProductController.uploadProduct);
+const { validateRequest } = require('../../middleware/validate');
+const { productSchemas } = require('../../validators/schemas');
+
+router.post('/upload', uploadFields, validateRequest({ body: productSchemas.sellerUploadBody }), sellerProductController.uploadProduct);
 router.get('/allproduct', sellerProductController.getAllProducts);
 router.get('/by-category/:category_id', sellerProductController.getProductsByCategory);
 router.get('/:id', sellerProductController.getProductById);

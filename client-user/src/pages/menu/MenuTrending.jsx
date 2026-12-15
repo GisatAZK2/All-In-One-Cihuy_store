@@ -98,22 +98,14 @@ const ProductDesign = ({ product, trending = false }) => {
   return (
     <>
       <div
-        className={`bg-white rounded-2xl shadow-md overflow-hidden transition-transform duration-200 hover:shadow-xl hover:scale-105 border ${trending ? 'border-yellow-400' : 'border-gray-200'}`}
+        className={`bg-white rounded-2xl overflow-hidden transition-all duration-200 border ${trending ? 'border-[#24333C]/30 hover:border-[#24333C]' : 'border-[#DCE3E9] hover:border-[#24333C]'}`}
         role="article"
         aria-label={`Produk ${productName}`}
       >
-        <div className="relative w-full h-48 overflow-hidden cursor-pointer" onClick={handleProductClick}>
+        <div className="relative w-full h-44 overflow-hidden cursor-pointer bg-[#F8FAFC] border-b border-[#DCE3E9]" onClick={handleProductClick}>
           {isImageLoading && (
-            <div className="absolute inset-0 bg-gray-200 animate-pulse flex items-center justify-center rounded-t-2xl">
-              <svg className="w-8 h-8 text-gray-400 animate-spin" fill="none" viewBox="0 0 24 24">
-                <path
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M4 12a8 8 0 018-8v2a6 6 0 00-6 6h2z"
-                />
-              </svg>
+            <div className="absolute inset-0 bg-[#F8FAFC] animate-pulse flex items-center justify-center">
+              <div className="w-6 h-6 rounded-full border-2 border-[#DCE3E9] border-t-[#F47321] animate-spin" />
             </div>
           )}
           {allImages[0] ? (
@@ -121,48 +113,48 @@ const ProductDesign = ({ product, trending = false }) => {
               loading="lazy"
               src={allImages[0]}
               alt={`Gambar produk ${productName}`}
-              className="w-full h-full object-cover rounded-t-2xl"
+              className="w-full h-full object-cover"
               onLoad={() => setIsImageLoading(false)}
-              onError={(e) => (e.target.src = 'https://placehold.co/300x200?text=Product')}
+              onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
             />
           ) : (
             <NoImage />
           )}
           {flashSale && (
-            <div className="absolute top-2 right-2 bg-red-600 text-white text-xs font-poppins font-medium px-2 py-1 rounded-full">
+            <div className="absolute top-2 right-2 bg-[#FEF2F2] text-[#C82828] border border-[#FECACA] text-[10px] font-bold px-2 py-0.5 rounded-[6px]">
               FLASH SALE
             </div>
           )}
           {discountPercentage > 0 && !flashSale && (
-            <div className="absolute top-2 right-2 bg-yellow-500 text-white text-xs font-poppins font-medium px-2 py-1 rounded-full">
-              {discountPercentage}% OFF
+            <div className="absolute top-2 right-2 bg-[#FFEEB3] text-[#24333C] border border-[#24333C]/20 text-[10px] font-bold px-2 py-0.5 rounded-[6px]">
+              -{discountPercentage}%
             </div>
           )}
           {trending && (
-            <div className="absolute top-2 left-2 bg-yellow-600 text-white text-xs font-poppins font-medium px-2 py-1 rounded-full">
-              #{product.ranking}
+            <div className="absolute top-2 left-2 bg-[#24333C] text-[#FFEEB3] text-[10px] font-bold px-2 py-0.5 rounded-[6px]">
+              #{product.ranking} Trending
             </div>
           )}
         </div>
         <div className="p-4 flex flex-col flex-1">
-          <div onClick={handleProductClick} className="cursor-pointer space-y-2">
-            <h3 className="font-poppins font-medium text-gray-900 text-sm sm:text-base line-clamp-2 text-left">
+          <div onClick={handleProductClick} className="cursor-pointer space-y-1.5">
+            <h3 className="font-bold text-[#24333C] text-sm line-clamp-2 text-left">
               {productName}
             </h3>
-            <div className="flex items-center justify-between text-base font-roboto font-medium">
-              <span className="text-yellow-600">Rp {formatPrice(finalPrice)}</span>
+            <div className="flex items-center justify-between text-base font-extrabold">
+              <span className="text-[#F47321]">Rp {formatPrice(finalPrice)}</span>
               {discountPercentage > 0 && (
-                <span className="text-gray-400 text-xs line-through">Rp {formatPrice(originalPrice)}</span>
+                <span className="text-[#526470] text-xs line-through">Rp {formatPrice(originalPrice)}</span>
               )}
             </div>
-            <div className="text-xs text-gray-600 truncate">Seller: {sellerName}</div>
-            <div className="flex items-center justify-between text-xs text-gray-600">
+            <div className="text-xs text-[#526470] truncate">{sellerName}</div>
+            <div className="flex items-center justify-between text-xs text-[#526470]">
               <span>Stok: {stock}</span>
               <div className="flex items-center">
                 {[...Array(5)].map((_, i) => (
                   <svg
                     key={i}
-                    className={`w-3 h-3 ${i < Math.floor(rating) ? 'text-yellow-400' : 'text-gray-300'}`}
+                    className={`w-3 h-3 ${i < Math.floor(rating) ? 'text-[#F47321]' : 'text-[#DCE3E9]'}`}
                     fill="currentColor"
                     viewBox="0 0 20 20"
                     aria-hidden="true"
@@ -174,17 +166,17 @@ const ProductDesign = ({ product, trending = false }) => {
               </div>
             </div>
             {totalSold > 0 && (
-              <div className="text-xs text-gray-600">Terjual: {totalSold.toLocaleString('id-ID')}</div>
+              <div className="text-[11px] font-medium text-[#0D7A52]">Terjual: {totalSold.toLocaleString('id-ID')}</div>
             )}
           </div>
           <div className="flex justify-end mt-3">
             <button
               onClick={handleAddToCart}
               disabled={addToCartLoading || stock <= 0}
-              className={`px-4 py-2 rounded-lg text-sm font-poppins text-white flex items-center justify-center ${addToCartLoading || stock <= 0
-                ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-[#FBBF24] hover:bg-yellow-600'
-                } transition duration-200 focus:outline-none focus:ring-2 focus:ring-yellow-400`}
+              className={`w-full py-2 rounded-[8px] text-xs font-bold text-white flex items-center justify-center cursor-pointer ${addToCartLoading || stock <= 0
+                ? 'bg-[#DCE3E9] text-[#526470] cursor-not-allowed'
+                : 'bg-[#F47321] hover:bg-[#D96218]'
+                } transition-colors`}
               aria-label={`Tambah ${productName} ke keranjang`}
             >
               {addToCartLoading ? (
@@ -275,79 +267,83 @@ const Trending = () => {
           content="Jelajahi produk-produk yang sedang trending di Cihuy Store! Temukan barang populer dengan penawaran terbaik."
         />
       </Helmet>
-      <div className="px-4 sm:px-6 md:px-8 lg:px-12 py-8 min-h-screen bg-gray-50">
-        <header className="mt-15 mb-8">
-          <div className="bg-yellow-500 text-white rounded-xl p-6 flex items-center justify-start gap-4">
-            <img
-              src="/assets/ic-menu/Ic-Trending.gif"
-              alt="Ikon Produk Trending"
-              className="w-12 h-12 sm:w-14 sm:h-14 animate-bounce"
-              onError={(e) => (e.target.src = 'https://placehold.co/48?text=Trending')}
-            />
+      <div className="px-4 sm:px-6 lg:px-8 py-6 min-h-screen bg-[#FFFDF7] text-[#24333C]">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <header className="bg-[#FFEEB3] border border-[#24333C]/15 rounded-2xl p-6 sm:p-8 flex items-center justify-start gap-4">
+            <div className="h-14 w-14 rounded-xl bg-white border border-[#24333C]/15 p-2 flex items-center justify-center shrink-0">
+              <img
+                src="/assets/ic-menu/Ic-Trending.gif"
+                alt="Ikon Produk Trending"
+                className="w-full h-full object-contain"
+                onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
+              />
+            </div>
             <div className="text-left">
-              <h1 className="text-xl sm:text-2xl font-poppins font-bold">PRODUK TRENDING SEKARANG</h1>
-              {personalizationInfo.personalized && (
-                <p className="text-sm font-inter mt-2">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-white border border-[#24333C]/15 text-[10px] font-bold uppercase tracking-wider text-[#F47321] mb-1">
+                Pilihan Paling Populer
+              </span>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#24333C]">PRODUK TRENDING SEKARANG</h1>
+              {personalizationInfo.personalized ? (
+                <p className="text-xs sm:text-sm text-[#24333C]/80 mt-1">
                   Berdasarkan pencarian Anda di kategori "{personalizationInfo.main_category}" (
                   {personalizationInfo.search_keywords_used.join(', ')})
                 </p>
-              )}
-              {!personalizationInfo.personalized && (
-                <p className="text-sm font-inter mt-2">
-                  Produk populer pilihan untuk Anda
+              ) : (
+                <p className="text-xs sm:text-sm text-[#24333C]/80 mt-1">
+                  Produk terlaris dan paling diminati dari pelaku UMKM terpercaya.
                 </p>
               )}
             </div>
-          </div>
-        </header>
+          </header>
 
-        {showErrorAlert && (
-          <SweetAlert
-            icon="error"
-            title="Gagal Memuat"
-            text={error}
-            confirmButtonText="OK"
-            onClose={() => setShowErrorAlert(false)}
-          />
-        )}
-
-        {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-            {[...Array(10)].map((_, index) => (
-              <ProductCardSkeleton key={index} />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="mt-8 text-center">
-            <div className="text-yellow-600 font-poppins text-lg font-semibold">{error}</div>
-          </div>
-        ) : products.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-            {products.map((product) => (
-              <div key={product.id}>
-                <ProductDesign
-                  product={product}
-                  trending={true}
-                />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center min-h-[50vh] text-center">
-            <img
-              src="/assets/ic-animation/Ic-NoTrending.gif"
-              alt="Tidak Ada Produk Trending"
-              className="w-24 h-24 sm:w-32 sm:h-32 animate-bounce"
-              onError={(e) => (e.target.src = 'https://placehold.co/48?text=No+Trending')}
+          {showErrorAlert && (
+            <SweetAlert
+              icon="error"
+              title="Gagal Memuat"
+              text={error}
+              confirmButtonText="OK"
+              onClose={() => setShowErrorAlert(false)}
             />
-            <h2 className="text-lg sm:text-xl font-poppins font-semibold text-yellow-600 mt-4">
-              Belum Ada Produk Trending
-            </h2>
-            <p className="text-sm text-gray-600 font-inter mt-2 max-w-md">
-              Cek kembali nanti untuk menemukan produk populer lainnya.
-            </p>
-          </div>
-        )}
+          )}
+
+          {loading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {[...Array(8)].map((_, index) => (
+                <ProductCardSkeleton key={index} />
+              ))}
+            </div>
+          ) : error ? (
+            <div className="bg-white border border-[#DCE3E9] rounded-2xl p-8 text-center">
+              <div className="text-[#C82828] text-sm font-semibold">{error}</div>
+            </div>
+          ) : products.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {products.map((product) => (
+                <div key={product.id}>
+                  <ProductDesign
+                    product={product}
+                    trending={true}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-white border border-[#DCE3E9] rounded-2xl flex flex-col items-center justify-center py-14 px-6 text-center">
+              <img
+                src="/assets/ic-animation/Ic-NoTrending.gif"
+                alt="Tidak Ada Produk Trending"
+                className="w-24 h-24 object-contain"
+                onError={(e) => (e.target.src = '/Logo-Aplikasi.svg')}
+              />
+              <h2 className="text-lg font-extrabold text-[#24333C] mt-3">
+                Belum Ada Produk Trending
+              </h2>
+              <p className="text-sm text-[#526470] mt-1 max-w-md">
+                Cek kembali nanti untuk menemukan produk populer lainnya.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </HelmetProvider>
   );

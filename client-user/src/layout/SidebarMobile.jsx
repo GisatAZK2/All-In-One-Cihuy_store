@@ -1,115 +1,106 @@
 import { Link, useLocation } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import {
-  FaCheckCircle,
-  FaEnvelope,
-  FaFacebook,
-  FaHome,
-  FaInfoCircle,
-  FaInstagram,
-  FaQuestionCircle,
-  FaTimes,
-  FaTwitter,
-} from 'react-icons/fa';
+  Award,
+  CheckCircle2,
+  Flame,
+  Heart,
+  HelpCircle,
+  Home,
+  Info,
+  Mail,
+  MapPin,
+  Package,
+  ShoppingCart,
+  Store,
+  X,
+} from 'lucide-react';
 
 function SidebarMobile({ isOpen, onClose }) {
   const location = useLocation();
 
   const navItems = [
-    { path: '/home', label: 'HOME', icon: FaHome },
-    { path: '/about', label: 'ABOUT US', icon: FaInfoCircle },
-    { path: '/faq', label: 'FAQ', icon: FaQuestionCircle },
-    { path: '/contact', label: 'CONTACT', icon: FaEnvelope }
-  ];
-
-  // Social media links from environment variables
-  const socialLinks = [
-    { platform: 'facebook', icon: FaFacebook, url: ((import.meta.env.VITE_FACEBOOK_URL || import.meta.env.NEXT_PUBLIC_FACEBOOK_URL) || ''), label: 'Follow us on Facebook' },
-    { platform: 'instagram', icon: FaInstagram, url: ((import.meta.env.VITE_INSTAGRAM_URL || import.meta.env.NEXT_PUBLIC_INSTAGRAM_URL) || ''), label: 'Follow us on Instagram' },
-    { platform: 'twitter', icon: FaTwitter, url: ((import.meta.env.VITE_TWITTER_URL || import.meta.env.NEXT_PUBLIC_TWITTER_URL) || ''), label: 'Follow us on Twitter' }
+    { path: '/home?sort=Terdekat', match: '/home', label: 'Beranda', icon: Home },
+    { path: '/flash-sale/active', match: '/flash-sale', label: 'Flash Sale', icon: Flame },
+    { path: '/Trending', match: '/Trending', label: 'Produk Trending', icon: Award },
+    { path: '/peta-umkm', match: '/peta-umkm', label: 'Peta UMKM Terdekat', icon: MapPin },
+    { path: '/wishlist', match: '/wishlist', label: 'Wishlist Saya', icon: Heart },
+    { path: '/keranjang', match: '/keranjang', label: 'Keranjang Belanja', icon: ShoppingCart },
+    { path: '/StatusPesanan', match: '/StatusPesanan', label: 'Status Pesanan', icon: Package },
+    { path: '/RiwayatPesanan', match: '/RiwayatPesanan', label: 'Riwayat Pesanan', icon: Store },
+    { path: '/loyalty', match: '/loyalty', label: 'Koin Loyalty & Afiliasi', icon: Award },
+    { path: '/faq', match: '/faq', label: 'Pusat Bantuan (FAQ)', icon: HelpCircle },
+    { path: '/about', match: '/about', label: 'Tentang Kami', icon: Info },
+    { path: '/contact', match: '/contact', label: 'Hubungi Kami', icon: Mail },
   ];
 
   return (
     <>
-      {/* Overlay with backdrop blur */}
       <div
-        className={`fixed inset-0 backdrop-blur-sm bg-opacity-30 z-20 transition-opacity duration-300 sm:hidden ${
+        className={`fixed inset-0 bg-[#24333C]/40 backdrop-blur-[2px] z-40 transition-opacity duration-200 lg:hidden ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onClose}
       />
-      
-      {/* Sidebar */}
-      <div
-        className={`fixed top-0 right-0 w-64 h-full bg-white shadow-2xl z-30 transform transition-all duration-300 ease-out sm:hidden ${
+
+      <aside
+        className={`fixed top-0 right-0 w-72 h-full bg-white border-l border-[#DCE3E9] shadow-xl z-50 flex flex-col transform transition-transform duration-200 ease-out lg:hidden ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        {/* Header with logo */}
-        <div className="flex justify-between items-center p-5 border-b border-gray-100">
-          <div className="flex items-center space-x-3">
-            <div 
-              className="w-8 h-8 bg-contain bg-no-repeat bg-center"
-              data-name="Logo-Aplikasi"
-              style={{ backgroundImage: `url('/Logo-Aplikasi.svg')` }}
-              aria-label="App Logo"
-            />
-            <h1 className="font-['Poppins'] font-bold text-gray-900 text-xl">
-              <span className="text-amber-500">Cihuy</span> Store
-            </h1>
+        <div className="flex justify-between items-center p-4 border-b border-[#DCE3E9]">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-lg bg-[#FFEEB3] border border-[#24333C] p-1.5 flex items-center justify-center">
+              <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-full w-full object-contain" />
+            </div>
+            <div>
+              <div className="text-sm font-extrabold text-[#24333C]">CIHUY STORE</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#F47321]">
+                MENU BELANJA
+              </div>
+            </div>
           </div>
           <button
-            className="p-2 rounded-full hover:bg-gray-100 active:scale-95 transition-all duration-150"
+            type="button"
+            className="h-8 w-8 rounded-lg border border-[#DCE3E9] bg-[#F8FAFC] flex items-center justify-center text-[#24333C]"
             onClick={onClose}
-            aria-label="Close Menu"
+            aria-label="Tutup Menu"
           >
-            <FaTimes className="text-gray-500 hover:text-gray-700 text-lg" aria-hidden="true" />
+            <X className="w-4 h-4" />
           </button>
         </div>
-        
-        {/* Navigation */}
-        <nav className="flex flex-col p-4 space-y-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`relative flex items-center px-4 py-3 rounded-lg transition-all duration-200 ${
-                location.pathname === item.path
-                  ? 'bg-amber-50 text-amber-600 font-medium'
-                  : 'text-gray-700 hover:bg-gray-50 hover:text-amber-500'
-              }`}
-              onClick={onClose}
-            >
-              <item.icon className="mr-3 text-lg" aria-hidden="true" />
-              <span className="flex-grow font-['Roboto']">{item.label}</span>
-              {location.pathname === item.path && (
-                <FaCheckCircle className="text-amber-500" aria-hidden="true" />
-              )}
-            </Link>
-          ))}
-        </nav>
-        
-        {/* Footer with social links */}
-        <div className="absolute bottom-0 left-0 right-0 p-5 border-t border-gray-100 bg-gray-50">
-          <p className="text-xs text-gray-500 text-center mb-3 font-['Roboto']">
-            © {new Date().getFullYear()} Cihuy Store. All rights reserved.
-          </p>
-          <div className="flex justify-center space-x-4">
-            {socialLinks.map((social) => (
-              <a 
-                key={social.platform}
-                href={social.url || '#'} // Fallback to '#' if URL is not defined
-                className="text-gray-400 hover:text-amber-500 transition-colors text-lg"
-                aria-label={social.label}
-                target="_blank" // Open in new tab
-                rel="noopener noreferrer" // Security best practice
+
+        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+          {navItems.map((item) => {
+            const active =
+              location.pathname === item.match ||
+              (item.match !== '/home' && location.pathname.startsWith(item.match));
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex items-center px-3 py-2.5 rounded-[8px] text-xs font-semibold border transition-colors ${
+                  active
+                    ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C]'
+                    : 'bg-white border-transparent text-[#24333C] hover:bg-[#F8FAFC] hover:border-[#DCE3E9]'
+                }`}
+                onClick={onClose}
               >
-                <social.icon aria-hidden="true" />
-              </a>
-            ))}
-          </div>
+                <Icon className={`mr-2.5 w-4 h-4 ${active ? 'text-[#24333C]' : 'text-[#526470]'}`} />
+                <span className="flex-1">{item.label}</span>
+                {active ? <CheckCircle2 className="w-3.5 h-3.5 text-[#0D7A52]" /> : null}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-[#DCE3E9] bg-[#24333C] text-[#FFEEB3] text-center">
+          <p className="text-[11px] font-medium">
+            © {new Date().getFullYear()} Cihuy Store — UMKM Lokal.
+          </p>
         </div>
-      </div>
+      </aside>
     </>
   );
 }

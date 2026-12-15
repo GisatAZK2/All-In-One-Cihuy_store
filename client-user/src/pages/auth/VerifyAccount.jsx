@@ -77,7 +77,7 @@ const VerifyAccount = () => {
         </div>
         {/* Submit button */}
         <motion.button
-          className="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-3 rounded-lg transition-colors duration-300 disabled:opacity-50"
+          className="w-full bg-[#F47321] hover:bg-[#D96218] text-white font-bold py-3 rounded-[8px] transition-colors disabled:opacity-50 cursor-pointer"
           type="submit"
           variants={buttonVariants}
           whileHover={!isLoading ? 'hover' : {}}

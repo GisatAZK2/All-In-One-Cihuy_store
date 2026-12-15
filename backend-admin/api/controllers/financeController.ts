@@ -1,6 +1,7 @@
 const axios = require('axios');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const EscrowLedgerModel = require('../models/EscrowLedgerModel');
 const FinanceModel = require('../models/FinanceModel');
 const UserModel = require('../models/UserModel');
 const { generateSignature, mapXenditToDBStatus } = require('../services/paymentService');
@@ -65,11 +66,8 @@ async function withdrawBatch(req, res) {
 
     if (disburseResp && (disburseResp.id || disburseResp.external_id)) {
       if (shouldDeduct) {
-        await FinanceModel.updateUserBalance(user_id, { balance: balanceData.balance - amount });
-        await FinanceModel.recordUserTransaction({
-          userId: user_id,
-          amount: -amount,
-          type: 'withdrawal',
+        await EscrowLedgerModel.atomicDeductUserBalance(user_id, amount, {
+          orderId: disbursePayload.external_id,
           metadata: disburseResp ?? {},
           signature,
         });

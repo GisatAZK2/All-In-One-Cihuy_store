@@ -85,7 +85,7 @@ const EventGlobalList = () => {
               </button>
               <Link
                 to="/add-event-global"
-                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg shadow-md hover:shadow-xl transition-all duration-200 ${currentTheme === 'dark' ? 'bg-yellow-600 hover:bg-yellow-700 text-white' : 'bg-yellow-500 hover:bg-yellow-600 text-white'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500`}
+                className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-[8px] bg-[#F47321] hover:bg-[#D96218] text-white transition-colors"
               >
                 <Plus className="h-5 w-5" />
                 {translations[currentLanguage].addEvent}

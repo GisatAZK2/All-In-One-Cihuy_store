@@ -1,498 +1,530 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { useState, useEffect, useMemo } from 'react';
+import { Plus, Edit, Trash2, Eye, RefreshCw, Tag, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import {
-  Plus,
-  Search,
-  Edit,
-  Trash2,
-  Eye,
-  Upload,
-  RefreshCw,
-  Image as ImageIcon
-} from 'lucide-react'
-import { toast } from 'sonner'
+  CrudModal,
+  DataTableShell,
+  DataToolbar,
+  KpiStrip,
+  PageHeader,
+  PaginationFooter,
+  StatusBadge,
+  enterpriseInputClass,
+  enterpriseLabelClass,
+  enterprisePrimaryButtonClass,
+  enterpriseSecondaryButtonClass,
+} from '@/components/ui/enterprise-kit';
+
+const PAGE_SIZE = 8;
 
 export default function CategoriesPage() {
-  const [categories, setCategories] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<any>(null)
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
-  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  const [categories, setCategories] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+
+  const [selectedCategory, setSelectedCategory] = useState<any>(null);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<any>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const [formState, setFormState] = useState({
+    name: '',
+    description: '',
+    image: null as File | null,
+    previewUrl: '',
+  });
 
   useEffect(() => {
-    fetchCategories()
-  }, [])
+    fetchCategories();
+  }, []);
 
   const fetchCategories = async () => {
     try {
-      const token = localStorage.getItem('admin_token')
+      setLoading(true);
+      const token = localStorage.getItem('admin_token');
       const response = await fetch('/api/categories', {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        setCategories(data)
-      } else {
-        toast.error('Failed to fetch categories')
-      }
-    } catch (error) {
-      toast.error('Error loading categories')
-      console.error('Error:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const uploadImageToSupabase = async (file) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    formData.append('bucket', 'category-images')
-    formData.append('folder', 'categories')
-
-    try {
-      const token = localStorage.getItem('admin_token')
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: formData
-      })
+      });
 
       if (response.ok) {
-        const data = await response.json()
-        return data.url
+        const data = await response.json();
+        setCategories(Array.isArray(data) ? data : []);
       } else {
-        throw new Error('Upload failed')
+        toast.error('Gagal memuat daftar kategori');
       }
     } catch (error) {
-      console.error('Upload error:', error)
-      throw error
+      toast.error('Terjadi kesalahan saat memuat kategori');
+      console.error('Error:', error);
+    } finally {
+      setLoading(false);
     }
-  }
+  };
 
-  const handleCreateCategory = async (formData) => {
+  const uploadImageToSupabase = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('bucket', 'category-images');
+    formData.append('folder', 'categories');
+
+    const token = localStorage.getItem('admin_token');
+    const response = await fetch('/api/upload', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return data.url;
+    }
+    throw new Error('Upload gagal');
+  };
+
+  const openCreateModal = () => {
+    setFormState({ name: '', description: '', image: null, previewUrl: '' });
+    setIsCreateDialogOpen(true);
+  };
+
+  const openEditModal = (category: any) => {
+    setSelectedCategory(category);
+    setFormState({
+      name: category.name || '',
+      description: category.description || '',
+      image: null,
+      previewUrl: category.image_url || '',
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleImagePick = (file: File | null) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFormState((prev) => ({
+        ...prev,
+        image: file,
+        previewUrl: String(reader.result || ''),
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCreateCategory = async () => {
+    if (!formState.name.trim()) {
+      toast.error('Nama kategori wajib diisi');
+      return;
+    }
     try {
-      setUploading(true)
-      let imageUrl = null
-      
-      if (formData.image) {
-        imageUrl = await uploadImageToSupabase(formData.image)
+      setUploading(true);
+      let imageUrl = null;
+
+      if (formState.image) {
+        imageUrl = await uploadImageToSupabase(formState.image);
       }
 
-      const categoryData = {
-        name: formData.name,
-        description: formData.description,
-        image_url: imageUrl
-      }
-
-      const token = localStorage.getItem('admin_token')
+      const token = localStorage.getItem('admin_token');
       const response = await fetch('/api/categories', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(categoryData)
-      })
+        body: JSON.stringify({
+          name: formState.name,
+          description: formState.description,
+          image_url: imageUrl,
+        }),
+      });
 
       if (response.ok) {
-        toast.success('Category created successfully')
-        setIsCreateDialogOpen(false)
-        fetchCategories()
+        toast.success('Kategori berhasil dibuat');
+        setIsCreateDialogOpen(false);
+        fetchCategories();
       } else {
-        toast.error('Failed to create category')
+        toast.error('Gagal membuat kategori');
       }
-    } catch (error) {
-      toast.error('Error creating category')
+    } catch {
+      toast.error('Terjadi kesalahan saat membuat kategori');
     } finally {
-      setUploading(false)
+      setUploading(false);
     }
-  }
+  };
 
-  const handleUpdateCategory = async (formData) => {
+  const handleUpdateCategory = async () => {
+    if (!selectedCategory || !formState.name.trim()) {
+      toast.error('Nama kategori wajib diisi');
+      return;
+    }
     try {
-      setUploading(true)
-      let imageUrl = selectedCategory.image_url
-      
-      if (formData.image) {
-        imageUrl = await uploadImageToSupabase(formData.image)
+      setUploading(true);
+      let imageUrl = selectedCategory.image_url;
+
+      if (formState.image) {
+        imageUrl = await uploadImageToSupabase(formState.image);
       }
 
-      const categoryData = {
-        name: formData.name,
-        description: formData.description,
-        image_url: imageUrl
-      }
-
-      const token = localStorage.getItem('admin_token')
+      const token = localStorage.getItem('admin_token');
       const response = await fetch(`/api/categories/${selectedCategory.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(categoryData)
-      })
+        body: JSON.stringify({
+          name: formState.name,
+          description: formState.description,
+          image_url: imageUrl,
+        }),
+      });
 
       if (response.ok) {
-        toast.success('Category updated successfully')
-        setIsEditDialogOpen(false)
-        setSelectedCategory(null)
-        fetchCategories()
+        toast.success('Kategori berhasil diperbarui');
+        setIsEditDialogOpen(false);
+        setSelectedCategory(null);
+        fetchCategories();
       } else {
-        toast.error('Failed to update category')
+        toast.error('Gagal memperbarui kategori');
       }
-    } catch (error) {
-      toast.error('Error updating category')
+    } catch {
+      toast.error('Terjadi kesalahan saat memperbarui kategori');
     } finally {
-      setUploading(false)
+      setUploading(false);
     }
-  }
+  };
 
-  const handleDeleteCategory = async (categoryId) => {
-    if (!confirm('Are you sure you want to delete this category?')) return
-
+  const handleDeleteCategory = async () => {
+    if (!deleteTarget) return;
     try {
-      const token = localStorage.getItem('admin_token')
-      const response = await fetch(`/api/categories/${categoryId}`, {
+      setUploading(true);
+      const token = localStorage.getItem('admin_token');
+      const response = await fetch(`/api/categories/${deleteTarget.id}`, {
         method: 'DELETE',
         headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       if (response.ok) {
-        toast.success('Category deleted successfully')
-        fetchCategories()
+        toast.success('Kategori berhasil dihapus');
+        setDeleteTarget(null);
+        fetchCategories();
       } else {
-        toast.error('Failed to delete category')
+        toast.error('Gagal menghapus kategori');
       }
-    } catch (error) {
-      toast.error('Error deleting category')
+    } catch {
+      toast.error('Terjadi kesalahan saat menghapus kategori');
+    } finally {
+      setUploading(false);
     }
-  }
+  };
 
-  const filteredCategories = categories.filter(category =>
-    category.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    category.description?.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const filteredCategories = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return categories.filter(
+      (cat) =>
+        cat.name?.toLowerCase().includes(q) || cat.description?.toLowerCase().includes(q)
+    );
+  }, [categories, searchTerm]);
 
-  const CategoryForm = ({ category, onSubmit, onClose, isEdit = false }: any) => {
-    const [formData, setFormData] = useState({
-      name: category?.name || '',
-      description: category?.description || '',
-      image: null
-    })
-    const [imagePreview, setImagePreview] = useState(category?.image_url || null)
+  const totalPages = Math.max(1, Math.ceil(filteredCategories.length / PAGE_SIZE));
+  const pagedCategories = filteredCategories.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    const handleImageChange = (e) => {
-      const file = e.target.files[0]
-      if (file) {
-        setFormData({ ...formData, image: file })
-        const reader = new FileReader()
-        reader.onload = (e) => setImagePreview(e.target.result)
-        reader.readAsDataURL(file)
-      }
-    }
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        badge="KATALOG & PROMO"
+        title="Kelola Kategori"
+        subtitle="Atur kategori utama marketplace beserta ikon dan deskripsi agar penjelajahan pembeli rapi."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={fetchCategories}
+              className={enterpriseSecondaryButtonClass}
+              disabled={loading}
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <span>Muat Ulang</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className={enterprisePrimaryButtonClass}
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Kategori</span>
+            </button>
+          </>
+        }
+      />
 
-    const handleSubmit = (e) => {
-      e.preventDefault()
-      onSubmit(formData)
-    }
+      <KpiStrip
+        items={[
+          {
+            label: 'Total Kategori',
+            value: categories.length,
+            hint: 'Klasifikasi produk aktif',
+            icon: <Tag className="w-4 h-4" />,
+            tone: 'orange',
+          },
+          {
+            label: 'Dengan Gambar',
+            value: categories.filter((c) => Boolean(c.image_url)).length,
+            hint: 'Siap tampil di beranda',
+            icon: <ImageIcon className="w-4 h-4" />,
+            tone: 'mint',
+          },
+          {
+            label: 'Dengan Deskripsi',
+            value: categories.filter((c) => Boolean(c.description)).length,
+            hint: 'Memiliki keterangan lengkap',
+            icon: <CheckCircle2 className="w-4 h-4" />,
+            tone: 'blue',
+          },
+          {
+            label: 'Ditampilkan',
+            value: filteredCategories.length,
+            hint: 'Hasil filter saat ini',
+            icon: <Eye className="w-4 h-4" />,
+            tone: 'butter',
+          },
+        ]}
+      />
 
-    return (
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="name">Category Name</Label>
-          <Input
-            id="name"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="Enter category name"
+      <DataToolbar
+        searchValue={searchTerm}
+        onSearchChange={(val) => {
+          setSearchTerm(val);
+          setPage(1);
+        }}
+        searchPlaceholder="Cari nama atau deskripsi kategori..."
+      />
+
+      <DataTableShell
+        loading={loading}
+        isEmpty={pagedCategories.length === 0}
+        emptyTitle="Belum ada kategori"
+        emptyDescription="Tambahkan kategori baru untuk mengelompokkan produk seller UMKM."
+        emptyAction={
+          <button type="button" onClick={openCreateModal} className={enterprisePrimaryButtonClass}>
+            <Plus className="w-4 h-4" /> Tambah Kategori
+          </button>
+        }
+        footer={
+          <PaginationFooter
+            page={page}
+            totalPages={totalPages}
+            totalItems={filteredCategories.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        }
+      >
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-[#F8FAFC] border-b border-[#DDE5EA] text-[11px] font-bold uppercase tracking-wider text-[#526470]">
+              <th className="py-3.5 pl-5 pr-4">Thumbnail</th>
+              <th className="py-3.5 px-4">Nama Kategori</th>
+              <th className="py-3.5 px-4">Deskripsi</th>
+              <th className="py-3.5 px-4">Dibuat</th>
+              <th className="py-3.5 px-4 text-right pr-5">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#DDE5EA] text-sm">
+            {pagedCategories.map((category) => (
+              <tr key={category.id} className="hover:bg-[#FFFDF7] transition-colors">
+                <td className="py-3.5 pl-5 pr-4">
+                  {category.image_url ? (
+                    <img
+                      src={category.image_url}
+                      alt={category.name}
+                      className="w-11 h-11 object-cover rounded-xl border border-[#DDE5EA] bg-[#F8FAFC]"
+                    />
+                  ) : (
+                    <div className="w-11 h-11 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] flex items-center justify-center text-[#8EA8C3]">
+                      <ImageIcon className="w-4 h-4" />
+                    </div>
+                  )}
+                </td>
+                <td className="py-3.5 px-4">
+                  <div className="font-bold text-[#24333C]">{category.name}</div>
+                  <div className="mt-1">
+                    <StatusBadge variant={category.image_url ? 'success' : 'neutral'} className="text-[10px] py-0.5">
+                      {category.image_url ? 'Gambar Siap' : 'Ikon Default'}
+                    </StatusBadge>
+                  </div>
+                </td>
+                <td className="py-3.5 px-4 max-w-xs">
+                  <p className="text-xs text-[#526470] line-clamp-2">
+                    {category.description || 'Belum ada deskripsi kategori.'}
+                  </p>
+                </td>
+                <td className="py-3.5 px-4 text-xs text-[#526470] whitespace-nowrap">
+                  {category.created_at
+                    ? new Date(category.created_at).toLocaleDateString('id-ID')
+                    : '-'}
+                </td>
+                <td className="py-3.5 px-4 pr-5">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory(category);
+                        setIsViewDialogOpen(true);
+                      }}
+                      className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#24333C] inline-flex items-center justify-center text-[#526470] hover:text-[#24333C] cursor-pointer"
+                      title="Lihat Detail"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(category)}
+                      className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#24333C] inline-flex items-center justify-center text-[#526470] hover:text-[#24333C] cursor-pointer"
+                      title="Edit Kategori"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(category)}
+                      className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#C82828] inline-flex items-center justify-center text-[#526470] hover:text-[#C82828] cursor-pointer"
+                      title="Hapus Kategori"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </DataTableShell>
+
+      {/* Create / Edit Modal */}
+      <CrudModal
+        open={isCreateDialogOpen || isEditDialogOpen}
+        onClose={() => {
+          setIsCreateDialogOpen(false);
+          setIsEditDialogOpen(false);
+        }}
+        badge={isEditDialogOpen ? 'EDIT KATEGORI' : 'KATEGORI BARU'}
+        title={isEditDialogOpen ? 'Perbarui Kategori Produk' : 'Tambah Kategori Produk'}
+        subtitle="Kategori tampil di filter pencarian Storefront dan form unggah produk Seller."
+        onPrimary={isEditDialogOpen ? handleUpdateCategory : handleCreateCategory}
+        primaryLabel={isEditDialogOpen ? 'Simpan Perubahan' : 'Buat Kategori'}
+        primaryLoading={uploading}
+      >
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="cat-name">
+            Nama Kategori
+          </label>
+          <input
+            id="cat-name"
+            className={enterpriseInputClass}
+            placeholder="Contoh: Kopi Nusantara"
+            value={formState.name}
+            onChange={(e) => setFormState((p) => ({ ...p, name: e.target.value }))}
             required
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="description">Description</Label>
-          <Textarea
-            id="description"
-            value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            placeholder="Enter category description"
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="cat-desc">
+            Deskripsi Singkat
+          </label>
+          <textarea
+            id="cat-desc"
             rows={3}
+            className={enterpriseInputClass}
+            placeholder="Jelaskan jenis produk dalam kategori ini..."
+            value={formState.description}
+            onChange={(e) => setFormState((p) => ({ ...p, description: e.target.value }))}
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="image">Category Image</Label>
-          <div className="flex items-center space-x-4">
-            <Input
-              id="image"
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              className="flex-1"
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="cat-image">
+            Gambar Kategori
+          </label>
+          <input
+            id="cat-image"
+            type="file"
+            accept="image/*"
+            className={enterpriseInputClass}
+            onChange={(e) => handleImagePick(e.target.files?.[0] || null)}
+          />
+          {formState.previewUrl ? (
+            <img
+              src={formState.previewUrl}
+              alt="Preview kategori"
+              className="mt-3 w-28 h-28 object-cover rounded-xl border border-[#DDE5EA]"
             />
-            <Upload className="h-5 w-5 text-muted-foreground" />
-          </div>
-          {imagePreview && (
-            <div className="mt-2">
+          ) : null}
+        </div>
+      </CrudModal>
+
+      {/* Detail Modal */}
+      <CrudModal
+        open={isViewDialogOpen && Boolean(selectedCategory)}
+        onClose={() => setIsViewDialogOpen(false)}
+        badge="DETAIL KATEGORI"
+        title={selectedCategory?.name || 'Detail Kategori'}
+        subtitle={`ID Kategori: ${selectedCategory?.id || '-'}`}
+        footer={
+          <button
+            type="button"
+            onClick={() => setIsViewDialogOpen(false)}
+            className={`${enterpriseSecondaryButtonClass} w-full`}
+          >
+            Tutup
+          </button>
+        }
+      >
+        {selectedCategory ? (
+          <div className="space-y-4">
+            {selectedCategory.image_url ? (
               <img
-                src={imagePreview}
-                alt="Preview"
-                className="w-24 h-24 object-cover rounded-lg border"
+                src={selectedCategory.image_url}
+                alt={selectedCategory.name}
+                className="w-28 h-28 object-cover rounded-xl border border-[#DDE5EA]"
               />
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end space-x-2">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={uploading}>
-            {uploading ? 'Uploading...' : isEdit ? 'Update Category' : 'Create Category'}
-          </Button>
-        </div>
-      </form>
-    )
-  }
-
-  const CategoryDetailsView = ({ category }) => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4">
-        <div>
-          <Label className="text-sm font-medium">Name</Label>
-          <p className="text-sm text-muted-foreground">{category?.name}</p>
-        </div>
-        <div>
-          <Label className="text-sm font-medium">Description</Label>
-          <p className="text-sm text-muted-foreground">{category?.description}</p>
-        </div>
-        <div>
-          <Label className="text-sm font-medium">Created</Label>
-          <p className="text-sm text-muted-foreground">
-            {category?.created_at ? new Date(category.created_at).toLocaleDateString() : 'N/A'}
-          </p>
-        </div>
-        {category?.image_url && (
-          <div>
-            <Label className="text-sm font-medium">Category Image</Label>
-            <div className="mt-2">
-              <img
-                src={category.image_url}
-                alt={category.name}
-                className="w-48 h-32 object-cover rounded-lg border"
-              />
+            ) : null}
+            <div>
+              <span className={enterpriseLabelClass}>Deskripsi</span>
+              <p className="text-sm text-[#24333C] p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]">
+                {selectedCategory.description || 'Tidak ada deskripsi'}
+              </p>
             </div>
           </div>
-        )}
-      </div>
+        ) : null}
+      </CrudModal>
+
+      {/* Delete Modal */}
+      <CrudModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        badge="HAPUS KATEGORI"
+        title={`Hapus kategori "${deleteTarget?.name}"?`}
+        subtitle="Produk yang memakai kategori ini mungkin perlu diklasifikasikan ulang."
+        onPrimary={handleDeleteCategory}
+        primaryLabel="Hapus Kategori"
+        primaryVariant="danger"
+        primaryLoading={uploading}
+      >
+        <p className="text-sm text-[#526470]">
+          Tindakan ini akan menghapus kategori secara permanen dari katalog platform.
+        </p>
+      </CrudModal>
     </div>
-  )
-
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Categories Management</h1>
-          <p className="text-muted-foreground">
-            Manage product categories with images
-          </p>
-        </div>
-        <div className="flex space-x-2">
-          <Button onClick={fetchCategories} variant="outline" size="sm">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Category
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>Create New Category</DialogTitle>
-              </DialogHeader>
-              <CategoryForm
-                onSubmit={handleCreateCategory}
-                onClose={() => setIsCreateDialogOpen(false)}
-              />
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
-
-      {/* Search */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search categories..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Categories Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Categories ({filteredCategories.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Image</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCategories.map((category) => (
-                  <TableRow key={category.id}>
-                    <TableCell>
-                      {category.image_url ? (
-                        <img
-                          src={category.image_url}
-                          alt={category.name}
-                          className="w-12 h-12 object-cover rounded-lg"
-                        />
-                      ) : (
-                        <div className="w-12 h-12 bg-muted rounded-lg flex items-center justify-center">
-                          <ImageIcon className="h-6 w-6 text-muted-foreground" />
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">{category.name}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <p className="text-sm text-muted-foreground max-w-xs truncate">
-                        {category.description}
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <p className="text-sm text-muted-foreground">
-                        {category.created_at ? new Date(category.created_at).toLocaleDateString() : 'N/A'}
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex space-x-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedCategory(category)
-                            setIsViewDialogOpen(true)
-                          }}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedCategory(category)
-                            setIsEditDialogOpen(true)
-                          }}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDeleteCategory(category.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-
-          {!loading && filteredCategories.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              No categories found matching your search.
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* View Category Dialog */}
-      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Category Details</DialogTitle>
-          </DialogHeader>
-          {selectedCategory && <CategoryDetailsView category={selectedCategory} />}
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Category Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Edit Category</DialogTitle>
-          </DialogHeader>
-          {selectedCategory && (
-            <CategoryForm
-              category={selectedCategory}
-              onSubmit={handleUpdateCategory}
-              onClose={() => setIsEditDialogOpen(false)}
-              isEdit={true}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
-  )
+  );
 }

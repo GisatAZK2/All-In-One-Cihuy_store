@@ -142,6 +142,54 @@ const StatusPesanan = () => {
                       </div>
                     </div>
                   </div>
+                  <div className="bg-[#FFFDF7] border border-[#FFEEB3] p-4 rounded-lg space-y-2">
+                    <h3 className="text-sm font-poppins font-semibold text-[#24333C]">
+                      QR Serah Terima & Perlindungan Escrow
+                    </h3>
+                    <p className="text-xs text-gray-600">
+                      Status Escrow: <strong>{modalState.details.escrow_status || 'held'}</strong>
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const token = localStorage.getItem('token') || '';
+                            const apiKey = import.meta.env.VITE_API_KEY || import.meta.env.NEXT_PUBLIC_API_KEY || '';
+                            const res = await fetch(`/order/orders/${modalState.details.id}/pickup-qr`, {
+                              headers: {
+                                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                                ...(apiKey ? { 'x-api-key': apiKey } : {}),
+                              },
+                              credentials: 'include',
+                            });
+                            const data = await res.json();
+                            if (data?.qr_data_url) {
+                              setModalState((prev) => ({
+                                ...prev,
+                                details: { ...prev.details, qr_data_url: data.qr_data_url, pickup_qr_token: data.pickup_qr_token },
+                              }));
+                            }
+                          } catch {
+                            // ignore
+                          }
+                        }}
+                        className="px-4 py-2 rounded-xl bg-[#24333C] hover:bg-[#1B272E] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Tampilkan QR Serah Terima
+                      </button>
+                    </div>
+                    {modalState.details.qr_data_url && (
+                      <div className="pt-2 flex items-center gap-3">
+                        <img src={modalState.details.qr_data_url} alt="QR Serah Terima" className="w-28 h-28 border rounded bg-white p-1" />
+                        <div className="text-xs text-gray-700">
+                          <p className="font-semibold">Token Serah Terima:</p>
+                          <code className="bg-gray-100 px-2 py-0.5 rounded">{modalState.details.pickup_qr_token}</code>
+                          <p className="mt-1 text-gray-500">Tunjukkan ke kurir/toko saat serah terima barang.</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h3 className="text-base font-poppins text-gray-900 mb-2">Informasi Pembayaran</h3>
                     <div className="space-y-2">
@@ -210,7 +258,7 @@ const StatusPesanan = () => {
                 <button
                   onClick={() => setModalState((prev) => ({ ...prev, showRating: true }))}
                   disabled={modalState.details.is_rated || modalState.details.status !== 'diterima oleh pembeli'}
-                  className={`flex-1 py-2 bg-yellow-500 text-white font-poppins rounded-lg hover:bg-yellow-600 transition-colors ${
+                  className={`flex-1 py-2.5 bg-[#F47321] text-white text-xs font-bold rounded-[8px] hover:bg-[#D96218] transition-colors cursor-pointer ${
                     modalState.details.is_rated || modalState.details.status !== 'diterima oleh pembeli'
                       ? 'opacity-50 cursor-not-allowed'
                       : ''
@@ -243,7 +291,8 @@ const StatusPesanan = () => {
         <meta name="description" content="Pantau status pesanan Anda di CIHUY STORE." />
       </Helmet>
       <ErrorBoundary>
-        <div className="min-h-screen bg-gray-100 px-4 py-6">
+        <div className="min-h-screen bg-[#FFFDF7] px-4 sm:px-6 lg:px-8 py-8">
+          <div className="max-w-5xl mx-auto">
           {modalState.alert && (
             <SweetAlert
               icon={modalState.alert.type}
@@ -253,30 +302,30 @@ const StatusPesanan = () => {
               onClose={modalState.alert.type === 'success' ? closeModal : () => setModalState((prev) => ({ ...prev, alert: null }))}
             />
           )}
-          <div className="flex mb-6 bg-white rounded-lg shadow-sm p-2 sticky top-16 z-20 backdrop-blur-sm">
-            <button className="flex-1 py-2 text-sm font-poppins font-semibold text-yellow-600 border-b-2 border-yellow-500">
+          <div className="flex gap-2 mb-6 bg-white border border-[#DDE5EA] rounded-2xl p-1.5">
+            <button className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#FFEEB3] border border-[#24333C] text-[#24333C]">
               Status Pesanan
             </button>
             <button
               onClick={() => navigate('/riwayatpesanan')}
-              className="flex-1 py-2 text-sm font-poppins text-gray-500 hover:text-yellow-600 transition-colors"
+              className="flex-1 py-2.5 rounded-xl text-xs font-bold text-[#526470] hover:text-[#24333C] hover:bg-[#F8FAFC] transition-colors cursor-pointer"
             >
               Riwayat Pesanan
             </button>
           </div>
           {loading ? (
-            <div className="flex flex-col items-center justify-center min-h-[50vh]">
-              <FaSpinner className="animate-spin text-yellow-500 text-4xl" aria-hidden="true" />
-              <span className="mt-4 text-lg font-poppins text-yellow-600">Memuat Pesanan...</span>
+            <div className="flex flex-col items-center justify-center min-h-[40vh] bg-white border border-[#DDE5EA] rounded-2xl">
+              <FaSpinner className="animate-spin text-[#F47321] text-3xl" aria-hidden="true" />
+              <span className="mt-3 text-xs font-bold text-[#526470]">Memuat Pesanan...</span>
             </div>
           ) : orders.length === 0 ? (
-            <div className="flex flex-col items-center justify-center min-h-[50vh] text-center">
-              <FaBoxOpen className="text-yellow-500 text-5xl mb-4" aria-hidden="true" />
-              <h2 className="text-lg font-poppins font-semibold text-gray-700">Tidak Ada Pesanan</h2>
-              <p className="text-sm text-gray-500 font-inter mt-2">Mulai belanja sekarang!</p>
+            <div className="flex flex-col items-center justify-center min-h-[40vh] text-center bg-white border border-[#DDE5EA] rounded-2xl p-8">
+              <FaBoxOpen className="text-[#F47321] text-4xl mb-3" aria-hidden="true" />
+              <h2 className="text-base font-extrabold text-[#24333C]">Tidak Ada Pesanan</h2>
+              <p className="text-xs text-[#526470] mt-1">Mulai belanja produk UMKM sekarang!</p>
               <button
                 onClick={() => navigate('/home')}
-                className="mt-4 bg-yellow-500 text-white font-poppins py-2 px-6 rounded-full hover:bg-yellow-600 transition-colors"
+                className="mt-4 bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold py-2.5 px-5 rounded-xl transition-colors cursor-pointer"
               >
                 Belanja Sekarang
               </button>
@@ -332,7 +381,7 @@ const StatusPesanan = () => {
                                 openChatModal(order.id);
                               }}
                               disabled={buttonLoading[order.id + '_chat']}
-                              className={`py-2 bg-yellow-500 text-white font-poppins rounded-lg hover:bg-yellow-600 transition-colors ${
+                              className={`py-2 px-3 bg-[#24333C] text-[#FFEEB3] text-xs font-bold rounded-[8px] hover:bg-[#1B272E] transition-colors cursor-pointer ${
                                 buttonLoading[order.id + '_chat'] ? 'opacity-50 cursor-not-allowed' : ''
                               }`}
                               style={{ minWidth: '120px' }}
@@ -416,7 +465,7 @@ const StatusPesanan = () => {
                               openChatModal(order.id);
                             }}
                             disabled={buttonLoading[order.id + '_chat']}
-                            className={`py-2 bg-yellow-500 text-white font-poppins rounded-lg hover:bg-yellow-600 transition-colors ${
+                            className={`py-2 px-3 bg-[#24333C] text-[#FFEEB3] text-xs font-bold rounded-[8px] hover:bg-[#1B272E] transition-colors cursor-pointer ${
                               buttonLoading[order.id + '_chat'] ? 'opacity-50 cursor-not-allowed' : ''
                             }`}
                             style={{ minWidth: '120px' }}
@@ -448,7 +497,7 @@ const StatusPesanan = () => {
                                     setModalState((prev) => ({ ...prev, showRating: true }));
                                   }}
                                   disabled={buttonLoading[order.id + '_rating']}
-                                  className={`py-2 bg-yellow-500 text-white font-poppins rounded-lg hover:bg-yellow-600 transition-colors ${
+                                  className={`py-2 px-3 bg-[#F47321] text-white text-xs font-bold rounded-[8px] hover:bg-[#D96218] transition-colors cursor-pointer ${
                                     buttonLoading[order.id + '_rating'] ? 'opacity-50 cursor-not-allowed' : ''
                                   }`}
                                   style={{ minWidth: '120px' }}
@@ -486,7 +535,7 @@ const StatusPesanan = () => {
                             </div>
                             <div className="w-full bg-gray-200 rounded-full h-2">
                               <div
-                                className="bg-yellow-500 h-2 rounded-full transition-all duration-300"
+                                className="bg-[#F47321] h-2 rounded-full transition-all duration-300"
                                 style={{ width: getProgressWidth(order.status) }}
                               ></div>
                             </div>
@@ -526,7 +575,7 @@ const StatusPesanan = () => {
                     <button
                       onClick={handleSubmitRating}
                       disabled={ratingState.loading || modalState.details.is_rated || ratingState.data.every((item) => item.hasRated)}
-                      className={`flex-1 py-2 bg-yellow-500 text-white font-poppins rounded-lg hover:bg-yellow-600 transition-colors ${
+                      className={`flex-1 py-2.5 bg-[#F47321] text-white text-xs font-bold rounded-[8px] hover:bg-[#D96218] transition-colors cursor-pointer ${
                         ratingState.loading || modalState.details.is_rated || ratingState.data.every((item) => item.hasRated)
                           ? 'opacity-50 cursor-not-allowed'
                           : ''
@@ -566,6 +615,7 @@ const StatusPesanan = () => {
               showAlert={(type, title, message) => setModalState((prev) => ({ ...prev, alert: { type, title, message } }))}
             />
           )}
+        </div>
         </div>
       </ErrorBoundary>
     </HelmetProvider>

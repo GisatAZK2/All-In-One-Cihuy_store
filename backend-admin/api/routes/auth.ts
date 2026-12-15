@@ -2,7 +2,9 @@ const express = require('express');
 const multer = require('multer');
 const authController = require('../controllers/authController');
 const detectSpam = require('../middleware/detectSpam');
+const { validateRequest } = require('../middleware/validate');
 const verifyCaptcha = require('../middleware/verifyCaptcha');
+const { authSchemas } = require('../validators/schemas');
 
 const router = express.Router();
 const upload = multer({
@@ -18,13 +20,13 @@ const upload = multer({
   },
 });
 
-router.post('/register', upload.single('avatar'), authController.register);
-router.post('/verify-otp', authController.verifyOtp);
-router.post('/login', detectSpam, verifyCaptcha, authController.login);
+router.post('/register', upload.single('avatar'), validateRequest({ body: authSchemas.registerBody }), authController.register);
+router.post('/verify-otp', validateRequest({ body: authSchemas.verifyOtpBody }), authController.verifyOtp);
+router.post('/login', detectSpam, verifyCaptcha, validateRequest({ body: authSchemas.loginBody }), authController.login);
 router.post('/forgot-password', authController.forgotPassword);
-router.post('/reset-password', detectSpam, verifyCaptcha, authController.resetPassword);
+router.post('/reset-password', detectSpam, verifyCaptcha, validateRequest({ body: authSchemas.resetPasswordBody }), authController.resetPassword);
 router.get('/user/:id/check-pin', authController.checkPin);
-router.post('/user/change-pin/:id', authController.changePin);
+router.post('/user/change-pin/:id', validateRequest({ body: authSchemas.changePinBody }), authController.changePin);
 router.post('/user/request-pin/:id', authController.requestPin);
 router.get('/user/:id', authController.getUserProfile);
 router.put('/user/:id', upload.single('avatar'), authController.updateUserProfile);

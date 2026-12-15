@@ -52,7 +52,7 @@ const Pwa = () => {
 
   return (
     <div
-      className={`fixed top-0 left-0 right-0 z-500 bg-gradient-to-r from-cihuy-butter to-cihuy-orange text-cihuy-ink p-3 sm:p-4 shadow-lg rounded-b-lg transition-transform duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-500 bg-[#24333C] text-[#FFEEB3] border-b border-[#DCE3E9]/20 p-3 sm:p-4 shadow-lg transition-transform duration-300 ${
         isExiting ? 'animate-slide-up' : 'animate-slide-down'
       }`}
     >

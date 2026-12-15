@@ -1,4 +1,5 @@
-import { Package, CheckCircle, XCircle, Truck, Clock, Info, X } from 'lucide-react';
+import { Package, CheckCircle, XCircle, Truck, Clock, Info, X, QrCode } from 'lucide-react';
+import { showSuccess, showError } from '../../../ui/SwetAlert';
 import { DateTime } from 'luxon';
 import { getProgressWidth, getStatusText } from '../../../utils/OrderUtils';
 import { translations } from '../../../translations/OrderTranslate';
@@ -29,7 +30,7 @@ const getButtonStyles = (theme, color, disabled) => {
   const colorStyles = {
     green: theme === 'dark' ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-green-500 text-white hover:bg-green-600',
     red: theme === 'dark' ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-red-500 text-white hover:bg-red-600',
-    yellow: theme === 'dark' ? 'bg-yellow-600 text-white hover:bg-yellow-700' : 'bg-yellow-500 text-white hover:bg-yellow-600',
+    yellow: 'bg-[#F47321] text-white hover:bg-[#D96218]',
     blue: theme === 'dark' ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-blue-500 text-white hover:bg-blue-600',
   };
   return `${baseStyles} ${colorStyles[color]} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`;
@@ -348,6 +349,42 @@ const OrderCard = ({ order, currentTheme, currentLanguage, buttonLoading, global
               setOrders,
               setButtonLoading
             )}
+          {['siap di ambil', 'dalam pengiriman', 'sedang di kemas'].includes(String(order.status || '').toLowerCase()) && (
+            <button
+              type="button"
+              onClick={async () => {
+                const qrToken = window.prompt('Masukkan Token QR Serah Terima dari Pembeli (opsional untuk Proof-of-Delivery):') || '';
+                const proofUrl = window.prompt('Tempel URL Foto Bukti Serah Terima (opsional):') || '';
+                try {
+                  const APP_URL = process.env.NEXT_PUBLIC_API_URL || '';
+                  const API_KEY = process.env.NEXT_PUBLIC_API_KEY || '';
+                  const token = localStorage.getItem('seller_token') || localStorage.getItem('token') || '';
+                  const res = await fetch(`${APP_URL}/seller/V1/order/orders/${order.id}/verify-pod`, {
+                    method: 'POST',
+                    headers: {
+                      'x-api-key': API_KEY,
+                      'Content-Type': 'application/json',
+                      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                      ...(qrToken.trim() ? { qr_token: qrToken.trim() } : {}),
+                      ...(proofUrl.trim() ? { delivery_proof_url: proofUrl.trim() } : {}),
+                    }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) throw new Error(data.message || 'Gagal verifikasi POD');
+                  showSuccess('Serah Terima / POD berhasil diverifikasi!');
+                  setOrders((prev: any[]) => prev.map((o) => (o.id === order.id ? { ...o, status: 'diterima', pod_verified_at: new Date().toISOString() } : o)));
+                } catch (err: any) {
+                  showError(err.message);
+                }
+              }}
+              className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#24333C] text-white hover:bg-[#1a252c]"
+            >
+              <QrCode size={15} /> Verifikasi QR / POD
+            </button>
+          )}
         </div>
       </div>
       <div className="mt-4">
@@ -468,7 +505,7 @@ const OrderCard = ({ order, currentTheme, currentLanguage, buttonLoading, global
           }`}
         >
           <div
-            className="bg-yellow-500 h-2.5 rounded-full transition-all duration-500"
+            className="bg-[#F47321] h-2.5 rounded-full transition-all duration-500"
             style={{ width: getProgressWidth(order.status, order.pickup_method) }}
           />
         </div>
@@ -570,12 +607,8 @@ const LoadingState = ({ currentTheme, currentLanguage, activeTab }) => (
               <button
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                   activeTab === 'active'
-                    ? currentTheme === 'dark'
-                      ? 'bg-yellow-400 text-gray-900'
-                      : 'bg-yellow-500 text-white'
-                    : currentTheme === 'dark'
-                    ? 'bg-gray-700 text-gray-300'
-                    : 'bg-gray-200 text-gray-700'
+                    ? 'bg-[#24333C] text-[#FFEEB3]'
+                    : 'bg-[#F8FAFC] border border-[#DCE3E9] text-[#526470]'
                 }`}
                 aria-selected={activeTab === 'active'}
                 role="tab"
@@ -586,12 +619,8 @@ const LoadingState = ({ currentTheme, currentLanguage, activeTab }) => (
               <button
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                   activeTab === 'cancelled'
-                    ? currentTheme === 'dark'
-                      ? 'bg-yellow-400 text-gray-900'
-                      : 'bg-yellow-500 text-white'
-                    : currentTheme === 'dark'
-                    ? 'bg-gray-700 text-gray-300'
-                    : 'bg-gray-200 text-gray-700'
+                    ? 'bg-[#24333C] text-[#FFEEB3]'
+                    : 'bg-[#F8FAFC] border border-[#DCE3E9] text-[#526470]'
                 }`}
                 aria-selected={activeTab === 'cancelled'}
                 role="tab"
@@ -602,12 +631,8 @@ const LoadingState = ({ currentTheme, currentLanguage, activeTab }) => (
               <button
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                   activeTab === 'completed'
-                    ? currentTheme === 'dark'
-                      ? 'bg-yellow-400 text-gray-900'
-                      : 'bg-yellow-500 text-white'
-                    : currentTheme === 'dark'
-                    ? 'bg-gray-700 text-gray-300'
-                    : 'bg-gray-200 text-gray-700'
+                    ? 'bg-[#24333C] text-[#FFEEB3]'
+                    : 'bg-[#F8FAFC] border border-[#DCE3E9] text-[#526470]'
                 }`}
                 aria-selected={activeTab === 'completed'}
                 role="tab"
@@ -797,91 +822,67 @@ const Orders = () => {
   if (error) return <ErrorState error={error} currentTheme={currentTheme} currentLanguage={currentLanguage} />;
 
   return (
-    <div
-      className={`min-h-screen py-6 px-4 sm:px-6 lg:px-8 ${
-        currentTheme === 'dark' ? 'bg-gray-900' : 'bg-gray-50'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div
-          className={`shadow-sm rounded-lg ${
-            currentTheme === 'dark' ? 'bg-gray-800' : 'bg-white'
-          }`}
-        >
-          <div className="px-4 sm:px-6 lg:px-8 py-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <h1
-                  className={`text-2xl sm:text-3xl font-bold ${
-                    currentTheme === 'dark' ? 'text-gray-100' : 'text-gray-800'
-                  }`}
-                >
-                  {translations[currentLanguage].manageOrders}
-                </h1>
-                <button
-                  onClick={() => setShowInfoModal(true)}
-                  className={`transition-all ${
-                    currentTheme === 'dark' ? 'text-gray-400 hover:text-yellow-400' : 'text-gray-500 hover:text-yellow-500'
-                  }`}
-                  aria-label={translations[currentLanguage].infoAriaLabel}
-                >
-                  <Info className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setActiveTab('active')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                    activeTab === 'active'
-                      ? currentTheme === 'dark'
-                        ? 'bg-yellow-400 text-gray-900'
-                        : 'bg-yellow-500 text-white'
-                      : currentTheme === 'dark'
-                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                  }`}
-                  aria-selected={activeTab === 'active'}
-                  role="tab"
-                >
-                  {translations[currentLanguage].orderList}
-                </button>
-                <button
-                  onClick={() => setActiveTab('cancelled')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                    activeTab === 'cancelled'
-                      ? currentTheme === 'dark'
-                        ? 'bg-yellow-400 text-gray-900'
-                        : 'bg-yellow-500 text-white'
-                      : currentTheme === 'dark'
-                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                  }`}
-                  aria-selected={activeTab === 'cancelled'}
-                  role="tab"
-                >
-                  {translations[currentLanguage].cancelledOrders}
-                </button>
-                <button
-                  onClick={() => setActiveTab('completed')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                    activeTab === 'completed'
-                      ? currentTheme === 'dark'
-                        ? 'bg-yellow-400 text-gray-900'
-                        : 'bg-yellow-500 text-white'
-                      : currentTheme === 'dark'
-                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                  }`}
-                  aria-selected={activeTab === 'completed'}
-                  role="tab"
-                >
-                  {translations[currentLanguage].completedOrders}
-                </button>
-              </div>
-            </div>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-[#DDE5EA]">
+        <div>
+          <span className="inline-flex items-center px-2.5 py-0.5 mb-2 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#FFEEB3] text-[#24333C] border border-[#24333C]/20">
+            MANAJEMEN TOKO
+          </span>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold text-[#24333C] tracking-tight">
+              {translations[currentLanguage].manageOrders}
+            </h1>
+            <button
+              onClick={() => setShowInfoModal(true)}
+              className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#24333C] inline-flex items-center justify-center text-[#526470] hover:text-[#24333C] cursor-pointer"
+              aria-label={translations[currentLanguage].infoAriaLabel}
+            >
+              <Info className="h-4 w-4" />
+            </button>
           </div>
         </div>
+
+        <div className="flex flex-wrap gap-2 bg-white border border-[#DDE5EA] rounded-2xl p-1.5">
+          <button
+            onClick={() => setActiveTab('active')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'active'
+                ? 'bg-[#24333C] text-white'
+                : 'text-[#526470] hover:text-[#24333C] hover:bg-[#F8FAFC]'
+            }`}
+            aria-selected={activeTab === 'active'}
+            role="tab"
+          >
+            {translations[currentLanguage].orderList}
+          </button>
+          <button
+            onClick={() => setActiveTab('cancelled')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'cancelled'
+                ? 'bg-[#24333C] text-white'
+                : 'text-[#526470] hover:text-[#24333C] hover:bg-[#F8FAFC]'
+            }`}
+            aria-selected={activeTab === 'cancelled'}
+            role="tab"
+          >
+            {translations[currentLanguage].cancelledOrders}
+          </button>
+          <button
+            onClick={() => setActiveTab('completed')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'completed'
+                ? 'bg-[#24333C] text-white'
+                : 'text-[#526470] hover:text-[#24333C] hover:bg-[#F8FAFC]'
+            }`}
+            aria-selected={activeTab === 'completed'}
+            role="tab"
+          >
+            {translations[currentLanguage].completedOrders}
+          </button>
+        </div>
+      </div>
+
+      <div className="w-full space-y-6">
 
         {/* Info Modal */}
         {showInfoModal && (
@@ -954,17 +955,9 @@ const Orders = () => {
         )}
 
         {/* Orders List */}
-        <div
-          className={`mt-6 rounded-lg shadow-sm ${
-            currentTheme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
-          } transition-all duration-300`}
-        >
-          <div className="p-6">
-            <h2
-              className={`text-lg font-semibold ${
-                currentTheme === 'dark' ? 'text-gray-200' : 'text-gray-700'
-              } mb-6`}
-            >
+        <div className="bg-white border border-[#DDE5EA] rounded-2xl overflow-hidden">
+          <div className="p-5 sm:p-6">
+            <h2 className="text-base font-extrabold text-[#24333C] mb-5">
               {activeTab === 'active'
                 ? translations[currentLanguage].orderList
                 : activeTab === 'cancelled'

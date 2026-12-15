@@ -37,12 +37,12 @@ function Splash() {
       }}
     >
       <div className={`absolute top-0 bottom-0 left-0 w-1/2 transition-all duration-1000 ease-out ${isAnimating ? '-translate-x-full' : 'translate-x-0'}`}>
-        <div className="absolute inset-0 bg-yellow-500"></div>
+        <div className="inset-0 absolute bg-[#FFEEB3]"></div>
         <div className="absolute top-1/2 right-0 w-16 h-32 -translate-y-1/2 bg-transparent clip-door-cutout"></div>
       </div>
 
       <div className={`absolute top-0 bottom-0 right-0 w-1/2 transition-all duration-1000 ease-out ${isAnimating ? 'translate-x-full' : 'translate-x-0'}`}>
-        <div className="absolute inset-0 bg-yellow-500"></div>
+        <div className="inset-0 absolute bg-[#FFEEB3]"></div>
         <div className="absolute top-1/2 left-0 w-16 h-32 -translate-y-1/2 bg-transparent clip-door-cutout"></div>
       </div>
 
@@ -60,7 +60,7 @@ function Splash() {
         />
       </div>
 
-      <div className={`absolute inset-0 bg-gradient-to-b from-yellow-200/30 to-transparent opacity-0 ${isAnimating ? 'opacity-30 animate-pulse' : ''}`}></div>
+      <div className={`absolute inset-0 bg-[#24333C]/10 opacity-0 ${isAnimating ? 'opacity-20' : ''}`}></div>
 
       <div className={`absolute bottom-10 left-0 right-0 text-center text-white opacity-0 ${isAnimating ? 'opacity-100' : ''} transition-opacity duration-500 delay-700`}>
         <p className="text-xl font-light">SELAMAT DATANG</p>

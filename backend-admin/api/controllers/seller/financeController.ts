@@ -2,6 +2,8 @@ const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const fetch = require('node-fetch');
+const PDFDocument = require('pdfkit');
+const EscrowLedgerModel = require('../../models/EscrowLedgerModel');
 const FinanceModel = require('../../models/FinanceModel');
 const SellerModel = require('../../models/SellerModel');
 const UserModel = require('../../models/UserModel');
@@ -127,13 +129,8 @@ async function withdrawBatch(req, res) {
 
     if (disburseResp && (disburseResp.id || disburseResp.external_id)) {
       if (['pending', 'processing', 'success'].includes(dbStatus)) {
-        await FinanceModel.updateSellerBalance(seller_id, {
-          withdrawable_balance: balanceData.withdrawable_balance - amount,
-        });
-        await FinanceModel.recordSellerTransaction({
-          sellerId: seller_id,
-          amount: -amount,
-          type: 'withdrawal',
+        await EscrowLedgerModel.atomicDeductSellerBalance(seller_id, amount, {
+          orderId: disbursePayload.external_id,
           metadata: disburseResp ?? {},
           signature,
         });
@@ -241,7 +238,14 @@ async function getBalance(req, res) {
   const authentication: any = await getAuthenticatedSeller(req);
   if (authentication.error) return res.status(authentication.status).json({ message: authentication.error });
   try {
-    const balance = await FinanceModel.getSellerBalance(authentication.seller.id);
+    const [balance, ledgerData] = await Promise.all([
+      FinanceModel.getSellerBalance(authentication.seller.id),
+      EscrowLedgerModel.getSellerBookkeeping(authentication.seller.id, { limit: 50 }).catch(() => ({
+        summary: { held_amount: 0, frozen_amount: 0, released_net: 0, refunded_amount: 0, total_fee_paid: 0 },
+        escrows: [],
+        ledger_entries: [],
+      })),
+    ]);
     return res.status(200).json({
       balance: {
         total: balance.balance,
@@ -250,10 +254,152 @@ async function getBalance(req, res) {
         account_holder_name: balance.account_holder_name,
         account_number: balance.account_number,
         pending: balance.balance - balance.withdrawable_balance,
+        escrow_held: ledgerData.summary?.held_amount || 0,
+        escrow_frozen: ledgerData.summary?.frozen_amount || 0,
+        released_net_total: ledgerData.summary?.released_net || 0,
+        platform_fee_total: ledgerData.summary?.total_fee_paid || 0,
       },
     });
   } catch {
     return res.status(500).json({ message: '❌ Gagal mengambil data balance.' });
+  }
+}
+
+async function getEscrowLedger(req, res) {
+  const authentication: any = await getAuthenticatedSeller(req);
+  if (authentication.error) return res.status(authentication.status).json({ message: authentication.error });
+  try {
+    const { from, to, limit } = req.query || {};
+    const data = await EscrowLedgerModel.getSellerBookkeeping(authentication.seller.id, {
+      from: from ? String(from) : undefined,
+      to: to ? String(to) : undefined,
+      limit: limit ? Number(limit) : 200,
+    });
+    return res.json({
+      seller_id: authentication.seller.id,
+      store_name: authentication.seller.store_name,
+      ...data,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ message: '❌ Gagal memuat buku besar escrow.', error: err.message });
+  }
+}
+
+function escapeCsvCell(val: unknown): string {
+  const s = val == null ? '' : String(val);
+  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+async function exportBookkeeping(req, res) {
+  const authentication: any = await getAuthenticatedSeller(req);
+  if (authentication.error) return res.status(authentication.status).json({ message: authentication.error });
+  try {
+    const format = String(req.query?.format || 'csv').toLowerCase();
+    const from = req.query?.from ? String(req.query.from) : undefined;
+    const to = req.query?.to ? String(req.query.to) : undefined;
+    const [balance, ledgerData, transactions] = await Promise.all([
+      FinanceModel.getSellerBalance(authentication.seller.id),
+      EscrowLedgerModel.getSellerBookkeeping(authentication.seller.id, { from, to, limit: 500 }),
+      FinanceModel.listSellerTransactions(authentication.seller.id, { limit: 500, offset: 0 }),
+    ]);
+
+    const filteredTx = transactions.filter((tx: any) => {
+      if (from && tx.created_at < from) return false;
+      if (to && tx.created_at > to) return false;
+      return true;
+    });
+
+    if (format === 'pdf') {
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="pembukuan-${authentication.seller.id.slice(0, 8)}.pdf"`
+      );
+      const doc = new PDFDocument({ margin: 40, size: 'A4' });
+      doc.pipe(res);
+
+      doc.fontSize(18).fillColor('#24333C').text('Laporan Pembukuan UMKM — Cihuy Store');
+      doc.fontSize(11).fillColor('#475569').text(`Toko: ${authentication.seller.store_name || '-'}`);
+      doc.text(`Periode: ${from || 'Awal'} s/d ${to || 'Sekarang'}`);
+      doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')}`);
+      doc.moveDown(0.8);
+
+      doc.fontSize(12).fillColor('#24333C').text('Ringkasan Saldo & Escrow');
+      doc.fontSize(10).fillColor('#1E293B');
+      doc.text(`Saldo Dapat Ditarik : Rp ${Number(balance.withdrawable_balance || 0).toLocaleString('id-ID')}`);
+      doc.text(`Escrow Ditahan       : Rp ${Number(ledgerData.summary?.held_amount || 0).toLocaleString('id-ID')}`);
+      doc.text(`Escrow Dibekukan     : Rp ${Number(ledgerData.summary?.frozen_amount || 0).toLocaleString('id-ID')}`);
+      doc.text(`Total Rilis Bersih   : Rp ${Number(ledgerData.summary?.released_net || 0).toLocaleString('id-ID')}`);
+      doc.text(`Total Komisi Platform: Rp ${Number(ledgerData.summary?.total_fee_paid || 0).toLocaleString('id-ID')}`);
+      doc.moveDown(1);
+
+      doc.fontSize(12).fillColor('#24333C').text('Mutasi Escrow & Transaksi Terbaru');
+      doc.moveDown(0.4);
+      doc.fontSize(9);
+
+      const rows = ledgerData.escrows.slice(0, 40);
+      if (!rows.length) {
+        doc.text('Belum ada catatan escrow pada periode ini.');
+      } else {
+        for (const row of rows) {
+          const dt = row.created_at ? new Date(row.created_at).toLocaleDateString('id-ID') : '-';
+          doc.text(
+            `${dt} | Order #${String(row.order_id || '').slice(0, 8)} | Status: ${String(row.status).toUpperCase()} | Bruto: Rp ${Number(row.gross_amount || 0).toLocaleString('id-ID')} | Fee: Rp ${Number(row.platform_fee_amount || 0).toLocaleString('id-ID')} | Net: Rp ${Number(row.net_seller_amount || 0).toLocaleString('id-ID')}`
+          );
+        }
+      }
+      doc.end();
+      return;
+    }
+
+    const header = [
+      'Tanggal',
+      'Order ID',
+      'Status Escrow',
+      'Nominal Bruto',
+      'Komisi Platform',
+      'Net Seller',
+      'Nominal Refund',
+      'Metode Pembayaran',
+    ];
+    const csvRows = [header.join(',')];
+    for (const row of ledgerData.escrows) {
+      csvRows.push(
+        [
+          row.created_at || '',
+          row.order_id || '',
+          row.status || '',
+          row.gross_amount ?? 0,
+          row.platform_fee_amount ?? 0,
+          row.net_seller_amount ?? 0,
+          row.refunded_amount ?? 0,
+          row.payment_channel || '',
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      );
+    }
+    if (filteredTx.length) {
+      csvRows.push('');
+      csvRows.push(['Tanggal Transaksi', 'Tipe', 'Nominal', 'Order/Ref', 'Status'].join(','));
+      for (const tx of filteredTx) {
+        csvRows.push(
+          [tx.created_at || '', tx.type || '', tx.amount ?? 0, tx.order_id || '', 'recorded']
+            .map(escapeCsvCell)
+            .join(',')
+        );
+      }
+    }
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="pembukuan-${authentication.seller.id.slice(0, 8)}.csv"`
+    );
+    return res.status(200).send('\uFEFF' + csvRows.join('\n'));
+  } catch (err: any) {
+    return res.status(500).json({ message: '❌ Gagal mengekspor laporan pembukuan.', error: err.message });
   }
 }
 
@@ -271,4 +417,13 @@ async function listBanks(_req, res) {
   }
 }
 
-module.exports = { getBalance, listBanks, listTransactions, listWithdrawals, signWithdraw, withdrawBatch };
+module.exports = {
+  exportBookkeeping,
+  getBalance,
+  getEscrowLedger,
+  listBanks,
+  listTransactions,
+  listWithdrawals,
+  signWithdraw,
+  withdrawBatch,
+};

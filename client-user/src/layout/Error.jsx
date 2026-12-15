@@ -3,21 +3,31 @@ import { Link } from 'react-router-dom';
 
 export default function Error({ message }) {
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-gray-50 to-white text-gray-800 font-inter flex flex-col items-center justify-center px-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-lg p-6 text-center">
-        <img
-          alt="CIHUY Store"
-          className="mx-auto mb-4 filter grayscale brightness-0 w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32"
-          src="/Logo-Aplikasi.svg"
-        />
-        <p className="text-lg text-red-600 font-robotoSlab font-semibold mb-4">{message}</p>
-        <p className="text-sm font-inter text-gray-600 mb-6">Silakan hubungi admin untuk bantuan lebih lanjut.</p>
-        <Link
-          to="/contact"
-          className="inline-block bg-[#FBBF24] text-white font-poppins font-semibold px-6 py-3 rounded-lg hover:bg-[#D4A017] focus:ring-2 focus:ring-[#FBBF24] focus:outline-none transition-all duration-200"
-        >
-          HUBUNGI PENGEMBANG
-        </Link>
+    <div className="min-h-screen w-full bg-[#FFFDF7] text-[#24333C] flex flex-col items-center justify-center px-4">
+      <div className="max-w-md w-full bg-white border border-[#DCE3E9] rounded-2xl p-7 text-center">
+        <div className="h-20 w-20 rounded-2xl bg-[#FFEEB3] border border-[#24333C]/15 p-3 mx-auto mb-4 flex items-center justify-center">
+          <img
+            alt="CIHUY Store"
+            className="w-full h-full object-contain"
+            src="/Logo-Aplikasi.svg"
+          />
+        </div>
+        <p className="text-lg text-[#C82828] font-extrabold mb-2">{message}</p>
+        <p className="text-sm text-[#526470] mb-6">Silakan kembali ke beranda atau hubungi tim dukungan kami untuk bantuan lebih lanjut.</p>
+        <div className="flex items-center justify-center gap-2.5">
+          <Link
+            to="/home?sort=Terdekat"
+            className="inline-block bg-[#24333C] text-[#FFEEB3] font-bold text-xs px-5 py-2.5 rounded-[8px] hover:bg-[#1B272E] transition-colors"
+          >
+            Beranda
+          </Link>
+          <Link
+            to="/contact"
+            className="inline-block bg-[#F47321] text-white font-bold text-xs px-5 py-2.5 rounded-[8px] hover:bg-[#D96218] transition-colors"
+          >
+            Hubungi Kami
+          </Link>
+        </div>
       </div>
     </div>
   );

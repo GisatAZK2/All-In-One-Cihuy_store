@@ -220,9 +220,7 @@ const FlashSale = () => {
             </div>
             <Link
               to="/add-event-flash-sale"
-              className={`flex items-center gap-2 px-4 py-2.5 text-white font-medium rounded-lg transition-colors ${
-                currentTheme === 'dark' ? 'bg-yellow-600 hover:bg-yellow-700' : 'bg-yellow-500 hover:bg-yellow-600'
-              }`}
+              className="flex items-center gap-2 px-4 py-2.5 bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold rounded-[8px] transition-colors"
             >
               <Plus className="h-5 w-5" />
               {translations[currentLanguage].addFlashSale}
@@ -453,9 +451,7 @@ const FlashSale = () => {
             </p>
             <Link
               to="/add-event-flash-sale"
-              className={`inline-flex items-center gap-2 px-6 py-3 text-white font-medium rounded-lg transition-colors ${
-                currentTheme === 'dark' ? 'bg-yellow-600 hover:bg-yellow-700' : 'bg-yellow-500 hover:bg-yellow-600'
-              }`}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold rounded-[8px] transition-colors"
             >
               <Plus className="h-5 w-5" />
               {translations[currentLanguage].addFlashSale}

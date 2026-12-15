@@ -69,9 +69,9 @@ export default function RequiredPass({ password, onStrengthChange }) {
         return 'bg-red-500';
       case 2:
       case 3:
-        return 'bg-yellow-500';
+        return 'bg-[#F47321]';
       case 4:
-        return 'bg-green-500';
+        return 'bg-[#0D7A52]';
       default:
         return 'bg-gray-300';
     }

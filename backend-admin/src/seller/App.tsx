@@ -36,6 +36,9 @@ import ProductDetail from './pages/dashboard/Product/ProductDetail';
 import Products from './pages/dashboard/Product/Products';
 import Reviews from './pages/dashboard/Reviews_product/Reviews';
 import Settings from './pages/dashboard/settings/Settings';
+import SellerDisputes from './pages/dashboard/Disputes/Disputes';
+import SellerVouchers from './pages/dashboard/Vouchers/Vouchers';
+import KycVerification from './pages/dashboard/Kyc/KycVerification';
 
 // Route Protection
 import PrivateRoute from './routes/PrivateRoute';
@@ -88,6 +91,8 @@ function App() {
                 <Route path="/detail-event-global/:eventId" element={<DetailEventGlobal />} />
                 <Route path="/reviews" element={<Reviews />} />
                 <Route path="/messages" element={<Messages />} />
+                <Route path="/vouchers" element={<SellerVouchers />} />
+                <Route path="/kyc" element={<KycVerification />} />
                 <Route path="/finance" element={<Finance />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/edit-profile" element={<EditProfile />} />

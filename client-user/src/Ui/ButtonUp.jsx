@@ -25,7 +25,7 @@ function ButtonUp() {
   return (
     <button
       onClick={scrollToTop}
-      className={`fixed bottom-4 right-4 z-50 bg-yellow-500/30 backdrop-blur-sm text-black w-10 h-10 rounded-full flex items-center justify-center shadow-md hover:bg-yellow-600/40 transition-all duration-300 transform ${
+      className={`fixed bottom-4 right-4 z-50 bg-[#24333C] text-[#FFEEB3] border border-[#DCE3E9] w-10 h-10 rounded-full flex items-center justify-center shadow-md hover:bg-[#1B272E] transition-all duration-300 transform cursor-pointer ${
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
       }`}
       aria-label="Scroll to top"

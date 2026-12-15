@@ -1,491 +1,475 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
+import { useState, useEffect, useMemo } from 'react';
+import { Plus, Edit, Trash2, Eye, RefreshCw, Shield, Crown, User } from 'lucide-react';
+import { toast } from 'sonner';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import {
-  Plus,
-  Search,
-  Edit,
-  Trash2,
-  Eye,
-  RefreshCw,
-  Shield,
-  Crown,
-  User
-} from 'lucide-react'
-import { toast } from 'sonner'
+  CrudModal,
+  DataTableShell,
+  DataToolbar,
+  KpiStrip,
+  PageHeader,
+  StatusBadge,
+  enterpriseInputClass,
+  enterpriseLabelClass,
+  enterprisePrimaryButtonClass,
+  enterpriseSecondaryButtonClass,
+  enterpriseSelectClass,
+} from '@/components/ui/enterprise-kit';
 
 export default function AdminsPage() {
-  const [admins, setAdmins] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedAdmin, setSelectedAdmin] = useState<any>(null)
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
-  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false)
+  const [admins, setAdmins] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [roleTab, setRoleTab] = useState<'all' | 'superadmin' | 'admin' | 'visitor'>('all');
+
+  const [selectedAdmin, setSelectedAdmin] = useState<any>(null);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<any>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [formState, setFormState] = useState({
+    username: '',
+    email: '',
+    password: '',
+    role: 'admin',
+  });
 
   useEffect(() => {
-    fetchAdmins()
-  }, [])
+    fetchAdmins();
+  }, []);
 
   const fetchAdmins = async () => {
     try {
-      const token = localStorage.getItem('admin_token')
+      setLoading(true);
+      const token = localStorage.getItem('admin_token');
       const response = await fetch('/api/admins', {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       if (response.ok) {
-        const data = await response.json()
-        setAdmins(data)
+        const data = await response.json();
+        setAdmins(Array.isArray(data) ? data : []);
       } else {
-        toast.error('Failed to fetch admins')
+        toast.error('Gagal memuat daftar admin');
       }
     } catch (error) {
-      toast.error('Error loading admins')
-      console.error('Error:', error)
+      toast.error('Terjadi kesalahan saat memuat admin');
+      console.error('Error:', error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  const handleCreateAdmin = async (formData) => {
+  const openCreateModal = () => {
+    setFormState({ username: '', email: '', password: '', role: 'admin' });
+    setIsCreateDialogOpen(true);
+  };
+
+  const openEditModal = (admin: any) => {
+    setSelectedAdmin(admin);
+    setFormState({
+      username: admin.username || '',
+      email: admin.email || '',
+      password: '',
+      role: admin.role || 'admin',
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleCreateAdmin = async () => {
+    if (!formState.username.trim() || !formState.email.trim() || !formState.password.trim()) {
+      toast.error('Username, email, dan kata sandi wajib diisi');
+      return;
+    }
     try {
-      const adminData: Record<string, any> = {
-        username: formData.username,
-        email: formData.email,
-        password: formData.password,
-        role: formData.role
-      }
-
-      const token = localStorage.getItem('admin_token')
+      setSaving(true);
+      const token = localStorage.getItem('admin_token');
       const response = await fetch('/api/admins', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(adminData)
-      })
+        body: JSON.stringify(formState),
+      });
 
       if (response.ok) {
-        toast.success('Admin created successfully')
-        setIsCreateDialogOpen(false)
-        fetchAdmins()
+        toast.success('Admin baru berhasil dibuat');
+        setIsCreateDialogOpen(false);
+        fetchAdmins();
       } else {
-        const error = await response.json()
-        toast.error(error.error || 'Failed to create admin')
+        const err = await response.json();
+        toast.error(err.error || 'Gagal membuat admin');
       }
-    } catch (error) {
-      toast.error('Error creating admin')
+    } catch {
+      toast.error('Terjadi kesalahan saat membuat admin');
+    } finally {
+      setSaving(false);
     }
-  }
+  };
 
-  const handleUpdateAdmin = async (formData) => {
+  const handleUpdateAdmin = async () => {
+    if (!selectedAdmin) return;
     try {
+      setSaving(true);
       const adminData: Record<string, any> = {
-        username: formData.username,
-        email: formData.email,
-        role: formData.role
+        username: formState.username,
+        email: formState.email,
+        role: formState.role,
+      };
+      if (formState.password) {
+        adminData.password = formState.password;
       }
 
-      // Only include password if provided
-      if (formData.password) {
-        adminData.password = formData.password
-      }
-
-      const token = localStorage.getItem('admin_token')
+      const token = localStorage.getItem('admin_token');
       const response = await fetch(`/api/admins/${selectedAdmin.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(adminData)
-      })
+        body: JSON.stringify(adminData),
+      });
 
       if (response.ok) {
-        toast.success('Admin updated successfully')
-        setIsEditDialogOpen(false)
-        setSelectedAdmin(null)
-        fetchAdmins()
+        toast.success('Data admin berhasil diperbarui');
+        setIsEditDialogOpen(false);
+        setSelectedAdmin(null);
+        fetchAdmins();
       } else {
-        const error = await response.json()
-        toast.error(error.error || 'Failed to update admin')
+        const err = await response.json();
+        toast.error(err.error || 'Gagal memperbarui admin');
       }
-    } catch (error) {
-      toast.error('Error updating admin')
+    } catch {
+      toast.error('Terjadi kesalahan saat memperbarui admin');
+    } finally {
+      setSaving(false);
     }
-  }
+  };
 
-  const handleDeleteAdmin = async (adminId) => {
-    if (!confirm('Are you sure you want to delete this admin?')) return
-
+  const handleDeleteAdmin = async () => {
+    if (!deleteTarget) return;
     try {
-      const token = localStorage.getItem('admin_token')
-      const response = await fetch(`/api/admins/${adminId}`, {
+      setSaving(true);
+      const token = localStorage.getItem('admin_token');
+      const response = await fetch(`/api/admins/${deleteTarget.id}`, {
         method: 'DELETE',
         headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       if (response.ok) {
-        toast.success('Admin deleted successfully')
-        fetchAdmins()
+        toast.success('Admin berhasil dihapus');
+        setDeleteTarget(null);
+        fetchAdmins();
       } else {
-        toast.error('Failed to delete admin')
+        toast.error('Gagal menghapus admin');
       }
-    } catch (error) {
-      toast.error('Error deleting admin')
+    } catch {
+      toast.error('Terjadi kesalahan saat menghapus admin');
+    } finally {
+      setSaving(false);
     }
-  }
+  };
 
-  const getRoleIcon = (role) => {
-    switch (role) {
-      case 'superadmin':
-        return <Crown className="h-4 w-4" />
-      case 'admin':
-        return <Shield className="h-4 w-4" />
-      case 'visitor':
-        return <User className="h-4 w-4" />
-      default:
-        return <User className="h-4 w-4" />
-    }
-  }
-
-  const getRoleVariant = (role) => {
-    switch (role) {
-      case 'superadmin':
-        return 'destructive'
-      case 'admin':
-        return 'default'
-      case 'visitor':
-        return 'secondary'
-      default:
-        return 'secondary'
-    }
-  }
-
-  const filteredAdmins = admins.filter(admin =>
-    admin.username?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    admin.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    admin.role?.toLowerCase().includes(searchTerm.toLowerCase())
-  )
-
-  const AdminForm = ({ admin, onSubmit, onClose, isEdit = false }: any) => {
-    const [formData, setFormData] = useState({
-      username: admin?.username || '',
-      email: admin?.email || '',
-      password: '',
-      role: admin?.role || 'admin'
-    })
-
-    const handleSubmit = (e) => {
-      e.preventDefault()
-      if (!isEdit && !formData.password) {
-        toast.error('Password is required for new admin')
-        return
-      }
-      onSubmit(formData)
-    }
-
-    return (
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="username">Username</Label>
-          <Input
-            id="username"
-            value={formData.username}
-            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-            placeholder="Enter username"
-            required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            value={formData.email}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            placeholder="Enter email"
-            required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="password">
-            Password {isEdit && '(leave blank to keep current)'}
-          </Label>
-          <Input
-            id="password"
-            type="password"
-            value={formData.password}
-            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-            placeholder={isEdit ? 'Enter new password (optional)' : 'Enter password'}
-            required={!isEdit}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="role">Role</Label>
-          <Select 
-            value={formData.role} 
-            onValueChange={(value) => setFormData({ ...formData, role: value })}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select role" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="superadmin">Superadmin</SelectItem>
-              <SelectItem value="admin">Admin</SelectItem>
-              <SelectItem value="visitor">Visitor</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex justify-end space-x-2">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit">
-            {isEdit ? 'Update Admin' : 'Create Admin'}
-          </Button>
-        </div>
-      </form>
-    )
-  }
-
-  const AdminDetailsView = ({ admin }) => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4">
-        <div>
-          <Label className="text-sm font-medium">Username</Label>
-          <p className="text-sm text-muted-foreground">{admin?.username}</p>
-        </div>
-        <div>
-          <Label className="text-sm font-medium">Email</Label>
-          <p className="text-sm text-muted-foreground">{admin?.email}</p>
-        </div>
-        <div>
-          <Label className="text-sm font-medium">Role</Label>
-          <div className="mt-1">
-            <Badge variant={getRoleVariant(admin?.role)} className="flex items-center w-fit">
-              {getRoleIcon(admin?.role)}
-              <span className="ml-1 capitalize">{admin?.role}</span>
-            </Badge>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label className="text-sm font-medium">Created</Label>
-            <p className="text-sm text-muted-foreground">
-              {admin?.created_at ? new Date(admin.created_at).toLocaleDateString() : 'N/A'}
-            </p>
-          </div>
-          <div>
-            <Label className="text-sm font-medium">Updated</Label>
-            <p className="text-sm text-muted-foreground">
-              {admin?.updated_at ? new Date(admin.updated_at).toLocaleDateString() : 'N/A'}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+  const filteredAdmins = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return admins.filter((admin) => {
+      const matchQuery =
+        admin.username?.toLowerCase().includes(q) ||
+        admin.email?.toLowerCase().includes(q) ||
+        admin.role?.toLowerCase().includes(q);
+      if (!matchQuery) return false;
+      if (roleTab !== 'all' && admin.role !== roleTab) return false;
+      return true;
+    });
+  }, [admins, searchTerm, roleTab]);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      <PageHeader
+        badge="DUKUNGAN & SISTEM"
+        title="Kelola Admin & Hak Akses"
+        subtitle="Atur akun administrator ekosistem, peran akses (Superadmin/Admin/Visitor), dan keamanan login."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={fetchAdmins}
+              className={enterpriseSecondaryButtonClass}
+              disabled={loading}
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <span>Muat Ulang</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className={enterprisePrimaryButtonClass}
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Admin</span>
+            </button>
+          </>
+        }
+      />
+
+      <KpiStrip
+        items={[
+          {
+            label: 'Total Akun Admin',
+            value: admins.length,
+            hint: 'Pengelola console aktif',
+            icon: <Shield className="w-4 h-4" />,
+            tone: 'blue',
+          },
+          {
+            label: 'Superadmin',
+            value: admins.filter((a) => a.role === 'superadmin').length,
+            hint: 'Akses penuh sistem',
+            icon: <Crown className="w-4 h-4" />,
+            tone: 'orange',
+          },
+          {
+            label: 'Admin Operasional',
+            value: admins.filter((a) => a.role === 'admin').length,
+            hint: 'Kurasi & dukungan CS',
+            icon: <Shield className="w-4 h-4" />,
+            tone: 'mint',
+          },
+          {
+            label: 'Visitor / Auditor',
+            value: admins.filter((a) => a.role === 'visitor').length,
+            hint: 'Akses baca laporan',
+            icon: <User className="w-4 h-4" />,
+            tone: 'neutral',
+          },
+        ]}
+      />
+
+      <DataToolbar
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Cari username atau email admin..."
+        activeTab={roleTab}
+        onTabChange={(k) => setRoleTab(k as any)}
+        tabs={[
+          { key: 'all', label: 'Semua', count: admins.length },
+          {
+            key: 'superadmin',
+            label: 'Superadmin',
+            count: admins.filter((a) => a.role === 'superadmin').length,
+          },
+          {
+            key: 'admin',
+            label: 'Admin',
+            count: admins.filter((a) => a.role === 'admin').length,
+          },
+          {
+            key: 'visitor',
+            label: 'Visitor',
+            count: admins.filter((a) => a.role === 'visitor').length,
+          },
+        ]}
+      />
+
+      <DataTableShell
+        loading={loading}
+        isEmpty={filteredAdmins.length === 0}
+        emptyTitle="Belum ada admin ditemukan"
+        emptyDescription="Tambahkan administrator baru untuk membantu pengelolaan marketplace."
+        emptyAction={
+          <button type="button" onClick={openCreateModal} className={enterprisePrimaryButtonClass}>
+            <Plus className="w-4 h-4" /> Tambah Admin
+          </button>
+        }
+      >
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-[#F8FAFC] border-b border-[#DDE5EA] text-[11px] font-bold uppercase tracking-wider text-[#526470]">
+              <th className="py-3.5 pl-5 pr-4">Username</th>
+              <th className="py-3.5 px-4">Email</th>
+              <th className="py-3.5 px-4">Peran (Role)</th>
+              <th className="py-3.5 px-4">Dibuat</th>
+              <th className="py-3.5 px-4 text-right pr-5">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#DDE5EA] text-sm">
+            {filteredAdmins.map((admin) => (
+              <tr key={admin.id} className="hover:bg-[#FFFDF7]">
+                <td className="py-3.5 pl-5 pr-4 font-bold text-[#24333C]">{admin.username}</td>
+                <td className="py-3.5 px-4 text-xs text-[#526470]">{admin.email}</td>
+                <td className="py-3.5 px-4">
+                  <StatusBadge
+                    variant={
+                      admin.role === 'superadmin'
+                        ? 'danger'
+                        : admin.role === 'admin'
+                          ? 'info'
+                          : 'neutral'
+                    }
+                  >
+                    {admin.role}
+                  </StatusBadge>
+                </td>
+                <td className="py-3.5 px-4 text-xs text-[#526470]">
+                  {admin.created_at
+                    ? new Date(admin.created_at).toLocaleDateString('id-ID')
+                    : '-'}
+                </td>
+                <td className="py-3.5 px-4 pr-5">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAdmin(admin);
+                        setIsViewDialogOpen(true);
+                      }}
+                      className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#24333C] inline-flex items-center justify-center text-[#526470] hover:text-[#24333C] cursor-pointer"
+                      title="Lihat Detail"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(admin)}
+                      className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#24333C] inline-flex items-center justify-center text-[#526470] hover:text-[#24333C] cursor-pointer"
+                      title="Edit Admin"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(admin)}
+                      className="h-8 w-8 rounded-lg border border-[#DDE5EA] bg-white hover:border-[#C82828] inline-flex items-center justify-center text-[#526470] hover:text-[#C82828] cursor-pointer"
+                      title="Hapus Admin"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </DataTableShell>
+
+      <CrudModal
+        open={isCreateDialogOpen || isEditDialogOpen}
+        onClose={() => {
+          setIsCreateDialogOpen(false);
+          setIsEditDialogOpen(false);
+        }}
+        badge={isEditDialogOpen ? 'EDIT ADMIN' : 'ADMIN BARU'}
+        title={isEditDialogOpen ? 'Perbarui Akun Administrator' : 'Tambah Administrator'}
+        onPrimary={isEditDialogOpen ? handleUpdateAdmin : handleCreateAdmin}
+        primaryLabel={isEditDialogOpen ? 'Simpan Perubahan' : 'Buat Akun'}
+        primaryLoading={saving}
+      >
         <div>
-          <h1 className="text-3xl font-bold">Admin Users</h1>
-          <p className="text-muted-foreground">
-            Manage admin accounts and permissions
-          </p>
+          <label className={enterpriseLabelClass} htmlFor="adm-username">
+            Username
+          </label>
+          <input
+            id="adm-username"
+            className={enterpriseInputClass}
+            value={formState.username}
+            onChange={(e) => setFormState((p) => ({ ...p, username: e.target.value }))}
+            required
+          />
         </div>
-        <div className="flex space-x-2">
-          <Button onClick={fetchAdmins} variant="outline" size="sm">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Admin
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Create New Admin</DialogTitle>
-              </DialogHeader>
-              <AdminForm
-                onSubmit={handleCreateAdmin}
-                onClose={() => setIsCreateDialogOpen(false)}
-              />
-            </DialogContent>
-          </Dialog>
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="adm-email">
+            Email
+          </label>
+          <input
+            id="adm-email"
+            type="email"
+            className={enterpriseInputClass}
+            value={formState.email}
+            onChange={(e) => setFormState((p) => ({ ...p, email: e.target.value }))}
+            required
+          />
         </div>
-      </div>
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="adm-role">
+            Peran Akses
+          </label>
+          <select
+            id="adm-role"
+            className={enterpriseSelectClass}
+            value={formState.role}
+            onChange={(e) => setFormState((p) => ({ ...p, role: e.target.value }))}
+          >
+            <option value="superadmin">Superadmin</option>
+            <option value="admin">Admin</option>
+            <option value="visitor">Visitor</option>
+          </select>
+        </div>
+        <div>
+          <label className={enterpriseLabelClass} htmlFor="adm-pass">
+            {isEditDialogOpen ? 'Kata Sandi Baru (Opsional)' : 'Kata Sandi'}
+          </label>
+          <input
+            id="adm-pass"
+            type="password"
+            className={enterpriseInputClass}
+            placeholder={isEditDialogOpen ? 'Kosongkan bila tidak ingin mengubah' : 'Minimal 8 karakter'}
+            value={formState.password}
+            onChange={(e) => setFormState((p) => ({ ...p, password: e.target.value }))}
+          />
+        </div>
+      </CrudModal>
 
-      {/* Search */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search admins..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
+      <CrudModal
+        open={isViewDialogOpen && Boolean(selectedAdmin)}
+        onClose={() => setIsViewDialogOpen(false)}
+        badge="DETAIL ADMIN"
+        title={selectedAdmin?.username || 'Detail Admin'}
+        footer={
+          <button
+            type="button"
+            onClick={() => setIsViewDialogOpen(false)}
+            className={`${enterpriseSecondaryButtonClass} w-full`}
+          >
+            Tutup
+          </button>
+        }
+      >
+        {selectedAdmin ? (
+          <div className="space-y-3 text-xs">
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]">
+              <div className="text-[#526470]">Email</div>
+              <div className="font-bold text-[#24333C] mt-1">{selectedAdmin.email}</div>
+            </div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]">
+              <div className="text-[#526470]">Role</div>
+              <div className="font-bold text-[#24333C] mt-1 uppercase">{selectedAdmin.role}</div>
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        ) : null}
+      </CrudModal>
 
-      {/* Admins Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Admin Users ({filteredAdmins.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Username</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredAdmins.map((admin) => (
-                  <TableRow key={admin.id}>
-                    <TableCell>
-                      <p className="font-medium">{admin.username}</p>
-                    </TableCell>
-                    <TableCell>
-                      <p className="text-sm text-muted-foreground">{admin.email}</p>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={getRoleVariant(admin.role)} className="flex items-center w-fit">
-                        {getRoleIcon(admin.role)}
-                        <span className="ml-1 capitalize">{admin.role}</span>
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <p className="text-sm text-muted-foreground">
-                        {admin.created_at ? new Date(admin.created_at).toLocaleDateString() : 'N/A'}
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex space-x-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedAdmin(admin)
-                            setIsViewDialogOpen(true)
-                          }}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedAdmin(admin)
-                            setIsEditDialogOpen(true)
-                          }}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDeleteAdmin(admin.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-
-          {!loading && filteredAdmins.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              No admins found matching your search.
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* View Admin Dialog */}
-      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Admin Details</DialogTitle>
-          </DialogHeader>
-          {selectedAdmin && <AdminDetailsView admin={selectedAdmin} />}
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Admin Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit Admin</DialogTitle>
-          </DialogHeader>
-          {selectedAdmin && (
-            <AdminForm
-              admin={selectedAdmin}
-              onSubmit={handleUpdateAdmin}
-              onClose={() => setIsEditDialogOpen(false)}
-              isEdit={true}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <CrudModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        badge="HAPUS ADMIN"
+        title={`Hapus akun "${deleteTarget?.username}"?`}
+        onPrimary={handleDeleteAdmin}
+        primaryLabel="Hapus Admin"
+        primaryVariant="danger"
+        primaryLoading={saving}
+      >
+        <p className="text-sm text-[#526470]">
+          Akun administrator yang dihapus tidak akan lagi dapat mengakses panel ini.
+        </p>
+      </CrudModal>
     </div>
-  )
+  );
 }

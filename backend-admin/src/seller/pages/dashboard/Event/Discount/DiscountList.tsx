@@ -95,7 +95,7 @@ const Events = () => {
             </div>
             <Link
               to="/add-discount"
-              className={`flex items-center gap-2 px-4 py-2.5 text-white font-medium rounded-lg shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200 ${currentTheme === 'dark' ? 'bg-gradient-to-r from-yellow-600 to-yellow-700 hover:from-yellow-700 hover:to-yellow-800' : 'bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700'}`}
+              className="flex items-center gap-2 px-4 py-2.5 text-white text-xs font-bold rounded-[8px] bg-[#F47321] hover:bg-[#D96218] transition-colors"
             >
               <Plus className="h-5 w-5" />
               {translations[currentLanguage].addDiscount}
@@ -310,7 +310,7 @@ const Events = () => {
             </p>
             <Link
               to="/add-discount"
-              className={`inline-flex items-center gap-2 px-6 py-3 text-white font-medium rounded-lg shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200 ${currentTheme === 'dark' ? 'bg-gradient-to-r from-yellow-600 to-yellow-700 hover:from-yellow-700 hover:to-yellow-800' : 'bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700'}`}
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-white text-xs font-bold rounded-[8px] bg-[#F47321] hover:bg-[#D96218] transition-colors"
             >
               <Plus className="h-5 w-5" />
               {translations[currentLanguage].addDiscount}
@@ -443,7 +443,7 @@ const Events = () => {
               </button>
               <button
                 onClick={() => handleDuplicateSubmit(duplicateModalOpen)}
-                className={`px-5 py-2.5 text-white font-medium rounded-lg shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all duration-200 ${currentTheme === 'dark' ? 'bg-gradient-to-r from-yellow-600 to-yellow-700 hover:from-yellow-700 hover:to-yellow-800' : 'bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700'}`}
+                className="px-5 py-2.5 text-white text-xs font-bold rounded-[8px] bg-[#F47321] hover:bg-[#D96218] transition-colors cursor-pointer"
               >
                 {translations[currentLanguage].duplicate}
               </button>

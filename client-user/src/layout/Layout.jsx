@@ -5,13 +5,13 @@ import Splash from './splash';
 
 export default function MainContent() {
   return (
-    <div className="relative min-h-screen bg-white">
+    <div className="relative flex-1 flex flex-col bg-[#FFFDF7] text-[#24333C]">
       <Splash />
       <Header />
-      <div className="pt-[0px]">
+      <main className="flex-1 w-full">
         <Outlet />
         <ButtonUp />
-      </div>
+      </main>
     </div>
   );
 }

@@ -28,12 +28,13 @@ export default defineConfig(({ mode }) => {
     '/payment',
     '/wilayah',
     '/chats',
+    '/messages',
+    '/disputes',
+    '/growth',
+    '/notifications',
     '/share',
     '/uploads',
     '/health',
-    '/seller/V1',
-    '/seller/products',
-    '/seller/ratings',
   ];
 
   const proxy = Object.fromEntries(
@@ -47,6 +48,24 @@ export default defineConfig(({ mode }) => {
     ])
   );
 
+  proxy['/seller'] = {
+    target: backendTarget,
+    changeOrigin: true,
+    secure: false,
+    bypass(req) {
+      const urlPath = (req.url || '').split('?')[0];
+      const parts = urlPath.split('/').filter(Boolean);
+      const isStorefrontPage =
+        parts.length === 3 &&
+        parts[0] === 'seller' &&
+        parts[1] !== 'V1' &&
+        parts[2] !== 'ratings';
+      if (isStorefrontPage && req.headers.accept?.includes('text/html')) {
+        return '/index.html';
+      }
+    },
+  };
+
   proxy['/ws-customer'] = {
     target: backendTarget,
     ws: true,
@@ -54,6 +73,12 @@ export default defineConfig(({ mode }) => {
     secure: false,
   };
   proxy['/ws-seller'] = {
+    target: backendTarget,
+    ws: true,
+    changeOrigin: true,
+    secure: false,
+  };
+  proxy['/ws-dispute'] = {
     target: backendTarget,
     ws: true,
     changeOrigin: true,

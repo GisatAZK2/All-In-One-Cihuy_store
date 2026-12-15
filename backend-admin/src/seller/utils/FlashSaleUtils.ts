@@ -11,34 +11,30 @@ import {
 } from '../api/EventsGet';
 import { translations } from '../translations/FlashSaleTranslate';
 
-export const getThemeClasses = (theme, type) => {
+export const getThemeClasses = (_theme, type) => {
   switch (type) {
     case 'background':
-      return theme === 'dark' ? 'bg-gray-900' : 'bg-gray-50';
+      return 'bg-[#F8FAFC]';
     case 'card':
-      return theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200';
+      return 'bg-white border-[#DCE3E9]';
     case 'text-primary':
-      return theme === 'dark' ? 'text-gray-100' : 'text-gray-900';
+      return 'text-[#24333C]';
     case 'text-secondary':
-      return theme === 'dark' ? 'text-gray-300' : 'text-gray-600';
+      return 'text-[#526470]';
     case 'text-muted':
-      return theme === 'dark' ? 'text-gray-400' : 'text-gray-500';
+      return 'text-[#526470]';
     case 'border':
-      return theme === 'dark' ? 'border-gray-700' : 'border-gray-200';
+      return 'border-[#DCE3E9]';
     case 'button-primary':
-      return theme === 'dark'
-        ? 'bg-yellow-400 text-gray-900 hover:bg-yellow-500'
-        : 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-white hover:from-yellow-600 hover:to-yellow-700';
+      return 'bg-[#F47321] text-white hover:bg-[#D96218]';
     case 'button-secondary':
-      return theme === 'dark'
-        ? 'text-gray-200 hover:text-yellow-400 hover:bg-gray-700'
-        : 'text-gray-500 hover:text-yellow-500 hover:bg-gray-100';
+      return 'text-[#24333C] hover:bg-[#F8FAFC] border border-[#DCE3E9]';
     case 'modal':
-      return theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200';
+      return 'bg-white border-[#DCE3E9]';
     case 'modal-arrow':
-      return theme === 'dark' ? 'border-b-gray-800' : 'border-b-white';
+      return 'border-b-white';
     case 'divider':
-      return theme === 'dark' ? 'divide-gray-700' : 'divide-gray-200';
+      return 'divide-[#DCE3E9]';
     default:
       return '';
   }

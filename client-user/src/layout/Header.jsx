@@ -1,32 +1,15 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import {
-  FaBars,
-  FaChevronDown,
-  FaEdit,
-  FaEnvelope,
-  FaHome,
-  FaInfoCircle,
-  FaMapMarkerAlt,
-  FaQuestionCircle,
-  FaSearch,
-  FaSignInAlt,
-  FaSignOutAlt,
-  FaTimes,
-  FaTrashAlt,
-  FaUser,
-  FaWallet,
-} from 'react-icons/fa';
-import PropTypes from 'prop-types';
+import { Menu, X, User, LogOut, Edit, Award, History, Trash2, Heart, ShoppingCart, Package, MapPin, Zap } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getUser, deleteUser } from '../api/AuthGet';
+import { getSellerPortalUrl } from '../config/portalUrl';
 import { SearchComponent } from '../handlers/searchHandlers';
-import { useHandleDropdownSelect } from '../handlers/DropdownHeadersHandlers';
+import { useCart } from '../handlers/keranjangCount';
 import HeaderSweetAlert from '../Ui/HeaderAlert';
 import SidebarMobile from './SidebarMobile';
 import CompleteProfileBubble from '../Ui/CompleteProfileBubble';
 
-// Clear only buyer session state without disturbing seller or admin cookies/storage
 const clearBuyerSession = () => {
   localStorage.removeItem('isLoggedIn');
   localStorage.removeItem('userId');
@@ -43,224 +26,146 @@ const clearBuyerSession = () => {
   fetch('/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
 };
 
-function DropdownLokasi({ isOpen, onToggle }) {
-  const [selectedOption, setSelectedOption] = useState('Terdekat');
-  const [arrowRotation, setArrowRotation] = useState(0);
-  const options = ['Terdekat', 'Terlaris', 'Terhemat'];
-  const handleSelect = useHandleDropdownSelect(setSelectedOption, onToggle);
-  const navigate = useNavigate();
-
-  const handleToggle = (e) => {
-    e.stopPropagation();
-    setArrowRotation(isOpen ? 0 : 180);
-    onToggle();
-  };
-
-  const handleOptionClick = (option, e) => {
-    handleSelect(option, e);
-    navigate(`/home?sort=${encodeURIComponent(option)}`);
-  };
-
-  return (
-    <div className="relative" data-name="Dropdown-Lokasi">
-      <div
-        className="flex items-center space-x-2 cursor-pointer group bg-gray-100 rounded-full px-4 py-2 transition-all duration-300 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white shadow-md"
-        onClick={handleToggle}
-      >
-        <FaMapMarkerAlt className="text-base group-hover:text-white" aria-hidden="true" />
-        <span className="font-poppins font-semibold text-sm text-gray-800 group-hover:text-white">
-          {selectedOption}
-        </span>
-        <FaChevronDown
-          className="text-base transition-transform duration-300 group-hover:text-white"
-          style={{ transform: `rotate(${arrowRotation}deg)` }}
-          aria-hidden="true"
-        />
-      </div>
-      <div
-        className={`absolute top-full left-0 mt-2 w-44 bg-white border border-gray-200 rounded-xl shadow-xl z-20 transform transition-all duration-300 ease-in-out ${isOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
-          }`}
-      >
-        {options.map((option) => (
-          <div
-            key={option}
-            className="px-4 py-3 text-sm font-poppins font-medium text-gray-800 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white cursor-pointer transition-all duration-200 transform hover:scale-105 rounded-lg"
-            onClick={(e) => handleOptionClick(option, e)}
-          >
-            {option}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-DropdownLokasi.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onToggle: PropTypes.func.isRequired,
+const clearCookies = () => {
+  document.cookie = 'buyer_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+  document.cookie = 'user_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 };
-
-function IcUser() {
-  const avatar = localStorage.getItem('avatar');
-
-  return (
-    <div
-      className="w-11 h-11 rounded-full bg-gray-100 overflow-hidden flex items-center justify-center transition-all duration-300 hover:scale-110 hover:shadow-lg"
-      data-name="Ic-user"
-    >
-      {avatar ? (
-        <img
-          src={avatar}
-          alt="User Avatar"
-          className="w-full h-full rounded-full object-cover"
-        />
-      ) : (
-        <FaUser className="text-gray-600 text-xl hover:text-[#FBBF24] transition-colors duration-300" aria-hidden="true" />
-      )}
-    </div>
-  );
-}
 
 function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onDelete, isProfileIncomplete }) {
   const navigate = useNavigate();
   const userId = localStorage.getItem('userId');
 
-  const handleLogin = (e) => {
-    e.stopPropagation();
-    navigate('/login');
-    onToggle();
-  };
-
-  const handleEditProfile = (e) => {
-    e.stopPropagation();
-    if (userId) {
-      navigate(`/edit-profile?id=${userId}`);
-    } else {
-      navigate('/login');
-    }
-    onToggle();
-  };
-
-  const handleFinance = (e) => {
-    e.stopPropagation();
-    if (userId) {
-      navigate('/finance');
-    } else {
-      navigate('/login');
-    }
-    onToggle();
-  };
-
-  const handleLogoutClick = (e) => {
-    e.stopPropagation();
-    onLogout();
-  };
-
-  const handleDeleteClick = (e) => {
-    e.stopPropagation();
-    onDelete();
-  };
-
   return (
-    <div className="relative" data-name="Profile-Dropdown">
-      <div className="cursor-pointer group relative" onClick={(e) => { e.stopPropagation(); onToggle(); }}>
-        <IcUser />
-        <CompleteProfileBubble isProfileIncomplete={isProfileIncomplete} />
-      </div>
-      <div
-        className={`absolute right-0 mt-2 w-52 bg-white border border-gray-200 rounded-xl shadow-xl z-20 transform transition-all duration-300 ease-in-out ${isOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
-          }`}
+    <div className="relative">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggle();
+        }}
+        className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+          isOpen
+            ? 'bg-[#FFEEB3] border-[#24333C] text-[#24333C]'
+            : 'bg-white border-[#DDE5EA] text-[#24333C] hover:border-[#24333C]'
+        }`}
       >
-        {isLoggedIn ? (
-          <>
-            <div className="px-4 py-4 border-b border-gray-200 bg-gray-50 rounded-t-xl">
-              <p className="font-poppins font-semibold text-gray-800 text-sm">{username || 'Memuat...'}</p>
-              <p className="text-xs text-gray-500 font-roboto">Pelanggan</p>
-            </div>
+        <User className="w-3.5 h-3.5" />
+        <span className="max-w-[90px] truncate">{isLoggedIn ? username || 'Profil' : 'Masuk'}</span>
+        <CompleteProfileBubble isProfileIncomplete={isProfileIncomplete} />
+      </button>
+
+      {isOpen ? (
+        <div className="absolute right-0 mt-2 w-56 bg-white border border-[#DDE5EA] rounded-2xl shadow-xl py-2 z-50">
+          {isLoggedIn ? (
+            <>
+              <div className="px-4 py-2.5 border-b border-[#DDE5EA] bg-[#FFFDF7]">
+                <p className="text-xs font-bold text-[#24333C] truncate">{username || 'Pelanggan'}</p>
+                <p className="text-[11px] text-[#526470]">Akun Pembeli Terverifikasi</p>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(userId ? `/edit-profile?id=${userId}` : '/login');
+                  onToggle();
+                }}
+                className="w-full text-left px-4 py-2 text-xs font-semibold text-[#24333C] hover:bg-[#FFFDF7] flex items-center gap-2.5 cursor-pointer"
+              >
+                <Edit className="w-3.5 h-3.5 text-[#526470]" />
+                <span>Edit Profil</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigate('/loyalty');
+                  onToggle();
+                }}
+                className="w-full text-left px-4 py-2 text-xs font-semibold text-[#24333C] hover:bg-[#FFFDF7] flex items-center gap-2.5 cursor-pointer"
+              >
+                <Award className="w-3.5 h-3.5 text-[#F47321]" />
+                <span>Koin Loyalty &amp; Afiliasi</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigate('/RiwayatPesanan');
+                  onToggle();
+                }}
+                className="w-full text-left px-4 py-2 text-xs font-semibold text-[#24333C] hover:bg-[#FFFDF7] flex items-center gap-2.5 cursor-pointer"
+              >
+                <History className="w-3.5 h-3.5 text-[#526470]" />
+                <span>Riwayat Pesanan</span>
+              </button>
+              <div className="my-1 border-t border-[#DDE5EA]" />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onLogout();
+                }}
+                className="w-full text-left px-4 py-2 text-xs font-bold text-[#C82828] hover:bg-[#FEF2F2] flex items-center gap-2.5 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Keluar</span>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                className="w-full text-left px-4 py-2 text-[11px] font-semibold text-[#526470] hover:text-[#C82828] hover:bg-[#FEF2F2] flex items-center gap-2.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Hapus Akun</span>
+              </button>
+            </>
+          ) : (
             <button
-              className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-blue-600 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
-              onClick={handleEditProfile}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate('/login');
+                onToggle();
+              }}
+              className="w-full text-left px-4 py-2.5 text-xs font-bold text-[#F47321] hover:bg-[#FFFDF7] cursor-pointer"
             >
-              <FaEdit className="text-base" aria-hidden="true" />
-              <span>Edit Profil</span>
+              Masuk / Daftar Pembeli →
             </button>
-            <button
-              className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-blue-600 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
-              onClick={handleFinance}
-            >
-              <FaWallet className="text-base" aria-hidden="true" />
-              <span>Keuangan</span>
-            </button>
-            <button
-              className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-red-600 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
-              onClick={handleLogoutClick}
-            >
-              <FaSignOutAlt className="text-base" aria-hidden="true" />
-              <span>Keluar</span>
-            </button>
-            <button
-              className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-red-700 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
-              onClick={handleDeleteClick}
-            >
-              <FaTrashAlt className="text-base" aria-hidden="true" />
-              <span>Hapus Akun</span>
-            </button>
-          </>
-        ) : (
-          <button
-            className="w-full text-left px-4 py-3 text-sm font-poppins font-medium text-green-600 hover:bg-gradient-to-r hover:from-yellow-400 hover:to-yellow-500 hover:text-white transition-all duration-200 flex items-center space-x-3 rounded-lg"
-            onClick={handleLogin}
-          >
-            <FaSignInAlt className="text-base" aria-hidden="true" />
-            <span>Masuk</span>
-          </button>
-        )}
-      </div>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-ProfileDropdown.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onToggle: PropTypes.func.isRequired,
-  isLoggedIn: PropTypes.bool.isRequired,
-  username: PropTypes.string,
-  onLogout: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired,
-  isProfileIncomplete: PropTypes.bool.isRequired,
-};
-
 export default function Header() {
-  const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
-  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('isLoggedIn') === 'true');
   const [username, setUsername] = useState('');
   const [isProfileIncomplete, setIsProfileIncomplete] = useState(false);
-  const [isLogoPopupOpen, setIsLogoPopupOpen] = useState(false);
+
   const location = useLocation();
   const navigate = useNavigate();
-  const headerRef = useRef(null);
-  const locationDropdownRef = useRef(null);
+  const { cartCount } = useCart() || { cartCount: 0 };
   const profileDropdownRef = useRef(null);
-  const logoPopupRef = useRef(null);
 
   useEffect(() => {
-    const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
-    setIsLoggedIn(loggedIn);
-    if (loggedIn) {
-      const userId = localStorage.getItem('userId');
-      const storedUsername = localStorage.getItem('username');
-      const storedAvatar = localStorage.getItem('avatar');
+    const loggedInStatus = localStorage.getItem('isLoggedIn') === 'true';
+    const userId = localStorage.getItem('userId');
+    const storedUsername = localStorage.getItem('username');
+    const storedAvatar = localStorage.getItem('avatar');
+    setIsLoggedIn(loggedInStatus);
+
+    if (loggedInStatus) {
       if (!userId) {
         clearBuyerSession();
         setIsLoggedIn(false);
         setUsername('');
-        setIsProfileIncomplete(false);
-        navigate('/login');
         return;
       }
       if (storedUsername) {
@@ -271,130 +176,60 @@ export default function Header() {
         .then((data) => {
           setUsername(data.user.username);
           localStorage.setItem('username', data.user.username);
-          if (data.user.avatar) {
-            localStorage.setItem('avatar', data.user.avatar);
-          } else {
-            localStorage.removeItem('avatar');
-          }
-          setIsProfileIncomplete(!data.user.username || !data.user.avatar || !data.user.alamat_lengkap || !data.user.kode_pos);
+          if (data.user.avatar) localStorage.setItem('avatar', data.user.avatar);
+          else localStorage.removeItem('avatar');
+          setIsProfileIncomplete(
+            !data.user.username || !data.user.avatar || !data.user.alamat_lengkap || !data.user.kode_pos
+          );
         })
         .catch((error) => {
-          const isAuthenticationError = error?.status === 401 || (
-            error?.status === 403 && [
-              'Sesi login tidak valid.',
-              'Tidak ada sesi login atau tidak boleh akses data user lain.',
-            ].includes(error?.error)
-          );
-          if (isAuthenticationError) {
+          const isAuthErr = error?.status === 401;
+          if (isAuthErr) {
             clearBuyerSession();
             setIsLoggedIn(false);
             setUsername('');
-            setIsProfileIncomplete(false);
-            navigate('/login');
-          } else {
-            console.warn('Gagal mengambil data pengguna:', error);
-            setUsername(storedUsername || '');
-            setIsProfileIncomplete(!storedUsername || !storedAvatar);
           }
         });
     } else {
       setUsername('');
-      localStorage.removeItem('avatar');
       setIsProfileIncomplete(false);
     }
 
     const handleClickOutside = (event) => {
-      if (
-        headerRef.current &&
-        !headerRef.current.contains(event.target) &&
-        (!locationDropdownRef.current || !locationDropdownRef.current.contains(event.target)) &&
-        (!profileDropdownRef.current || !profileDropdownRef.current.contains(event.target)) &&
-        (!logoPopupRef.current || !logoPopupRef.current.contains(event.target))
-      ) {
-        setIsLocationDropdownOpen(false);
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target)) {
         setIsProfileDropdownOpen(false);
-        setIsMobileMenuOpen(false);
-        setIsSearchOpen(false);
-        setIsLogoPopupOpen(false);
       }
     };
-
-    if (isLogoPopupOpen) {
-      document.body.classList.add('overflow-hidden');
-    } else {
-      document.body.classList.remove('overflow-hidden');
-    }
-
     document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.body.classList.remove('overflow-hidden');
-    };
-  }, [navigate, isLogoPopupOpen]);
-
-  const handleLogout = () => {
-    setShowLogoutConfirm(true);
-    setShowDeleteConfirm(false);
-    setIsProfileDropdownOpen(false);
-  };
-
-  const handleDelete = () => {
-    setShowDeleteConfirm(true);
-    setShowLogoutConfirm(false);
-    setIsProfileDropdownOpen(false);
-  };
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [navigate]);
 
   const handleLogoutConfirm = async () => {
     clearBuyerSession();
-
     setIsLoggedIn(false);
     setUsername('');
     setIsProfileIncomplete(false);
     setIsProfileDropdownOpen(false);
-    setIsMobileMenuOpen(false);
-    setIsSearchOpen(false);
     setShowLogoutConfirm(false);
-
     await Swal.fire({
       icon: 'success',
       title: 'Logout Berhasil',
       text: 'Anda telah keluar dari akun Anda.',
       confirmButtonText: 'OK',
-      timer: 2000,
-      timerProgressBar: true,
     });
-
     navigate('/login');
   };
 
   const handleDeleteConfirm = async () => {
     const userId = localStorage.getItem('userId');
-    const token = localStorage.getItem('buyer_token') || localStorage.getItem('token');
-    if (!userId || !token) {
-      setShowDeleteConfirm(false);
-      await Swal.fire({
-        icon: 'error',
-        title: 'Gagal Menghapus Akun',
-        text: 'Sesi login tidak valid. Silakan login kembali.',
-        confirmButtonText: 'OK',
-      });
-      localStorage.removeItem('isLoggedIn');
-      localStorage.removeItem('userId');
-      clearBuyerSession();
+    if (!userId) {
       navigate('/login');
       return;
     }
-
     try {
-      console.log('Menghapus pengguna untuk userId:', userId);
       await deleteUser(userId);
       clearBuyerSession();
-      setIsLoggedIn(false);
-      setUsername('');
-      setIsProfileIncomplete(false);
-      setIsProfileDropdownOpen(false);
-      setIsMobileMenuOpen(false);
-      setIsSearchOpen(false);
+      clearCookies();
       setShowDeleteConfirm(false);
       await Swal.fire({
         icon: 'success',
@@ -404,53 +239,43 @@ export default function Header() {
       });
       navigate('/login');
     } catch (error) {
-      console.error('Delete user error:', error);
       setShowDeleteConfirm(false);
-      let errorMessage = error.error || 'Gagal menghapus akun. Silakan coba lagi.';
-      if (error.status === 403) {
-        errorMessage = 'Akses ditolak: API key tidak valid atau tidak disediakan.';
-      } else if (error.status === 401) {
-        errorMessage = 'Sesi login tidak valid. Silakan login kembali.';
-        localStorage.clear();
-        clearCookies();
-        navigate('/login');
-      } else if (error.status === 500) {
-        errorMessage = 'Server error: Tidak dapat menghapus akun saat ini. Silakan coba lagi nanti.';
-      }
       await Swal.fire({
         icon: 'error',
         title: 'Gagal Menghapus Akun',
-        text: errorMessage,
+        text: error?.error || 'Silakan coba lagi.',
         confirmButtonText: 'OK',
       });
     }
   };
 
-  const handleLogoClick = (e) => {
-    e.stopPropagation();
-    setIsLogoPopupOpen(true);
-    setIsMobileMenuOpen(false);
-    setIsSearchOpen(false);
-    setIsLocationDropdownOpen(false);
-    setIsProfileDropdownOpen(false);
-  };
-
-  const handleLogoNavigate = () => {
-    setIsLogoPopupOpen(false);
-    if (isLoggedIn) {
-      navigate('/home');
-    } else {
-      navigate('/login');
-    }
-  };
-
-  const handleMobileMenuClose = () => {
-    setIsMobileMenuOpen(false);
-    setIsSearchOpen(false);
-    setIsLocationDropdownOpen(false);
-    setIsProfileDropdownOpen(false);
-    setIsLogoPopupOpen(false);
-  };
+  const navItems = [
+    { label: 'Beranda', to: '/home?sort=Terdekat', activeMatch: (p) => p === '/home' || p === '/' },
+    { label: 'Flash Sale', to: '/flash-sale/active', activeMatch: (p) => p.startsWith('/flash-sale') },
+    {
+      label: 'Kategori',
+      to: '/home#kategori-bar',
+      activeMatch: (p, h) => (p === '/home' && h === '#kategori-bar') || p.startsWith('/produk/kategori'),
+      onClick: (e) => {
+        if (location.pathname === '/home') {
+          const el = document.getElementById('kategori-bar');
+          if (el) {
+            e.preventDefault();
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      },
+    },
+    { label: 'Peta UMKM', to: '/peta-umkm', icon: MapPin, activeMatch: (p) => p === '/peta-umkm' },
+    { label: 'Wishlist', to: '/wishlist', icon: Heart, activeMatch: (p) => p === '/wishlist' },
+    {
+      label: `Keranjang${cartCount > 0 ? ` (${cartCount})` : ''}`,
+      to: '/keranjang',
+      icon: ShoppingCart,
+      activeMatch: (p) => p === '/keranjang',
+    },
+    { label: 'Pesanan', to: '/StatusPesanan', icon: Package, activeMatch: (p) => p === '/StatusPesanan' },
+  ];
 
   return (
     <>
@@ -469,184 +294,120 @@ export default function Header() {
         text="Apakah Anda yakin ingin menghapus akun Anda? Tindakan ini tidak dapat dibatalkan."
         confirmButtonColor="red"
       />
-      {isMobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 transition-opacity duration-300"
-          onClick={handleMobileMenuClose}
-        />
-      )}
-      {isLogoPopupOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-70 flex items-center justify-center">
-          <div
-            ref={logoPopupRef}
-            className="relative bg-white rounded-lg shadow-xl p-6 max-w-sm w-full mx-4 flex flex-col items-center"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Logo Popup"
-          >
-            <img
-              src="/Logo-Aplikasi.svg"
-              alt="Logo Aplikasi"
-              className="w-64 h-64 object-contain mb-4"
-              onError={(e) => (e.target.src = '/placeholder-image.png')}
-            />
-            <button
-              className="bg-yellow-500 text-white font-poppins font-medium py-2 px-6 rounded-full hover:bg-yellow-600 transition-colors duration-300"
-              onClick={handleLogoNavigate}
-              aria-label={isLoggedIn ? 'KEMBALI' : 'MASUK'}
-            >
-              {isLoggedIn ? 'KEMBALI' : 'MASUK'}
-            </button>
+
+      {/* Top Dark Ink Promo Strip */}
+      <div className="bg-[#24333C] text-[#FFEEB3] text-[11px] sm:text-xs py-2 px-4 sm:px-6 lg:px-8 border-b border-black/15">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1">
+          <span className="font-medium text-center sm:text-left">
+            Gratis ongkir pengiriman lokal hingga 3 km • Pembayaran cepat dengan QRIS &amp; Xendit
+          </span>
+          <div className="hidden sm:flex items-center gap-3 text-white/90">
+            <Link to="/faq" className="hover:text-[#FFEEB3] transition-colors">
+              Pusat Bantuan
+            </Link>
+            <span className="text-[#64748B]">|</span>
+            <a href={getSellerPortalUrl('/seller-portal/register-seller')} className="hover:text-[#FFEEB3] transition-colors">
+              Buka Toko UMKM
+            </a>
+            <span className="text-[#64748B]">|</span>
+            <Link to="/about" className="hover:text-[#FFEEB3] transition-colors">
+              Tentang Kami
+            </Link>
           </div>
         </div>
-      )}
-      <header
-        ref={headerRef}
-        className="fixed top-0 left-0 w-full bg-white h-16 px-4 sm:px-6 md:px-8 lg:px-10 py-2 shadow-lg z-60"
-      >
-        <div className="flex items-center justify-between max-w-7xl mx-auto">
-          <div className="flex items-center space-x-4">
-            <div
-              className="w-12 h-12 bg-center bg-cover bg-no-repeat cursor-pointer transition-all duration-300 hover:scale-125 hover:shadow-lg transform"
-              data-name="Logo-Aplikasi"
-              style={{ backgroundImage: `url('/Logo-Aplikasi.svg')` }}
-              onClick={handleLogoClick}
-              aria-label="Open logo popup"
-            />
-            <div ref={locationDropdownRef}>
-              <DropdownLokasi
-                isOpen={isLocationDropdownOpen}
-                onToggle={() => {
-                  setIsLocationDropdownOpen(!isLocationDropdownOpen);
-                  setIsProfileDropdownOpen(false);
-                  setIsMobileMenuOpen(false);
-                  setIsSearchOpen(false);
-                  setIsLogoPopupOpen(false);
-                }}
-              />
+      </div>
+
+      {/* Main Sticky White Navbar */}
+      <header className="sticky top-0 z-40 bg-white border-b border-[#DCE3E9] shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2.5">
+          {/* Logo */}
+          <Link to="/home?sort=Terdekat" className="flex items-center gap-2 shrink-0">
+            <div className="h-9 w-9 rounded-lg bg-[#FFEEB3] border border-[#24333C] p-1.5 flex items-center justify-center">
+              <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-full w-full object-contain" />
             </div>
-          </div>
-          <div className="hidden sm:flex flex-1 mx-6">
-            <div className="relative w-full max-w-xl">
-              <SearchComponent
-                className="w-full border border-gray-200 rounded-full pl-10 pr-4 py-2 focus-within:ring-2 focus-within:ring-[#FBBF24] focus-within:shadow-md transition-all duration-300 bg-gray-50"
-              />
-              <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-base" aria-hidden="true" />
+            <div className="leading-tight hidden sm:block">
+              <div className="text-sm font-extrabold tracking-tight text-[#24333C]">CIHUY STORE</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#F47321]">
+                BELANJA PRODUK LOKAL
+              </div>
             </div>
+          </Link>
+
+          {/* Search Bar Desktop */}
+          <div className="hidden md:block flex-1 max-w-sm lg:max-w-md mx-1">
+            <SearchComponent />
           </div>
-          <div className="flex items-center space-x-4">
-            <nav className="hidden sm:flex items-center space-x-8">
-              <Link
-                to="/home"
-                className="relative flex items-center space-x-2 font-poppins font-semibold text-gray-800 text-sm hover:text-[#FBBF24] hover:bg-gray-100 px-3 py-2 rounded-lg transition-all duration-300 group"
-              >
-                <FaHome className="text-base group-hover:text-[#FBBF24]" aria-hidden="true" />
-                <span>HOME</span>
-                <span
-                  className={`absolute bottom-0 left-0 h-0.5 bg-[#FBBF24] transition-all duration-300 ${location.pathname === '/home' ? 'w-full' : 'w-0 group-hover:w-full'
-                    }`}
-                />
-              </Link>
-              <Link
-                to="/about"
-                className="relative flex items-center space-x-2 font-poppins font-semibold text-gray-800 text-sm hover:text-[#FBBF24] hover:bg-gray-100 px-3 py-2 rounded-lg transition-all duration-300 group"
-              >
-                <FaInfoCircle className="text-base group-hover:text-[#FBBF24]" aria-hidden="true" />
-                <span>ABOUT US</span>
-                <span
-                  className={`absolute bottom-0 left-0 h-0.5 bg-[#FBBF24] transition-all duration-300 ${location.pathname === '/about' ? 'w-full' : 'w-0 group-hover:w-full'
-                    }`}
-                />
-              </Link>
-              <Link
-                to="/faq"
-                className="relative flex items-center space-x-2 font-poppins font-semibold text-gray-800 text-sm hover:text-[#FBBF24] hover:bg-gray-100 px-3 py-2 rounded-lg transition-all duration-300 group"
-              >
-                <FaQuestionCircle className="text-base group-hover:text-[#FBBF24]" aria-hidden="true" />
-                <span>FAQ</span>
-                <span
-                  className={`absolute bottom-0 left-0 h-0.5 bg-[#FBBF24] transition-all duration-300 ${location.pathname === '/faq' ? 'w-full' : 'w-0 group-hover:w-full'
-                    }`}
-                />
-              </Link>
-              <Link
-                to="/contact"
-                className="relative flex items-center space-x-2 font-poppins font-semibold text-gray-800 text-sm hover:text-[#FBBF24] hover:bg-gray-100 px-3 py-2 rounded-lg transition-all duration-300 group"
-              >
-                <FaEnvelope className="text-base group-hover:text-[#FBBF24]" aria-hidden="true" />
-                <span>CONTACT</span>
-                <span
-                  className={`absolute bottom-0 left-0 h-0.5 bg-[#FBBF24] transition-all duration-300 ${location.pathname === '/contact' ? 'w-full' : 'w-0 group-hover:w-full'
-                    }`}
-                />
-              </Link>
-            </nav>
+
+          {/* Nav Pills Desktop (All 7 Figma pills + ProfileDropdown) */}
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi Utama">
+            {navItems.map((item) => {
+              const active = item.activeMatch(location.pathname, location.hash);
+              return (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  onClick={item.onClick}
+                  className={`px-2.5 py-1.5 rounded-[6px] text-[11px] transition-colors border whitespace-nowrap ${
+                    active
+                      ? 'bg-[#FFEEB3] border-[#24333C] font-semibold text-[#24333C]'
+                      : 'bg-white border-[#DCE3E9] font-medium text-[#24333C] hover:border-[#24333C] hover:bg-[#F8FAFC]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right Controls */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
-              className="sm:hidden p-3 rounded-full hover:bg-gray-100 transition-all duration-300"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsSearchOpen(!isSearchOpen);
-                setIsLocationDropdownOpen(false);
-                setIsProfileDropdownOpen(false);
-                setIsMobileMenuOpen(false);
-                setIsLogoPopupOpen(false);
-              }}
-              aria-label={isSearchOpen ? 'Tutup Pencarian' : 'Buka Pencarian'}
+              type="button"
+              onClick={() => setIsSearchOpen((p) => !p)}
+              className="md:hidden h-9 w-9 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] inline-flex items-center justify-center text-[#24333C]"
+              aria-label="Cari produk"
             >
-              <FaSearch className="text-gray-600 text-lg hover:text-[#FBBF24]" aria-hidden="true" />
+              {isSearchOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4 hidden" />}
+              {!isSearchOpen ? <span className="text-xs font-bold">Cari</span> : null}
             </button>
+
             <div ref={profileDropdownRef}>
               <ProfileDropdown
                 isOpen={isProfileDropdownOpen}
-                onToggle={() => {
-                  setIsProfileDropdownOpen(!isProfileDropdownOpen);
-                  setIsLocationDropdownOpen(false);
-                  setIsMobileMenuOpen(false);
-                  setIsSearchOpen(false);
-                  setIsLogoPopupOpen(false);
-                }}
+                onToggle={() => setIsProfileDropdownOpen((p) => !p)}
                 isLoggedIn={isLoggedIn}
                 username={username}
-                onLogout={handleLogout}
-                onDelete={handleDelete}
+                onLogout={() => {
+                  setShowLogoutConfirm(true);
+                  setIsProfileDropdownOpen(false);
+                }}
+                onDelete={() => {
+                  setShowDeleteConfirm(true);
+                  setIsProfileDropdownOpen(false);
+                }}
                 isProfileIncomplete={isProfileIncomplete}
               />
             </div>
+
             <button
-              className="sm:hidden p-3 rounded-full hover:bg-gray-100 transition-all duration-300"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsMobileMenuOpen(!isMobileMenuOpen);
-                setIsLocationDropdownOpen(false);
-                setIsProfileDropdownOpen(false);
-                setIsSearchOpen(false);
-                setIsLogoPopupOpen(false);
-              }}
-              aria-label={isMobileMenuOpen ? 'Tutup Menu' : 'Buka Menu'}
+              type="button"
+              onClick={() => setIsMobileMenuOpen((p) => !p)}
+              className="lg:hidden h-9 w-9 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] inline-flex items-center justify-center text-[#24333C]"
+              aria-label="Buka menu navigasi"
             >
-              {isMobileMenuOpen ? (
-                <FaTimes className="text-gray-600 text-lg hover:text-[#FBBF24] transition-transform duration-300 rotate-180" aria-hidden="true" />
-              ) : (
-                <FaBars className="text-gray-600 text-lg hover:text-[#FBBF24] transition-transform duration-300" aria-hidden="true" />
-              )}
+              {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
-        <div
-          className={`mt-3 w-full sm:hidden transition-all duration-300 ease-in-out ${isSearchOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4 pointer-events-none'
-            }`}
-        >
-          <div className="relative">
-            <SearchComponent
-              className="w-full border border-gray-200 rounded-full pl-10 pr-4 py-2 focus-within:ring-2 focus-within:ring-[#FBBF24] focus-within:shadow-md transition-all duration-300 bg-gray-50"
-            />
-            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-base" aria-hidden="true" />
+
+        {/* Mobile Search Bar */}
+        {isSearchOpen ? (
+          <div className="md:hidden px-4 pb-3 border-t border-[#DDE5EA] pt-2 bg-white">
+            <SearchComponent />
           </div>
-        </div>
-        <SidebarMobile
-          isOpen={isMobileMenuOpen}
-          onClose={handleMobileMenuClose}
-        />
+        ) : null}
+
+        <SidebarMobile isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
       </header>
     </>
   );
