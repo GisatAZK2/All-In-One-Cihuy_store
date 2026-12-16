@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import { X, Search, User, LogOut, Edit, Award, Trash2, Heart, Package, MapPin } from 'lucide-react';
+import { User, LogOut, Edit, Award, Trash2, Heart, Package, MapPin, MessageCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getUser, deleteUser } from '../api/AuthGet';
 import { getSellerPortalUrl } from '../config/portalUrl';
@@ -169,7 +169,6 @@ function ProfileDropdown({ isOpen, onToggle, isLoggedIn, username, onLogout, onD
 
 export default function Header() {
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('isLoggedIn') === 'true');
@@ -381,9 +380,9 @@ export default function Header() {
 
       {/* Main Sticky White Navbar */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#DCE3E9] shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2.5">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-1.5 md:gap-2.5">
           {/* Logo */}
-          <Link to="/home?sort=Semua" className="flex items-center gap-2 shrink-0">
+          <Link to="/home?sort=Semua" className="hidden shrink-0 items-center gap-2 md:flex">
             <div className="h-9 w-9 rounded-lg bg-[#FFEEB3] border border-[#24333C] p-1.5 flex items-center justify-center">
               <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-full w-full object-contain" />
             </div>
@@ -395,8 +394,8 @@ export default function Header() {
             </div>
           </Link>
 
-          {/* Search Bar Desktop */}
-          <div className="hidden md:block flex-1 min-w-0 max-w-2xl mx-3">
+          {/* Search Bar */}
+          <div className="mx-1 flex min-w-0 max-w-2xl flex-1 md:mx-3">
             <SearchComponent />
           </div>
 
@@ -450,26 +449,28 @@ export default function Header() {
           </nav>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsSearchOpen((p) => !p)}
-              className="md:hidden h-9 w-9 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] inline-flex items-center justify-center text-[#24333C]"
-              aria-label="Cari produk"
+          <div className="flex items-center gap-1.5 shrink-0 md:hidden">
+            <Link
+              to="/contact"
+              aria-label="Chat dan hubungi kami"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DDE5EA] bg-white text-[#24333C] transition-colors hover:border-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
             >
-              {isSearchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" aria-hidden="true" />}
-            </button>
-
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/keranjang"
+              aria-label={`Keranjang${cartCount > 0 ? `, ${cartCount} barang` : ''}`}
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] transition-colors hover:bg-[#ffe38a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
+            >
+              <img src="/assets/ic-menu/Ic-Keranjang.gif" alt="" aria-hidden="true" className="h-6 w-6 object-contain mix-blend-multiply" />
+              {cartCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-white bg-[#F47321] px-1 text-[9px] font-extrabold leading-none text-white">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
           </div>
         </div>
-
-        {/* Mobile Search Bar */}
-        {isSearchOpen ? (
-          <div className="md:hidden px-4 pb-3 border-t border-[#DDE5EA] pt-2 bg-white">
-            <SearchComponent />
-          </div>
-        ) : null}
-
       </header>
       <SidebarMobile isLoggedIn={isLoggedIn} />
     </>

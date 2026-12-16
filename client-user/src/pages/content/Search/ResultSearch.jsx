@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { Helmet, HelmetProvider } from '@/components/legacy-head';
 import {
@@ -12,6 +12,7 @@ import {
 import { getAllCategories } from '../../../api/ProductGet';
 import { searchProducts, searchSellers } from '../../../api/SearchGet';
 import Pagination from '../../../components/shared/Pagination';
+import ProductDesign from '../../../Ui/ProductDesign';
 
 const SellerDesign = lazy(() => import('../../../Ui/SellerDesainSearch'));
 const PAGE_SIZE = 20;
@@ -32,9 +33,6 @@ const SORT_OPTIONS = [
   { value: 'price-asc', label: 'Harga terendah' },
 ];
 
-const formatPrice = (value) =>
-  new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value) || 0);
-
 const parseImages = (value) => {
   if (Array.isArray(value)) return value.filter(Boolean).map(String);
   if (typeof value !== 'string' || !value) return [];
@@ -49,21 +47,26 @@ const parseImages = (value) => {
 const normalizeProduct = (product) => ({
   ...product,
   images: parseImages(product.product_image_url || product.images || product.image),
-  finalPrice: product.finalPrice || product.product_price || product.price || 0,
+  name: product.name || product.product_name,
+  finalPrice: Number(product.finalPrice || product.final_price || product.product_price || product.price || 0),
+  originalPrice: Number(product.originalPrice || product.original_price || product.product_price || product.price || 0),
   discountPercentage: Number(product.discountPercentage || product.applied_discount || 0),
   avg_rating: Number(product.avg_rating || product.average_rating || 0),
+  rating: Number(product.rating || product.avg_rating || product.average_rating || 0),
+  sold: Number(product.sold || product.terjual || 0),
+  terjual: Number(product.terjual || product.sold || 0),
   total_reviews: Number(product.total_reviews || 0),
   stock: Number(product.stock || product.total_stock || 0),
-  seller_name: product.seller_name || product.seller?.name || 'UMKM Lokal',
+  variants: Array.isArray(product.variants)
+    ? product.variants.map((variant) => ({
+        ...variant,
+        final_price: Number(variant.final_price || variant.finalPrice || variant.variant_price || variant.price || 0),
+        variant_price: Number(variant.variant_price || variant.price || 0),
+        stock: Number(variant.stock || variant.variant_stock || 0),
+      }))
+    : [],
+  seller_name: product.seller_name || product.seller?.store_name || product.seller?.name || 'UMKM Lokal',
 });
-
-const productPath = (product) => {
-  const slug = String(product.product_name || 'produk')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return `/detail/produk/${slug}/${product.id}`;
-};
 
 const productStock = (product) => {
   if (Number(product.stock) > 0) return Number(product.stock);
@@ -71,51 +74,6 @@ const productStock = (product) => {
     return product.variants.reduce((total, variant) => total + Number(variant.variant_stock || variant.stock || 0), 0);
   }
   return 0;
-};
-
-function SearchProductCard({ product }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const image = product.images?.[0];
-  const discount = Math.abs(Number(product.discountPercentage || 0));
-  const rating = Number(product.avg_rating || 0);
-
-  return (
-    <article className="group min-w-0 overflow-hidden rounded-xl border border-[#DDE5EA] bg-white transition-colors hover:border-[#8EA8C3]">
-      <Link
-        to={productPath(product)}
-        className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F47321]"
-      >
-        <div className="relative aspect-[4/3] overflow-hidden bg-[#F8FAFC] sm:aspect-[2.15/1]">
-          {image && !imageFailed ? (
-            <img src={image} alt={product.product_name} loading="lazy" className="h-full w-full object-contain" onError={() => setImageFailed(true)} />
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm font-semibold text-[#647681]">Foto belum tersedia</div>
-          )}
-          {discount > 0 && (
-            <span className="absolute left-2 top-2 rounded-md bg-[#FFEEB3] px-2 py-1 text-sm font-bold text-[#24333C]">Diskon {discount}%</span>
-          )}
-        </div>
-        <div className="p-2.5 sm:p-3">
-          <span className="inline-flex min-h-6 items-center rounded bg-[#B4D7CD] px-1.5 text-sm font-bold text-[#24333C]">Produk UMKM</span>
-          <h2 className="mt-1.5 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-[#24333C]">
-            {product.product_name || product.name || 'Produk UMKM'}
-          </h2>
-          <p className="mt-1 text-sm font-extrabold text-[#24333C] sm:text-base">Rp {formatPrice(product.finalPrice)}</p>
-          <div className="mt-2 flex min-w-0 items-center justify-between gap-2 text-sm text-[#647681]">
-            <span className="truncate">{product.seller_name}</span>
-            <span className="shrink-0">{rating > 0 ? `★ ${rating.toFixed(1)}` : `${productStock(product) > 0 ? 'Tersedia' : 'Cek stok'}`}</span>
-          </div>
-          {product.distanceInKm != null && Number.isFinite(Number(product.distanceInKm)) && (
-            <p className="mt-1 truncate text-sm text-[#647681]">{product.seller_name}, {Number(product.distanceInKm).toFixed(1)} km</p>
-          )}
-        </div>
-      </Link>
-    </article>
-  );
-}
-
-SearchProductCard.propTypes = {
-  product: PropTypes.object.isRequired,
 };
 
 function FilterCheckbox({ checked, onChange, children }) {
@@ -305,6 +263,7 @@ function ProductSkeletonGrid() {
 function HasilSearch() {
   const location = useLocation();
   const { productName, query } = useParams();
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const initialType = location.state?.suggestionType === 'seller' ? 'seller' : 'product';
   const [resultType, setResultType] = useState(initialType);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -315,6 +274,7 @@ function HasilSearch() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [hasNextPage, setHasNextPage] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const currentPage = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
   const [reloadKey, setReloadKey] = useState(0);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -323,6 +283,9 @@ function HasilSearch() {
   const [draftSort, setDraftSort] = useState('relevance');
   const [sheetType, setSheetType] = useState('');
   const sheetTriggerRef = useRef(null);
+  const loadMoreSentinelRef = useRef(null);
+  const loadingMoreRef = useRef(false);
+  const searchKeyRef = useRef('');
   const resultsHeadingRef = useRef(null);
   const routeStateType = location.state?.suggestionType;
   const previousRouteRef = useRef({
@@ -340,6 +303,15 @@ function HasilSearch() {
     }
   }, [query]);
   const searchQuery = productName && productName !== 'all' ? productName : decodedQuery;
+  searchKeyRef.current = `${resultType}:${searchQuery}`;
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 767px)');
+    const updateViewport = (event) => setIsMobile(event.matches);
+    setIsMobile(mediaQuery.matches);
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -365,7 +337,7 @@ function HasilSearch() {
       setLoading(true);
       setError('');
       try {
-        const offset = (currentPage - 1) * PAGE_SIZE;
+        const offset = (isMobile ? 0 : currentPage - 1) * PAGE_SIZE;
         if (resultType === 'seller') {
           const response = await searchSellers({ query: searchQuery, limit: PAGE_SIZE + 1, offset });
           if (!active) return;
@@ -406,7 +378,7 @@ function HasilSearch() {
     return () => {
       active = false;
     };
-  }, [searchQuery, resultType, currentPage, reloadKey]);
+  }, [searchQuery, resultType, currentPage, reloadKey, isMobile]);
 
   useEffect(() => {
     const nextRoute = { pathname: location.pathname, productName, query, routeStateType };
@@ -424,6 +396,47 @@ function HasilSearch() {
     setDraftFilters(DEFAULT_FILTERS);
   }, [location.pathname, productName, query, routeStateType, setSearchParams]);
 
+  const loadMoreResults = useCallback(async () => {
+    if (!hasNextPage || loading || loadingMoreRef.current || !searchQuery.trim()) return;
+    const requestKey = `${resultType}:${searchQuery}`;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const response = resultType === 'seller'
+        ? await searchSellers({ query: searchQuery, limit: PAGE_SIZE + 1, offset: sellers.length })
+        : await searchProducts({ query: searchQuery, limit: PAGE_SIZE + 1, offset: products.length });
+      const rows = resultType === 'seller'
+        ? (Array.isArray(response.sellers) ? response.sellers : [])
+            .filter((seller) => seller?.id && (seller?.store_name || seller?.business_name || seller?.name))
+            .map((seller) => ({ ...seller, store_name: seller.store_name || seller.business_name || seller.name }))
+        : (Array.isArray(response.products) ? response.products : [])
+            .filter((product) => product?.id && product?.product_name)
+            .map(normalizeProduct);
+      if (searchKeyRef.current !== requestKey) return;
+      const nextRows = rows.slice(0, PAGE_SIZE);
+      const setRows = resultType === 'seller' ? setSellers : setProducts;
+      setRows((current) => {
+        const knownIds = new Set(current.map((item) => String(item.id)));
+        return [...current, ...nextRows.filter((item) => !knownIds.has(String(item.id)))];
+      });
+      setHasNextPage(rows.length > PAGE_SIZE);
+    } catch {
+      if (searchKeyRef.current === requestKey) setHasNextPage(false);
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [resultType, hasNextPage, loading, searchQuery, products.length, sellers.length]);
+
+  useEffect(() => {
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined' || !hasNextPage || loading) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadMoreResults();
+    }, { rootMargin: '500px 0px' });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [loadMoreResults, resultType, hasNextPage, loading]);
   const hasDistance = (resultType === 'product' ? products : sellers).some((item) => Number.isFinite(Number(item.distanceInKm)) && item.distanceInKm !== null);
   const filteredProducts = useMemo(() => {
     const filtered = products.filter((product) => {
@@ -527,7 +540,7 @@ function HasilSearch() {
             ))}
           </div>
 
-          <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1 md:hidden">
+          <div className="sticky top-16 z-30 -mx-3 mb-4 flex items-center gap-2 overflow-x-auto border-y border-[#E8EDF0] bg-[#FFFDF7] px-3 py-2 md:hidden">
             {resultType === 'product' && (
               <>
                 <button type="button" aria-pressed={filters.discountOnly} onClick={() => setFilters((current) => ({ ...current, discountOnly: !current.discountOnly }))} className={`min-h-11 shrink-0 cursor-pointer rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] ${filters.discountOnly ? 'border-[#24333C] bg-[#FFEEB3]' : 'border-[#DDE5EA] bg-white'}`}>Promo</button>
@@ -564,7 +577,7 @@ function HasilSearch() {
               </aside>
             )}
 
-            <section aria-label="Hasil pencarian" aria-busy={loading} className="min-w-0">
+            <section aria-label="Hasil pencarian" aria-busy={loading || loadingMore} className="min-w-0">
               {loading ? (
                 resultType === 'product' ? <ProductSkeletonGrid /> : <div className="grid gap-4">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-36 animate-pulse rounded-xl bg-white motion-reduce:animate-none" />)}</div>
               ) : !searchQuery.trim() ? (
@@ -593,7 +606,7 @@ function HasilSearch() {
                 )
               ) : filteredProducts.length > 0 ? (
                 <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
-                  {filteredProducts.map((product) => <SearchProductCard key={product.id} product={product} />)}
+                  {filteredProducts.map((product) => <ProductDesign key={product.id} product={product} compact />)}
                 </div>
               ) : products.length > 0 ? (
                 <div className="rounded-xl border border-[#DDE5EA] bg-white px-5 py-12 text-center">
@@ -610,8 +623,16 @@ function HasilSearch() {
                 </div>
               )}
 
+              {!loading && !error && (
+                <div className="mt-4 md:hidden">
+                  {hasNextPage && <div ref={loadMoreSentinelRef} aria-hidden="true" className="h-2" />}
+                  {loadingMore && <p role="status" className="py-3 text-center text-sm text-[#647681]">Memuat {resultType === 'seller' ? 'toko' : 'produk'} lainnya...</p>}
+                </div>
+              )}
               {!loading && !error && (currentPage > 1 || hasNextPage) && (
-                <Pagination currentPage={currentPage} hasNextPage={hasNextPage} onPageChange={changePage} className="mt-4" />
+                <div className="hidden md:block">
+                  <Pagination currentPage={currentPage} hasNextPage={hasNextPage} onPageChange={changePage} className="mt-4" />
+                </div>
               )}
             </section>
           </div>
