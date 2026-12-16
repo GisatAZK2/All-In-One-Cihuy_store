@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import ButtonUp from '../Ui/ButtonUp';
+import ChatFloating from '../Ui/ChatFloating';
 import Header from './Header';
 import Splash from './splash';
 import { saveLocationToStorage } from '../utils/Produk/HasilProductShortUtils';
@@ -72,6 +73,7 @@ export default function MainContent() {
       <main className="flex-1 w-full">
         <Outlet />
         <ButtonUp />
+        <ChatFloating />
       </main>
     </div>
   );

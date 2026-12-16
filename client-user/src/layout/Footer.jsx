@@ -10,7 +10,7 @@ const sanitizeName = (name) =>
 
 const Footer = () => {
   return (
-    <footer className="bg-[#24333C] text-[#D8E2E8] w-full border-t border-[#1B272E] mt-auto">
+    <footer className="hidden md:block bg-[#24333C] text-[#D8E2E8] w-full border-t border-[#1B272E] mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pb-5 border-b border-white/10">
           <div className="md:col-span-5 flex items-start gap-3.5">

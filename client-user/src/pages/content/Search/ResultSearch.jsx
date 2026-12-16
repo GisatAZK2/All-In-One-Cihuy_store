@@ -13,6 +13,7 @@ import { getAllCategories } from '../../../api/ProductGet';
 import { searchProducts, searchSellers } from '../../../api/SearchGet';
 import Pagination from '../../../components/shared/Pagination';
 import ProductDesign from '../../../Ui/ProductDesign';
+import SkeletonProductCard from '../../../Ui/SkeletonProductCard';
 
 const SellerDesign = lazy(() => import('../../../Ui/SellerDesainSearch'));
 const PAGE_SIZE = 20;
@@ -249,12 +250,9 @@ FilterSheet.propTypes = {
 
 function ProductSkeletonGrid() {
   return (
-    <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 auto-rows-fr">
       {Array.from({ length: 8 }).map((_, index) => (
-        <div key={index} className="min-w-0 overflow-hidden rounded-xl border border-[#DDE5EA] bg-white">
-          <div className="aspect-[4/3] animate-pulse bg-[#F8FAFC] motion-reduce:animate-none md:aspect-[2.15/1]" />
-          <div className="space-y-2 p-3"><div className="h-3 w-20 animate-pulse rounded bg-[#F8FAFC] motion-reduce:animate-none" /><div className="h-4 animate-pulse rounded bg-[#F8FAFC] motion-reduce:animate-none" /><div className="h-4 w-24 animate-pulse rounded bg-[#F8FAFC] motion-reduce:animate-none" /></div>
-        </div>
+        <SkeletonProductCard key={index} />
       ))}
     </div>
   );
@@ -312,6 +310,14 @@ function HasilSearch() {
     mediaQuery.addEventListener('change', updateViewport);
     return () => mediaQuery.removeEventListener('change', updateViewport);
   }, []);
+
+  useEffect(() => {
+    if (!isMobile || !searchParams.has('page')) return;
+    setSearchParams((current) => {
+      current.delete('page');
+      return current;
+    }, { replace: true });
+  }, [isMobile, searchParams, setSearchParams]);
 
   useEffect(() => {
     let active = true;
@@ -515,7 +521,7 @@ function HasilSearch() {
         <div className="mx-auto max-w-7xl">
           <div className="mb-3 flex items-center justify-between gap-3 md:mb-5">
             <h1 ref={resultsHeadingRef} tabIndex={-1} className="min-w-0 text-sm font-extrabold text-[#24333C] focus:outline-none sm:text-lg">
-              {resultType === 'seller' ? 'Toko UMKM' : 'Katalog Produk UMKM'}
+              {resultType === 'seller' ? 'Toko' : 'Hasil pencarian'}
               {decodedQuery && <span className="font-semibold">: {decodedQuery}</span>}
               {!loading && <span className="ml-1 font-semibold text-[#647681]">({resultType === 'seller' ? sellers.length : filteredProducts.length} ditampilkan)</span>}
             </h1>
@@ -540,7 +546,7 @@ function HasilSearch() {
             ))}
           </div>
 
-          <div className="sticky top-16 z-30 -mx-3 mb-4 flex items-center gap-2 overflow-x-auto border-y border-[#E8EDF0] bg-[#FFFDF7] px-3 py-2 md:hidden">
+          <div className="sticky top-16 z-30 -mx-3 mb-4 flex items-center gap-2 overflow-x-auto border-y border-[#E8EDF0] bg-[#FFFDF7] px-3 py-2 shadow-sm md:hidden">
             {resultType === 'product' && (
               <>
                 <button type="button" aria-pressed={filters.discountOnly} onClick={() => setFilters((current) => ({ ...current, discountOnly: !current.discountOnly }))} className={`min-h-11 shrink-0 cursor-pointer rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] ${filters.discountOnly ? 'border-[#24333C] bg-[#FFEEB3]' : 'border-[#DDE5EA] bg-white'}`}>Promo</button>
@@ -605,8 +611,8 @@ function HasilSearch() {
                   </div>
                 )
               ) : filteredProducts.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
-                  {filteredProducts.map((product) => <ProductDesign key={product.id} product={product} compact />)}
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 auto-rows-fr">
+                  {filteredProducts.map((product) => <ProductDesign key={product.id} product={product} />)}
                 </div>
               ) : products.length > 0 ? (
                 <div className="rounded-xl border border-[#DDE5EA] bg-white px-5 py-12 text-center">

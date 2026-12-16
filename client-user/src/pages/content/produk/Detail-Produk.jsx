@@ -680,7 +680,7 @@ export default function DetailProduk({ initialProduct = null }) {
             ) : errorSuggestions ? (
               <p className="text-sm text-red-500 font-inter">{errorSuggestions}</p>
             ) : suggestions.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-fr">
                 <Suspense fallback={<div className="col-span-full text-center py-6">Memuat saran produk...</div>}>
                   {suggestions.map((suggestion) => (
                     <ProductDesign key={suggestion.id} product={suggestion} />

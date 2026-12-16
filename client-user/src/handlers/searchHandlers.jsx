@@ -447,10 +447,10 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
       data-name="Search-Input-komponen"
       role="search"
     >
-      <div className="flex items-center bg-[#F8FAFC] rounded-xl border border-[#DDE5EA] hover:border-[#24333C] focus-within:bg-white focus-within:border-[#24333C] transition-colors p-0.5 md:p-1">
+      <div className="flex min-h-11 items-center bg-[#F8FAFC] rounded-xl border border-[#DDE5EA] hover:border-[#24333C] focus-within:bg-white focus-within:border-[#24333C] transition-colors p-1 md:min-h-0 md:p-1">
         <input
           type="text"
-          className="w-full min-w-0 bg-transparent text-xs text-[#24333C] px-2 py-1.5 outline-none placeholder-[#526470] md:text-sm md:px-3 md:py-2"
+          className="w-full min-w-0 bg-transparent text-sm text-[#24333C] px-2.5 py-2 outline-none placeholder-[#526470] md:px-3"
           placeholder="Cari produk UMKM, kopi, batik..."
           value={query}
           onChange={handleInputChange}
@@ -466,9 +466,9 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
           type="button"
           onClick={() => (query.trim() ? onSearch(query.trim()) : inputRef.current?.focus())}
           disabled={isLoading}
-          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white md:gap-1.5 md:py-2 md:px-4 md:text-sm"
+          className="inline-flex min-h-9 items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F47321] hover:bg-[#D96218] text-white text-sm font-bold transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white md:px-4"
         >
-          <SearchIcon className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
+          <SearchIcon className="h-4 w-4" aria-hidden="true" />
           {isLoading ? '...' : 'Cari'}
         </button>
       </div>

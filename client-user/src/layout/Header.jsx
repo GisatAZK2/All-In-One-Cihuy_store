@@ -380,7 +380,7 @@ export default function Header() {
 
       {/* Main Sticky White Navbar */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#DCE3E9] shadow-xs">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-1.5 md:gap-2.5">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 md:gap-2.5">
           {/* Logo */}
           <Link to="/home?sort=Semua" className="hidden shrink-0 items-center gap-2 md:flex">
             <div className="h-9 w-9 rounded-lg bg-[#FFEEB3] border border-[#24333C] p-1.5 flex items-center justify-center">
@@ -449,20 +449,20 @@ export default function Header() {
           </nav>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-1.5 shrink-0 md:hidden">
+          <div className="flex items-center gap-2 shrink-0 md:hidden">
             <Link
               to="/contact"
               aria-label="Chat dan hubungi kami"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DDE5EA] bg-white text-[#24333C] transition-colors hover:border-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] transition-colors hover:bg-[#ffe38a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
             </Link>
             <Link
               to="/keranjang"
               aria-label={`Keranjang${cartCount > 0 ? `, ${cartCount} barang` : ''}`}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] transition-colors hover:bg-[#ffe38a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] transition-colors hover:bg-[#ffe38a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
             >
-              <img src="/assets/ic-menu/Ic-Keranjang.gif" alt="" aria-hidden="true" className="h-6 w-6 object-contain mix-blend-multiply" />
+              <img src="/assets/ic-menu/Ic-Keranjang.gif" alt="" aria-hidden="true" className="h-7 w-7 object-contain mix-blend-multiply" />
               {cartCount > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-white bg-[#F47321] px-1 text-[9px] font-extrabold leading-none text-white">
                   {cartCount}
