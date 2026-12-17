@@ -67,16 +67,17 @@ function LocationPermissionBootstrap() {
 export default function MainContent() {
   const { pathname } = useLocation();
   const isChatPage = pathname === '/chat';
+  const isSearchPage = pathname === '/search';
 
   return (
     <div className="relative flex-1 flex flex-col bg-[#FFFDF7] text-[#24333C]">
       <LocationPermissionBootstrap />
-      {!isChatPage && <Splash />}
-      {!isChatPage && <Header />}
+      {!isChatPage && !isSearchPage && <Splash />}
+      {!isChatPage && !isSearchPage && <Header />}
       <main className="flex-1 w-full">
         <Outlet />
-        {!isChatPage && <ButtonUp />}
-        {!isChatPage && <ChatFloating />}
+        {!isChatPage && !isSearchPage && <ButtonUp />}
+        {!isChatPage && !isSearchPage && <ChatFloating />}
       </main>
     </div>
   );

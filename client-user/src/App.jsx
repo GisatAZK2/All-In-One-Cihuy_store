@@ -21,6 +21,7 @@ import Checkout from './pages/content/produk/CheckoutProduk';
 import DetailSeller from './pages/content/Selller/DetailSeller';
 import EditProfile from './pages/auth/Edit-Profile';
 import { HasilSearch } from './pages/content/Search/ResultSearch';
+import { SearchPage } from './handlers/searchHandlers';
 import MenuFlashSale from './pages/menu/MenuFlashSale';
 import MenuKeranjang from './pages/menu/MenuKeranjang';
 import ProdukKategori from './pages/content/produk/ListProdukKategori';
@@ -46,6 +47,7 @@ import PublicRoute from './routes/PublicRoute';
 function App() {
   const { pathname } = useLocation();
   const isChatPage = pathname === '/chat';
+  const isSearchPage = pathname === '/search';
   const routes = {
     public: [
       { path: '/login', component: Login },
@@ -78,6 +80,7 @@ function App() {
       { path: '/kebijakan-privasi', component: KebijakanPrivasi },
       { path: '/syarat-ketentuan', component: SyaratKetentuan },
       { path: '/hasil-search/:productName/:query', component: HasilSearch },
+      { path: '/search', component: SearchPage },
       { path: '/flash-sale/:id', component: MenuFlashSale },
       { path: '/seller/:sellerName/:id', component: DetailSeller },
       { path: '/event/:eventId', component: BannerEventDetail },
@@ -140,7 +143,7 @@ function App() {
 
   return (
     <CartProvider>
-      <div className={`min-h-screen flex flex-col bg-[#FFFDF7] text-[#24333C] ${isChatPage ? '' : 'pb-24 lg:pb-0'}`}>
+      <div className={`min-h-screen flex flex-col bg-[#FFFDF7] text-[#24333C] ${isChatPage || isSearchPage ? '' : 'pb-24 lg:pb-0'}`}>
         <InstallPrompt />
         <Routes>
           {routes.public.map(({ path, component: Component }) => (
@@ -164,7 +167,7 @@ function App() {
             ))}
           </Route>
         </Routes>
-        {!isChatPage && <Footer />}
+        {!isChatPage && !isSearchPage && <Footer />}
       </div>
     </CartProvider>
   );

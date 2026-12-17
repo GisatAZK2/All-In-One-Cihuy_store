@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { getSearchSuggestions, searchProducts, searchSellers } from '../api/SearchGet';
+import { getTrendingProducts } from '../api/ProductGet';
 import PropTypes from 'prop-types';
-import { SearchIcon, Loader2, Store, Package, Tag } from 'lucide-react';
+import { SearchIcon, Store, Package, Tag } from 'lucide-react';
 
 const getSuggestionKey = (suggestion, index) => {
   if (suggestion.type === 'keyword') {
@@ -15,7 +16,7 @@ const getSuggestionKey = (suggestion, index) => {
   return `suggestion-${index}`;
 };
 
-export const useHandleInputChange = (setQuery, onSuggest, setShowSuggestions, onClearSuggestions) => {
+export const useHandleInputChange = (setQuery, onSuggest, setShowSuggestions, onClearSuggestions, onEmptySuggestions) => {
   const debounceTimeout = useRef(null);
 
   return (e) => {
@@ -26,13 +27,19 @@ export const useHandleInputChange = (setQuery, onSuggest, setShowSuggestions, on
       if (debounceTimeout.current) {
         clearTimeout(debounceTimeout.current);
       }
+      onClearSuggestions();
+      setShowSuggestions(true);
       debounceTimeout.current = setTimeout(() => {
         onSuggest(value);
-        setShowSuggestions(true);
       }, 300);
     } else {
-      setShowSuggestions(false);
       onClearSuggestions();
+      if (onEmptySuggestions) {
+        setShowSuggestions(true);
+        onEmptySuggestions();
+      } else {
+        setShowSuggestions(false);
+      }
     }
   };
 };
@@ -355,29 +362,21 @@ export const useHandleSelect = (navigate, searchResults) => {
   };
 };
 
-export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearSuggestions, isLoading, query, setQuery }) {
-  const [showSuggestions, setShowSuggestions] = useState(false);
+export function SearchInputKomponen({ onSearch, onSuggest, onLoadEmptySuggestions, onMobileOpen, suggestions, onClearSuggestions, isLoading, isSuggestionsLoading, query, setQuery, pageMode = false }) {
+  const [showSuggestions, setShowSuggestions] = useState(pageMode);
   const inputRef = useRef(null);
   const suggestionsRef = useRef(null);
-  const suggestionTimeout = useRef(null);
   const navigate = useNavigate();
 
-  const handleInputChange = useHandleInputChange(setQuery, onSuggest, setShowSuggestions, onClearSuggestions);
+  const handleInputChange = useHandleInputChange(
+    setQuery,
+    onSuggest,
+    setShowSuggestions,
+    onClearSuggestions,
+    pageMode ? onLoadEmptySuggestions : undefined
+  );
   const handleSuggestionClick = useHandleSuggestionClick(setQuery, setShowSuggestions, navigate, suggestions);
   const handleKeyDown = useHandleKeyDown(query, navigate);
-
-  useEffect(() => {
-    if (showSuggestions && suggestions.length === 0) {
-      suggestionTimeout.current = setTimeout(() => {
-        setShowSuggestions(false);
-      }, 2000);
-    }
-    return () => {
-      if (suggestionTimeout.current) {
-        clearTimeout(suggestionTimeout.current);
-      }
-    };
-  }, [showSuggestions, suggestions]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -401,9 +400,19 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
     return suggestions.filter((suggestion) => suggestion.keyword || suggestion.product_name || suggestion.store_name);
   }, [suggestions]);
 
-  const SpinnerIcon = ({ className }) => (
-    <Loader2 className={`${className} animate-spin`} />
-  );
+  const openMobileSearch = () => {
+    if (!pageMode && window.matchMedia('(max-width: 1023px)').matches && onMobileOpen) {
+      onMobileOpen(query);
+      return true;
+    }
+    return false;
+  };
+
+  const openSuggestions = () => {
+    setShowSuggestions(true);
+    if (query.trim()) onSuggest(query.trim());
+    else onLoadEmptySuggestions();
+  };
 
   const renderSuggestion = (suggestion, idx) => {
     const displayName = suggestion.keyword || suggestion.product_name || suggestion.store_name || '';
@@ -425,19 +434,26 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
     }
 
     return (
-      <div
+      <button
+        type="button"
         key={getSuggestionKey(suggestion, idx)}
-        className="flex items-center px-4 py-2.5 text-sm font-inter text-gray-900 hover:bg-orange-100 hover:shadow-md hover:scale-[1.02] cursor-pointer transition-all duration-200 ease-in-out focus:bg-orange-100 focus:shadow-md focus:outline-none"
+        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-[#24333C] transition-colors hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F47321]"
         onClick={() => handleSuggestionClick(suggestion)}
         role="option"
-        tabIndex={0}
         aria-selected={false}
       >
-        {Icon && <Icon className="w-4 h-4 mr-2 text-gray-500" />}
-        <span className="block truncate" title={displayName}>
-          {displayName}
-        </span>
-      </div>
+        {suggestion.image ? (
+          <img src={suggestion.image} alt="" className="h-10 w-10 shrink-0 rounded-md bg-[#F1F4F6] object-cover" />
+        ) : (
+          Icon && <Icon className="h-4 w-4 shrink-0 text-[#526470]" aria-hidden="true" />
+        )}
+        <span className="min-w-0 flex-1 truncate" title={displayName}>{displayName}</span>
+        {suggestion.product_price ? (
+          <span className="shrink-0 text-xs font-semibold text-[#526470]">
+            Rp{new Intl.NumberFormat('id-ID').format(Number(suggestion.product_price) || 0)}
+          </span>
+        ) : null}
+      </button>
     );
   };
 
@@ -447,7 +463,7 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
       data-name="Search-Input-komponen"
       role="search"
     >
-      <div className="flex min-h-11 items-center bg-[#F8FAFC] rounded-xl border border-[#DDE5EA] hover:border-[#24333C] focus-within:bg-white focus-within:border-[#24333C] transition-colors p-1 md:min-h-0 md:p-1">
+      <div className="flex min-h-11 items-center rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] p-1 transition-colors hover:border-[#24333C] focus-within:border-[#24333C] focus-within:bg-white">
         <input
           type="text"
           className="w-full min-w-0 bg-transparent px-2.5 py-2 text-base text-[#24333C] outline-none placeholder-[#526470] md:px-3 md:text-sm"
@@ -455,6 +471,10 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
           value={query}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
+          autoFocus={pageMode}
+          onFocus={() => {
+            if (!openMobileSearch()) openSuggestions();
+          }}
           disabled={isLoading}
           ref={inputRef}
           aria-label="Cari makanan atau toko"
@@ -464,7 +484,11 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
         />
         <button
           type="button"
-          onClick={() => (query.trim() ? onSearch(query.trim()) : inputRef.current?.focus())}
+          onClick={() => {
+            if (openMobileSearch()) return;
+            if (query.trim()) onSearch(query.trim());
+            else openSuggestions();
+          }}
           disabled={isLoading}
           className="inline-flex min-h-9 items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F47321] hover:bg-[#D96218] text-white text-sm font-bold transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white md:px-4"
         >
@@ -476,16 +500,20 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
         <div
           id="suggestions-list"
           ref={suggestionsRef}
-          className="absolute top-full left-0 mt-2 w-full bg-white border border-[#DDE5EA] rounded-2xl shadow-xl z-40 max-h-80 overflow-y-auto"
+          className={`${pageMode ? 'relative mt-3 max-h-[calc(100dvh-11rem)]' : 'absolute left-0 top-full z-40 mt-2 max-h-80'} w-full overflow-y-auto rounded-xl border border-[#DDE5EA] bg-white ${pageMode ? '' : 'shadow-lg'}`}
           role="listbox"
         >
-          {isLoading ? (
-            <div className="px-4 py-2.5 text-xs text-[#526470]">
+          {isSuggestionsLoading ? (
+            <div className="px-4 py-3 text-sm text-[#526470]" role="status">
               Memuat saran...
             </div>
-          ) : (
-            <div>
+          ) : memoizedSuggestions.length ? (
+            <div className="divide-y divide-[#E8EDF0]">
               {memoizedSuggestions.map((suggestion, idx) => renderSuggestion(suggestion, idx))}
+            </div>
+          ) : (
+            <div className="px-4 py-3 text-sm text-[#526470]" role="status">
+              Belum ada saran. Coba kata kunci lain.
             </div>
           )}
         </div>
@@ -497,23 +525,29 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
 SearchInputKomponen.propTypes = {
   onSearch: PropTypes.func.isRequired,
   onSuggest: PropTypes.func.isRequired,
+  onLoadEmptySuggestions: PropTypes.func.isRequired,
+  onMobileOpen: PropTypes.func,
   suggestions: PropTypes.array.isRequired,
   onClearSuggestions: PropTypes.func.isRequired,
   isLoading: PropTypes.bool.isRequired,
+  isSuggestionsLoading: PropTypes.bool.isRequired,
   query: PropTypes.string.isRequired,
   setQuery: PropTypes.func.isRequired,
+  pageMode: PropTypes.bool,
 };
 
-export function SearchComponent() {
+export function SearchComponent({ pageMode = false, initialQuery = '' }) {
   const [suggestions, setSuggestions] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [query, setQuery] = useState('');
+  const [isSuggestionsLoading, setIsSuggestionsLoading] = useState(false);
+  const [query, setQuery] = useState(initialQuery);
   const [searchResults, setSearchResults] = useState([]);
   const [isResultsVisible, setIsResultsVisible] = useState(true);
   const [pagination, setPagination] = useState({ limit: 20, offset: 0 });
   const [hasMore, setHasMore] = useState(true);
   const [currentQuery, setCurrentQuery] = useState('');
   const searchRef = useRef(null);
+  const trendingRequestRef = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { query: urlQuery } = useParams();
@@ -536,6 +570,38 @@ export function SearchComponent() {
     20
   );
 
+  const loadSuggestions = async (searchText) => {
+    setIsSuggestionsLoading(true);
+    await handleSuggest(searchText);
+    setIsSuggestionsLoading(false);
+  };
+
+  const loadTrendingSuggestions = async () => {
+    if (trendingRequestRef.current) return;
+    trendingRequestRef.current = true;
+    setIsSuggestionsLoading(true);
+    try {
+      const data = await getTrendingProducts({ limit: 8 });
+      const products = Array.isArray(data?.products) ? data.products : [];
+      setSuggestions(products.map((product) => ({
+        type: 'product',
+        id: product.id,
+        product_name: product.product_name || product.name || '',
+        product_price: product.product_price || product.price || 0,
+        image: product.product_image_url || product.image || '',
+      })));
+    } catch {
+      setSuggestions([]);
+    } finally {
+      trendingRequestRef.current = false;
+      setIsSuggestionsLoading(false);
+    }
+  };
+
+  const openMobileSearch = (initialQuery = '') => {
+    navigate('/search', { state: { query: initialQuery } });
+  };
+
   useEffect(() => {
     if (location.pathname.startsWith('/hasil-search') && urlQuery) {
       setQuery(decodeURIComponent(urlQuery));
@@ -543,11 +609,16 @@ export function SearchComponent() {
   }, [urlQuery, location.pathname]);
 
   useEffect(() => {
-    if (!location.pathname.startsWith('/hasil-search') && !location.pathname.startsWith('/seller')) {
+    if (!location.pathname.startsWith('/hasil-search') && !location.pathname.startsWith('/seller') && location.pathname !== '/search') {
       setQuery('');
       setSuggestions([]);
     }
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!pageMode) return;
+    if (!initialQuery.trim()) loadTrendingSuggestions();
+  }, []);
 
   const onSearch = async (searchText, targetName = '', searchType = 'all') => {
     setIsLoading(true);
@@ -559,16 +630,50 @@ export function SearchComponent() {
   };
 
   return (
-    <div ref={searchRef} className="w-full relative" data-name="Search Component">
+    <div ref={searchRef} className={`relative w-full ${pageMode ? 'pt-1' : ''}`} data-name="Search Component">
       <SearchInputKomponen
         onSearch={onSearch}
-        onSuggest={handleSuggest}
+        onSuggest={loadSuggestions}
+        onLoadEmptySuggestions={loadTrendingSuggestions}
+        onMobileOpen={openMobileSearch}
         suggestions={suggestions}
         onClearSuggestions={handleClearSuggestions}
         isLoading={isLoading}
+        isSuggestionsLoading={isSuggestionsLoading}
         query={query}
         setQuery={setQuery}
+        pageMode={pageMode}
       />
     </div>
+  );
+}
+
+SearchComponent.propTypes = {
+  pageMode: PropTypes.bool,
+  initialQuery: PropTypes.string,
+};
+
+export function SearchPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const initialQuery = typeof location.state?.query === 'string' ? location.state.query : '';
+
+  return (
+    <section className="min-h-[100dvh] bg-[#FFFDF7] px-4 pb-8 pt-3 sm:px-6" aria-labelledby="mobile-search-heading">
+      <div className="mx-auto w-full max-w-2xl">
+        <header className="mb-4 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            aria-label="Kembali"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DDE5EA] bg-white text-[#24333C] transition-colors hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
+          >
+            <span aria-hidden="true" className="text-xl leading-none">‹</span>
+          </button>
+          <h1 id="mobile-search-heading" className="text-lg font-bold text-[#24333C]">Cari produk dan toko</h1>
+        </header>
+        <SearchComponent pageMode initialQuery={initialQuery} />
+      </div>
+    </section>
   );
 }
