@@ -25,6 +25,10 @@ optional adapters. PostgreSQL extensions shown in the screenshots are not
 enabled automatically: extension availability and privileges depend on the
 target PostgreSQL service.
 
+Run `npm run seed:demo` to seed one demo seller and three sample products
+without running the other seeders. One product has two variants; the other two
+have none. Database migrations and the category seed must already be applied.
+
 Google sign-in is direct OpenID Connect: the browser obtains a Google ID token,
 and the backend verifies its signature, audience, subject, and verified email
 before issuing the Cihuy session. Supabase is optional for this flow; configure

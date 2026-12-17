@@ -7,6 +7,7 @@
     "migrate": "tsx src/migrate.ts",
     "migrate:status": "tsx src/status.ts",
     "seed": "tsx src/seed.ts",
+    "seed:demo": "tsx src/seed-demo-catalog.ts",
     "setup": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/database.test.ts"

@@ -243,6 +243,17 @@ export async function getOrderById(id) {
   }
 }
 
+export async function refreshOrderPaymentStatus(id) {
+  const response = await fetch(`${APP_URL}/order/orders/${id}/payment-status`, {
+    method: 'POST',
+    headers: HEADERS,
+    credentials: 'include',
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || 'Status pembayaran belum dapat diperiksa.');
+  return data;
+}
+
 export async function confirmOrderReceipt(id) {
   try {
     const response = await fetch(`${APP_URL}/order/orders/${id}/confirm-receive`, {

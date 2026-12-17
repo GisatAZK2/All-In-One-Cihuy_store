@@ -29,6 +29,7 @@ const useCheckout = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+  const [paymentInstructions, setPaymentInstructions] = useState([]);
   const [userHasAddress, setUserHasAddress] = useState(false);
   const [userId, setUserId] = useState(null);
   const [deliveryFeeData, setDeliveryFeeData] = useState(null);
@@ -46,6 +47,20 @@ const useCheckout = () => {
   const [useLoyaltyCoins, setUseLoyaltyCoins] = useState(false);
   const productCache = useMemo(() => new Map(), []);
   const debounceTimer = useRef(null);
+  const addressLoadedForUser = useRef(null);
+
+  const invalidateBuyerSession = useCallback(() => {
+    for (const key of ['isLoggedIn', 'userId', 'buyer_token', 'username', 'avatar', 'isGoogleOtp']) {
+      localStorage.removeItem(key);
+    }
+    if (!localStorage.getItem('seller_token')) localStorage.removeItem('token');
+    document.cookie = 'buyer_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+    document.cookie = 'user_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+    window.dispatchEvent(new Event('buyer-auth-change'));
+    fetch('/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    setUserId(null);
+    navigate('/login', { replace: true });
+  }, [navigate]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -112,6 +127,8 @@ const useCheckout = () => {
         navigate('/login');
         return;
       }
+      if (!provinces.length || addressLoadedForUser.current === userId) return;
+      addressLoadedForUser.current = userId;
       try {
         const userData = await withTimeout(retryWithBackoff(() => getUser(userId)));
         const user = userData.user;
@@ -178,10 +195,15 @@ const useCheckout = () => {
           setUserHasAddress(hasAddress);
         }
       } catch (err) {
+        addressLoadedForUser.current = null;
+        if ([401, 403, 404].includes(err?.status)) {
+          invalidateBuyerSession();
+          return;
+        }
         setError('Gagal memuat alamat pengguna. Silakan coba lagi.');
       }
     },
-    [userId, navigate, provinces]
+    [userId, navigate, provinces, invalidateBuyerSession]
   );
 
   const debouncedFetchDeliveryFee = useCallback(() => {
@@ -356,7 +378,6 @@ const useCheckout = () => {
         } else {
           throw new Error('Tidak ada produk yang dipilih untuk checkout.');
         }
-        await fetchUserAddress();
       } catch (err) {
         if (isMounted) {
           setError(err.message || 'Gagal memuat detail produk. Silakan coba lagi nanti.');
@@ -373,21 +394,23 @@ const useCheckout = () => {
     return () => {
       isMounted = false;
     };
-  }, [productId, itemsToCheckout, fetchProduct, fetchUserAddress, userId, provinces]);
+  }, [productId, itemsToCheckout, fetchProduct, userId]);
+
+  useEffect(() => {
+    if (!userId || !products.length || !provinces.length) return;
+    fetchUserAddress();
+  }, [userId, products.length, provinces.length, fetchUserAddress]);
 
   useEffect(() => {
     debouncedFetchDeliveryFee();
   }, [debouncedFetchDeliveryFee]);
 
   useEffect(() => {
-    if (isPickupOnly) {
-      setPaymentMethod('cod');
-      setSelectedPaymentChannel('');
-    } else if (hasDelivery) {
+    if (!paymentMethod) {
       setPaymentMethod('cod');
       setSelectedPaymentChannel('');
     }
-  }, [isPickupOnly, hasDelivery, deliveryFeeData]);
+  }, [paymentMethod]);
 
   const calculateTotal = () => {
     if (products.length === 0) return 0;
@@ -448,16 +471,6 @@ const useCheckout = () => {
       return;
     }
 
-    if (isPickupOnly && paymentMethod !== 'cod') {
-      setError('Metode pembayaran untuk pengambilan langsung hanya boleh Cash on Delivery (COD).');
-      return;
-    }
-
-    if (hasDelivery && paymentMethod !== 'cod') {
-      setError('Metode pembayaran untuk pengiriman hanya boleh Cash on Delivery (COD).');
-      return;
-    }
-
     if (!userId || localStorage.getItem('isLoggedIn') !== 'true') {
       setError('Silakan login terlebih dahulu untuk melanjutkan checkout.');
       navigate('/login');
@@ -491,6 +504,8 @@ const useCheckout = () => {
 
     setIsLoading(true);
     setError(null);
+    let checkoutCreated = false;
+    let checkoutPayments = [];
 
     try {
       const checkoutPayload = {
@@ -502,6 +517,7 @@ const useCheckout = () => {
         })),
         pickupMethod: isPickupOnly ? 'diambil' : 'diantar',
         paymentMethod: paymentMethod,
+        ...(paymentMethod === 'digital' ? { selectedPaymentChannel } : {}),
         address: hasDelivery
           ? {
               nama_penerima: address.nama_penerima,
@@ -520,6 +536,10 @@ const useCheckout = () => {
         ...(sessionStorage.getItem('cihuy_affiliate_ref') ? { affiliateCode: sessionStorage.getItem('cihuy_affiliate_ref') } : {}),
       };
       const checkoutResponse = await withTimeout(retryWithBackoff(() => checkout(checkoutPayload)));
+      checkoutCreated = true;
+      checkoutPayments = (checkoutResponse.orders || [])
+        .filter((order) => order.payment_data)
+        .map((order) => ({ ...order, instructions: order.payment_data }));
       if (!userHasAddress && hasDelivery) {
         const formData = new FormData();
         formData.append('nama_penerima', address.nama_penerima);
@@ -532,10 +552,23 @@ const useCheckout = () => {
         formData.append('kelurahan_id', address.kelurahan_id);
         await updateUser(userId, formData);
       }
-      setSuccess(true);
+      if (checkoutPayments.length) setPaymentInstructions(checkoutPayments);
+      else setSuccess(true);
       setShowCaptcha(false);
       setCaptchaToken(null);
     } catch (err) {
+      if ([401, 403].includes(err?.status) || err?.needLogin) {
+        invalidateBuyerSession();
+        return;
+      }
+      if (checkoutCreated) {
+        if (checkoutPayments.length) setPaymentInstructions(checkoutPayments);
+        else setSuccess(true);
+        setError(null);
+        setShowCaptcha(false);
+        setCaptchaToken(null);
+        return;
+      }
       let errorMsg = err.message || 'Gagal memproses pesanan. Silakan coba lagi.';
       if (err.status === 400 && err.message.includes('stock')) {
         errorMsg = 'Kesalahan pada stok produk. Pastikan stok varian tersedia.';
@@ -581,6 +614,8 @@ const useCheckout = () => {
     setError,
     success,
     setSuccess,
+    paymentInstructions,
+    setPaymentInstructions,
     userHasAddress,
     setUserHasAddress,
     userId,

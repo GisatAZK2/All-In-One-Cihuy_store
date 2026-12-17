@@ -53,7 +53,7 @@ export default function HasilShort() {
   return (
     <section className="mx-auto w-full max-w-none pt-0 pb-4 md:w-[calc(100%_-_3rem)] md:py-6 xl:w-[calc(100%_-_300px)]" aria-labelledby="home-product-heading">
       <div className="space-y-0 bg-transparent p-0 md:space-y-5 md:rounded-3xl md:border md:border-[#DDE5EA] md:bg-white md:p-5 lg:p-6">
-        <div className="sticky top-16 z-30 space-y-3 border-b border-[#DDE5EA] bg-white px-3 pb-3 pt-2 shadow-sm before:content-[''] before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-[#FFFDF7] before:pointer-events-none md:top-24 md:-mx-5 md:space-y-4 md:px-5 md:pb-4 md:pt-2 lg:-mx-6 lg:px-6">
+        <div className="sticky top-[108px] z-30 space-y-3 border-b border-[#DDE5EA] bg-white px-3 pb-3 pt-2 shadow-sm before:content-[''] before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-[#FFFDF7] before:pointer-events-none lg:top-24 md:-mx-5 md:space-y-4 md:px-5 md:pb-4 md:pt-2 lg:-mx-6 lg:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="home-product-heading" className="text-lg sm:text-xl font-extrabold text-[#24333C] tracking-tight">
               Rekomendasi Produk

@@ -5,7 +5,7 @@ import SweetAlert from './SweetAlert';
 
 const DEFAULT_HIGHLIGHTS = [
   'Gratis ongkir lokal untuk radius di bawah 3 km dari toko UMKM',
-  'Pembayaran cepat & aman via Xendit (QRIS, Virtual Account, E-Wallet)',
+  'Pembayaran cepat & aman via Midtrans (QRIS, Virtual Account, E-Wallet)',
   'Kumpulkan Koin Loyalty & pantau pesanan dengan bukti QR Serah Terima',
 ];
 
@@ -82,7 +82,7 @@ const FormAuth = ({ children, alertConfig, setAlertConfig, title, subtitle }) =>
                 </div>
                 <div>
                   <div className="text-sm font-bold text-[#24333C]">Belanja Aman &amp; Lokal</div>
-                  <div className="text-xs text-[#64748B]">Pembayaran instan QRIS &amp; Xendit terintegrasi</div>
+                  <div className="text-xs text-[#64748B]">Pembayaran instan QRIS &amp; Midtrans terintegrasi</div>
                 </div>
               </div>
 

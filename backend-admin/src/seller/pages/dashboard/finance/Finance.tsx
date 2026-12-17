@@ -129,8 +129,9 @@ const Finance = () => {
             <button
               type="button"
               onClick={() => setShowWithdrawModal(true)}
-              disabled={(balance?.withdrawable ?? 0) <= 0 || isWithdrawing}
-              className={enterprisePrimaryButtonClass}
+              disabled
+              aria-describedby="withdrawal-provider-note"
+              className={`${enterprisePrimaryButtonClass} cursor-not-allowed opacity-50`}
             >
               <DollarSign className="w-4 h-4" />
               <span>{translations[currentLanguage].withdraw}</span>
@@ -138,6 +139,9 @@ const Finance = () => {
           </>
         }
       />
+      <p id="withdrawal-provider-note" className="-mt-4 text-xs text-[#526470]">
+        Pembayaran pesanan memakai Midtrans. Transfer saldo ke rekening seller belum tersedia di integrasi ini.
+      </p>
 
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -152,7 +156,7 @@ const Finance = () => {
               {
                 label: translations[currentLanguage].balanceTitle,
                 value: formatCurrency(balance?.withdrawable || 0, currentLanguage),
-                hint: 'Siap ditarik ke rekening UMKM',
+                hint: 'Saldo tersedia dari pesanan',
                 icon: <Wallet className="w-4 h-4" />,
                 tone: 'mint',
               },

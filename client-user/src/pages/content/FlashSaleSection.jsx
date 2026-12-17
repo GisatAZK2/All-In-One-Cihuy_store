@@ -47,7 +47,7 @@ export default function FlashSaleSection() {
   return (
     <section className="mx-auto w-full py-0 md:w-[calc(100%-3rem)] md:py-6 lg:w-[calc(100%-300px)]" aria-labelledby="home-flash-sale-heading">
       <div className="space-y-0 bg-transparent p-0 md:space-y-5 md:rounded-3xl md:border md:border-[#DDE5EA] md:bg-white md:p-5 lg:p-6">
-        <header className="sticky top-16 z-30 space-y-4 border-b border-[#24333C]/15 bg-[#FFEEB3] px-3 pb-4 pt-2 shadow-sm before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-[#FFFDF7] before:pointer-events-none md:top-24 md:-mx-5 md:px-5 lg:-mx-6 lg:px-6">
+        <header className="sticky top-[108px] z-30 space-y-4 border-b border-[#24333C]/15 bg-[#FFEEB3] px-3 pb-4 pt-2 shadow-sm before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-[#FFFDF7] before:pointer-events-none lg:top-24 md:-mx-5 md:px-5 lg:-mx-6 lg:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 id="home-flash-sale-heading" className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-[#24333C] sm:text-xl">

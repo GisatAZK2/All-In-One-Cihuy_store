@@ -28,8 +28,8 @@
 | :--- | :--- |
 | **Buyer Storefront (`client-user`)** | Standalone **React JS + Vite + Tailwind CSS 4** storefront featuring product discovery, category browsing, search, flash sales, events, cart, checkout, order tracking, ratings, buyer wallet, and realtime chat. |
 | **Admin Dashboard (`backend-admin/src/admin`)** | Full **TypeScript + Next.js 16** control panel with Google OAuth & credential login (role-verified `admin`/`superadmin`), seller management, seller deletion approvals, category & event CRUD, analytics, and Railway log monitoring. |
-| **Seller Portal (`backend-admin/src/seller`)** | Integrated **TypeScript** seller center for product & variant management, discounts, flash sales, global events, order processing & AWB labels, customer reviews, realtime chat, and balance withdrawals. |
-| **Backend API & Realtime Chat (`backend-admin/api`)** | Dedicated **TypeScript Express 5 + WebSocket (`ws`)** API layer outside `src/` with MVC models, Zod request validation, API key guard, rate limiting, automated order/flash-sale cron jobs, Xendit payment webhooks, and ticket-authenticated WebSocket chat. |
+| **Seller Portal (`backend-admin/src/seller`)** | Integrated **TypeScript** seller center for product & variant management, discounts, flash sales, global events, order processing & AWB labels, customer reviews, realtime chat, and balance tracking. |
+| **Backend API & Realtime Chat (`backend-admin/api`)** | Dedicated **TypeScript Express 5 + WebSocket (`ws`)** API layer outside `src/` with MVC models, Zod request validation, API key guard, rate limiting, automated order/flash-sale cron jobs, Midtrans Snap payment webhooks, and ticket-authenticated WebSocket chat. |
 | **Database Migrations & Seeders (`database`)** | 7 idempotent versioned PostgreSQL/Supabase SQL migrations (tracked via `_migrations`) and 4 idempotent TypeScript seeders (`categories`, `system_flags`, `stickers`, and optional env-driven `superadmin`). |
 | **Cross-Platform Installer (`setup.mjs`)** | Pure Node.js setup & development runner supporting `.env` scaffolding, per-folder dependency installation, DB migration/seeding, tests, builds, and concurrent dev servers across Windows, Linux, and macOS. |
 
@@ -71,7 +71,7 @@ Each package only stores the variables it needs (browser secrets are never place
 
 | File | Scope | Key Variables |
 | :--- | :--- | :--- |
-| `backend-admin/.env` | Server API + Admin/Seller UI | `PORT=4000`, `DB_PROVIDER=mysql`, MySQL `DATABASE_URL`, `JWT_SECRET`, `WITHDRAW_SECRET`, `SUPABASE_URL`/storage keys, `GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_KEY`, `XENDIT_SECRET_KEY` |
+| `backend-admin/.env` | Server API + Admin/Seller UI | `PORT=4000`, `DB_PROVIDER=mysql`, MySQL `DATABASE_URL`, `JWT_SECRET`, `WITHDRAW_SECRET`, `SUPABASE_URL`/storage keys, `GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_KEY`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION` |
 | `client-user/.env` | Public browser variables only (`VITE_*`) | `VITE_BACKEND_URL=http://localhost:4000`, `VITE_API_KEY`, `VITE_GOOGLE_CLIENT_ID`, `VITE_RECAPTCHA_SITE_KEY` |
 | `database/.env` | Migrations & seeders only | `DB_PROVIDER=mysql`, MySQL `DATABASE_URL`, optional `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` |
 

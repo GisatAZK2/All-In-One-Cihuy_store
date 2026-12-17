@@ -101,7 +101,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           <footer className="bg-[#24333C] text-[#FFEEB3] py-3.5 px-6 text-xs flex flex-col sm:flex-row items-center justify-between gap-2 mt-auto">
             <span className="font-medium">© 2026 Cihuy Store — Admin Console Ekosistem UMKM.</span>
-            <span className="text-white/90">Pembayaran QRIS &amp; Xendit • Audit Aktif</span>
+            <span className="text-white/90">Pembayaran QRIS &amp; Midtrans • Audit Aktif</span>
           </footer>
         </div>
       </div>

@@ -147,7 +147,7 @@ export default function VouchersCommissionsPage() {
       <PageHeader
         badge="KATALOG & PROMO"
         title="Voucher, Komisi & Escrow"
-        subtitle="Kelola kode promo platform, tarif komisi transaksi QRIS/Xendit, serta pantau dana penahanan escrow."
+        subtitle="Kelola kode promo platform, tarif komisi transaksi QRIS/Midtrans, serta pantau dana penahanan escrow."
         actions={
           <>
             <button

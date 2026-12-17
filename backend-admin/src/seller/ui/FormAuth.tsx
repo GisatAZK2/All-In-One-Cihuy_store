@@ -66,7 +66,7 @@ const FormAuth = ({
         wide={wide || Boolean(className?.includes('max-w-3xl') || className?.includes('max-w-2xl'))}
         highlights={[
           'Kelola produk, stok varian, flash sale, dan voucher toko dengan cepat',
-          'Terima pembayaran QRIS & Xendit serta pantau pencairan dana terstruktur',
+          'Terima pembayaran QRIS & Midtrans serta pantau saldo pesanan',
           'Layani pembeli lewat live chat toko & verifikasi KYC UMKM Terverifikasi',
         ]}
         headerRight={

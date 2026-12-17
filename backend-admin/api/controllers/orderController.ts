@@ -14,15 +14,17 @@ const SellerModel = require('../models/SellerModel');
 const SystemModel = require('../models/SystemModel');
 const UserModel = require('../models/UserModel');
 const {
+  createCoreTransaction,
+  getMidtransChannels,
+  getMidtransConfig,
+  getMidtransTransactionStatus,
   getPaymentChannelMetadata,
-  getXenditChannels,
-  getXenditInvoice,
-  getXenditMode,
+  normalizePaymentInstructions,
+  toMidtransExpiryIso,
 } = require('../services/paymentService');
 const { attachVariantsStockDiscountWithRealDiscount } = require('../utils/applyDiscountAndVariants');
 const { parseUserCookie } = require('../utils/sessionHelper');
 
-const XENDIT_BASE_URL = 'https://api.xendit.co';
 const cache = new NodeCache({ stdTTL: 60, checkperiod: 120 });
 const orderCache = new NodeCache({ stdTTL: 30, checkperiod: 60 });
 
@@ -61,7 +63,8 @@ function parseAddress(address, isBuyer = true) {
 
 async function attachRatings(orders, userId) {
   if (!orders.length) return orders;
-  const orderIds = orders.map((o) => o.id);
+  const orderIds = orders.map((order) => order?.id).filter(Boolean);
+  if (!orderIds.length) return orders.map((order) => ({ ...order, is_rated: false }));
   const ratingsData = await RatingModel.findByUserAndOrderIds(userId, orderIds);
   const ratingsMap: Record<string, any> = {};
   for (const r of ratingsData) {
@@ -80,74 +83,51 @@ async function attachRatings(orders, userId) {
 
 async function attachPaymentInfo(order) {
   try {
-    const channels = await getXenditChannels();
-    const { CHANNEL_LOGOS } = getPaymentChannelMetadata();
-    const channelInfo = channels.find((c) => c.channel_code === order.payment_channel);
-
-    const enhancedChannel = channelInfo
-      ? {
-          channel_code: channelInfo.channel_code,
-          name: channelInfo.name,
-          currency: channelInfo.currency,
-          channel_category: channelInfo.channel_category,
-          is_enabled: channelInfo.is_enabled,
-          logo_url: CHANNEL_LOGOS[channelInfo.channel_code] || null,
+    const channelInfo = getMidtransChannels().find((channel) => channel.channel_code === order.payment_channel);
+    let expiryVerified = order.payment_data?.payment_expiry_source === 'midtrans';
+    if (order.payment_method === 'digital' && order.payment_status === 'pending' && order.payment_id
+      && !expiryVerified) {
+      try {
+        const transaction = await getMidtransTransactionStatus(order.payment_id);
+        if (transaction.order_id === order.payment_id
+          && Math.round(Number(transaction.gross_amount)) === Math.round(Number(order.total_price))) {
+          const providerExpiry = toMidtransExpiryIso(transaction.expiry_time || transaction.expiry_date);
+          const hadPaymentData = Boolean(order.payment_data);
+          const providerInstructions = !hadPaymentData
+            ? await normalizePaymentInstructions(transaction, order.payment_channel, getMidtransConfig())
+            : order.payment_data;
+          order.payment_data = {
+            ...providerInstructions,
+            payment_expiry: providerExpiry,
+            payment_expiry_source: 'midtrans',
+          };
+          order.payment_expiry = providerExpiry;
+          expiryVerified = true;
+          const paymentUpdates: Record<string, any> = {};
+          paymentUpdates.payment_data = order.payment_data;
+          paymentUpdates.payment_expiry = providerExpiry;
+          await OrderModel.updateById(order.id, paymentUpdates);
         }
-      : undefined;
-
-    let invoice;
-    if (order.payment_id) {
-      const rawInvoice = await getXenditInvoice(order.payment_id);
-      if (rawInvoice) {
-        invoice = {
-          id: rawInvoice.id,
-          status: rawInvoice.status,
-          amount: rawInvoice.amount,
-          expiry_date: rawInvoice.expiry_date,
-          invoice_url: rawInvoice.invoice_url,
-        };
-        if (order.payment_channel && order.payment_channel.match(/BCA|BNI|BRI|MANDIRI|PERMATA|CIMB/i)) {
-          const va = rawInvoice.available_banks?.find(
-            (b) => b.bank_code.toUpperCase() === order.payment_channel.toUpperCase()
-          );
-          if (va?.bank_account_number) {
-            invoice.account_number = va.bank_account_number;
-            invoice.bank_code = va.bank_code;
-          }
-        }
-        if (order.payment_channel?.toUpperCase() === 'QRIS') {
-          invoice.qr_code_url = await QRCode.toDataURL(rawInvoice.invoice_url);
-        }
+      } catch {
+        // Keep stored payment instructions available if Midtrans status is temporarily unavailable.
       }
     }
-
-    const mode = await getXenditMode();
-    const sandboxInfo =
-      mode === 'sandbox'
-        ? {
-            simulation_url: order.payment_url,
-            note: "Mode sandbox: klik 'Simulate Successful Payment' di halaman Xendit, atau gunakan /simulate/:orderId.",
-            auto_success: false,
-          }
-        : undefined;
-
+    const responsePaymentData = order.payment_data ? { ...order.payment_data } : null;
+    if (responsePaymentData && !expiryVerified) responsePaymentData.payment_expiry = null;
     return {
       ...order,
+      payment_expiry: expiryVerified ? order.payment_expiry : null,
+      payment_data: responsePaymentData,
       payment_info: {
         method: order.payment_method,
         status: order.payment_status,
         channel_code: order.payment_channel,
-        channel_name: enhancedChannel?.name,
-        channel_category: enhancedChannel?.channel_category,
-        currency: enhancedChannel?.currency,
-        logo_url: enhancedChannel?.logo_url,
-        account_number: invoice?.account_number,
-        invoice_id: invoice?.id,
-        invoice_url: invoice?.invoice_url,
-        expiry_date: invoice?.expiry_date,
-        ...(invoice?.qr_code_url && { qr_code_url: invoice.qr_code_url }),
+        channel_name: channelInfo?.name,
+        channel_category: channelInfo?.category,
+        logo_url: channelInfo?.logo,
+        expiry_date: expiryVerified ? order.payment_expiry : null,
+        instructions: responsePaymentData,
       },
-      ...(sandboxInfo && { sandbox_info: sandboxInfo }),
     };
   } catch {
     return order;
@@ -196,10 +176,11 @@ async function hydrateOrdersList(ordersData) {
   }
 
   return ordersData.map((order) => {
+    const { payment_data: _paymentData, ...orderSummary } = order;
     const buyerInfo = parseAddress(order.buyer_address, true);
     const sellerInfo = parseAddress(order.seller_address, false);
     return {
-      ...order,
+      ...orderSummary,
       order_items: itemsByOrder[order.id] || [],
       total_quantity: qtyByOrder[order.id] || 0,
       buyer_info: buyerInfo.info,
@@ -272,8 +253,8 @@ async function checkout(req, res) {
       if (!selectedPaymentChannel) {
         return res.status(400).json({ message: '⚠️ Channel pembayaran diperlukan untuk metode pembayaran digital.' });
       }
-      const channels = await getXenditChannels();
-      if (!channels.find((c) => c.channel_code === selectedPaymentChannel)) {
+      const channel = getMidtransChannels().find((entry) => entry.channel_code === selectedPaymentChannel);
+      if (!channel || channel.custom_ui_supported === false) {
         return res.status(400).json({ message: '⚠️ Channel pembayaran tidak valid.' });
       }
     }
@@ -282,7 +263,12 @@ async function checkout(req, res) {
       'alamat_lengkap', 'provinsi', 'kota_kabupaten', 'kecamatan', 'kelurahan',
       'kode_pos', 'nama_penerima', 'no_telepon', 'email', 'username',
     ]);
-    if (!userData) return res.status(500).json({ message: '❌ Gagal memeriksa data buyer.' });
+    if (!userData) {
+      return res.status(401).json({
+        message: 'Sesi buyer tidak ditemukan pada database aktif. Silakan login kembali.',
+        needLogin: true,
+      });
+    }
 
     const adaDiantar = itemsToCheckout.some(
       (item) => (pickupMethod ? pickupMethod.toLowerCase() : (item.pickupMethod || 'diambil').toLowerCase()) === 'diantar'
@@ -414,11 +400,9 @@ async function checkout(req, res) {
       if (method === 'diantar' && !seller.is_delivery_available) pickupOnlyItemsCount += itemQty;
     }
 
-    const baseFrontend = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',')[0];
     const { voucherCode, useLoyaltyCoins, affiliateCode, buyerLat, buyerLng } = req.body;
     const finalOrders = [];
     for (const order of createdOrders) {
-      let paymentUrl = null;
       let paymentStatus = order.payment_status || 'pending';
       const pickupQrToken = crypto.randomBytes(12).toString('hex');
 
@@ -504,31 +488,41 @@ async function checkout(req, res) {
       order.pickup_qr_token = pickupQrToken;
 
       if (lowerPay === 'digital') {
-        const invoiceRes = await axios.post(
-          `${XENDIT_BASE_URL}/v2/invoices`,
-          {
-            external_id: `order-${order.id}`,
-            amount: Number(order.total_price),
-            description: `Pembayaran order ${order.id}`,
-            success_redirect_url: `${baseFrontend}/success?order_id=${order.id}`,
-            failure_redirect_url: `${baseFrontend}/failure?order_id=${order.id}`,
-            currency: 'IDR',
-            invoice_duration: 12 * 60 * 60,
-            payment_methods: [selectedPaymentChannel],
+        const coreTransaction = await createCoreTransaction({
+          orderId: `order-${order.id}`,
+          amount: Number(order.total_price),
+          channel: selectedPaymentChannel,
+          items: [{
+            id: `order-${order.id}`,
+            price: Math.max(0, Math.round(Number(order.total_price || 0))),
+            quantity: 1,
+            name: `Pesanan UMKM ${order.id.slice(0, 8)}`,
+          }],
+          customer: {
+            first_name: buyerAddress?.nama_penerima || userData.username || 'Pembeli',
+            email: userData.email,
+            phone: buyerAddress?.no_telepon,
           },
-          { auth: { username: process.env.XENDIT_SECRET_KEY, password: '' } }
-        );
-        paymentUrl = invoiceRes.data.invoice_url;
-        const paymentExpiry = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
+        });
+        const paymentExpiry = coreTransaction.payment_expiry
+          ? toMidtransExpiryIso(coreTransaction.payment_expiry)
+          : null;
+        const paymentData = {
+          ...coreTransaction,
+          payment_expiry: paymentExpiry,
+          payment_expiry_source: paymentExpiry ? 'midtrans' : null,
+        };
         await OrderModel.updateById(order.id, {
-          payment_id: invoiceRes.data.id,
-          payment_url: paymentUrl,
+          payment_id: `order-${order.id}`,
+          payment_url: coreTransaction.transaction_id,
+          payment_data: paymentData,
           payment_channel: selectedPaymentChannel,
           payment_expiry: paymentExpiry,
           escrow_status: 'pending',
         });
-        order.payment_id = invoiceRes.data.id;
-        order.payment_url = paymentUrl;
+        order.payment_id = `order-${order.id}`;
+        order.payment_url = coreTransaction.transaction_id;
+        order.payment_data = paymentData;
         order.payment_channel = selectedPaymentChannel;
         order.payment_expiry = paymentExpiry;
       } else if (lowerPay === 'balance') {
@@ -662,7 +656,7 @@ async function checkout(req, res) {
         }
       })();
 
-      finalOrders.push({ ...order, payment_url: paymentUrl });
+      finalOrders.push(order);
     }
 
     const cart = await CartModel.findByUserId(userInfo.id);
@@ -704,7 +698,6 @@ async function checkout(req, res) {
 async function calculateDeliveryFee(req, res) {
   try {
     const { itemsToCheckout, pickupMethod } = req.body;
-    const mode = await getXenditMode();
     const userInfo = parseUserCookie(req);
     if (!userInfo?.id) return res.status(401).json({ message: '❌ Harus login dulu.' });
     if (!itemsToCheckout?.length) return res.status(400).json({ message: '⚠️ Tidak ada item untuk dihitung biaya kirim.' });
@@ -794,24 +787,25 @@ async function calculateDeliveryFee(req, res) {
     const totalItems = itemsToCheckout.reduce((sum, item) => sum + (item.qty || 1), 0);
     const pickupOnlyItems = resultPerGroup.filter((g) => g.delivery_status === 'pickup_only').reduce((sum, g) => sum + g.item_count, 0);
 
-    const [wallet, channels] = await Promise.all([FinanceModel.getUserBalance(userInfo.id), getXenditChannels()]);
+    const wallet = await FinanceModel.getUserBalance(userInfo.id);
+    const channels = getMidtransChannels();
     const { CHANNEL_LOGOS, CHANNEL_LIMITS } = getPaymentChannelMetadata();
+    const sellerOrderTotals = resultPerGroup.map((seller) => Number(seller.total_semua || 0));
     const mappedChannels = channels.map((c) => {
       const limits = CHANNEL_LIMITS[c.channel_code] || {};
-      const isAvailable =
-        grandTotalSemua >= (limits.min_amount || 0) &&
-        (limits.max_amount ? grandTotalSemua <= limits.max_amount : true);
+      const isAvailable = sellerOrderTotals.every((amount) =>
+        amount >= (limits.min_amount || 0) && (limits.max_amount ? amount <= limits.max_amount : true)
+      );
       return {
         channel_code: c.channel_code,
         name: c.name,
-        type: c.channel_category,
-        is_enabled: c.is_enabled,
-        currency: c.currency,
+        type: c.category,
+        is_enabled: null,
         logo: CHANNEL_LOGOS[c.channel_code] || null,
         min_amount: limits.min_amount || 0,
         max_amount: limits.max_amount || null,
-        available: isAvailable,
-        note: isAvailable ? 'bisa bayar' : 'tidak bisa bayar',
+        available: isAvailable && c.custom_ui_supported !== false,
+        note: c.custom_ui_supported === false ? 'Belum tersedia pada antarmuka pembayaran Cihuy' : isAvailable ? 'bisa bayar' : 'tidak bisa bayar',
       };
     });
 
@@ -839,7 +833,7 @@ async function calculateDeliveryFee(req, res) {
           balance: wallet.balance,
           withdrawable_balance: wallet.withdrawable_balance,
         },
-        xendit: { env: mode, channels: mappedChannels },
+        midtrans: { env: getMidtransConfig().isProduction ? 'production' : 'sandbox', channels: mappedChannels },
       },
     });
   } catch (err) {
@@ -975,32 +969,21 @@ async function listPendingPayments(req, res) {
     if (!orders.length) return res.status(200).json({ message: '✅ Tidak ada order digital pending.', data: [] });
 
     const hydrated = await hydrateOrdersList(orders);
-    const withPayment = await Promise.all(hydrated.map(async (o) => {
-      const enriched = await attachPaymentInfo(o);
-      return {
-        order_id: enriched.id,
-        total_amount: Number(enriched.total_price),
-        delivery_fee: enriched.delivery_fee,
-        pickup_method: enriched.pickup_method,
-        confirm_deadline: enriched.confirm_deadline,
-        created_at: enriched.created_at,
-        updated_at: enriched.updated_at,
-        payment_info: enriched.payment_info,
-        items: enriched.order_items,
-        total_quantity: enriched.total_quantity,
-        buyer_info: enriched.buyer_info,
-        buyer_full_address: enriched.buyer_full_address,
-        ...(enriched.seller_info && {
-          seller_info: enriched.seller_info,
-          seller_full_address: enriched.seller_full_address,
-        }),
-        ...(enriched.sandbox_info && { sandbox_info: enriched.sandbox_info }),
-        is_rated: false,
-      };
+    // Keep the same `id` / `order_items` shape as the other order-list endpoint.
+    // Payment instructions are loaded on demand when a buyer opens order details.
+    const pendingOrders = hydrated.map((order) => ({
+      ...order,
+      payment_info: {
+        method: order.payment_method,
+        status: order.payment_status,
+        channel_code: order.payment_channel,
+        expiry_date: order.payment_expiry,
+      },
+      is_rated: false,
     }));
 
-    orderCache.set(cacheKey, withPayment);
-    return res.status(200).json({ message: '✅ Daftar pembayaran pending berhasil diambil.', data: await attachRatings(withPayment, userInfo.id) });
+    orderCache.set(cacheKey, pendingOrders);
+    return res.status(200).json({ message: '✅ Daftar pembayaran pending berhasil diambil.', data: await attachRatings(pendingOrders, userInfo.id) });
   } catch (err) {
     return res.status(500).json({ message: '❌ Terjadi kesalahan server', error: err.message });
   }
@@ -1049,6 +1032,7 @@ async function getOrderById(req, res) {
 
     const [hydrated] = await hydrateOrdersList([order]);
     let orderResult = hydrated;
+    orderResult.payment_data = order.payment_data || null;
     if (orderResult.payment_method === 'digital' && orderResult.payment_status === 'pending') {
       orderResult = await attachPaymentInfo(orderResult);
     }
@@ -1061,6 +1045,75 @@ async function getOrderById(req, res) {
   }
 }
 
+async function refreshPaymentStatus(req, res) {
+  try {
+    const userInfo = parseUserCookie(req);
+    if (!userInfo?.id) return res.status(401).json({ message: 'Silakan masuk untuk memeriksa pembayaran.' });
+
+    const order = await OrderModel.findById(req.params.id, { userId: userInfo.id });
+    if (!order) return res.status(404).json({ message: 'Pesanan tidak ditemukan.' });
+    if (order.payment_method !== 'digital' || !order.payment_id) {
+      return res.status(400).json({ message: 'Pesanan ini tidak memiliki transaksi pembayaran digital.' });
+    }
+    const transaction = await getMidtransTransactionStatus(order.payment_id);
+    if (transaction.order_id !== order.payment_id
+      || Math.round(Number(transaction.gross_amount)) !== Math.round(Number(order.total_price))) {
+      return res.status(409).json({ message: 'Data transaksi tidak cocok dengan pesanan.' });
+    }
+
+    const providerExpiry = toMidtransExpiryIso(transaction.expiry_time || transaction.expiry_date);
+    order.payment_expiry = providerExpiry;
+    order.payment_data = {
+      ...(order.payment_data || {}),
+      payment_expiry: providerExpiry,
+      payment_expiry_source: 'midtrans',
+    };
+    await OrderModel.updateById(order.id, {
+      payment_expiry: providerExpiry,
+      payment_data: order.payment_data,
+    });
+
+    const paymentStatus = require('../services/paymentService').mapMidtransToDBStatus(transaction);
+    if (paymentStatus === 'success' && order.payment_status !== 'paid') {
+      await OrderModel.updateById(order.id, {
+        payment_status: 'paid',
+        escrow_status: 'held',
+        payment_channel: order.payment_channel || transaction.payment_type || 'midtrans',
+        confirm_deadline: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+      });
+      const sellerId = order.seller_id;
+      if (sellerId && Number(order.total_price) > 0) {
+        await EscrowLedgerModel.createEscrowHoldForOrder({
+          orderId: order.id,
+          buyerId: order.user_id,
+          sellerId,
+          grossAmount: Number(order.total_price),
+          paymentChannel: order.payment_channel || transaction.payment_type || 'midtrans',
+        });
+        await NotificationModel.create({
+          recipientType: 'seller',
+          recipientId: sellerId,
+          title: 'Pembayaran Diterima (Dana Ditahan Escrow)',
+          message: `Pembayaran Midtrans order #${order.id.slice(0, 8)} sebesar Rp ${Number(order.total_price).toLocaleString('id-ID')} sudah dikonfirmasi.`,
+          category: 'order',
+          linkUrl: '/seller/orders',
+          metadata: { order_id: order.id, gross_amount: Number(order.total_price) },
+        }).catch(() => {});
+      }
+    } else if (['expired', 'failed', 'cancelled'].includes(paymentStatus) && order.payment_status !== 'paid') {
+      await OrderModel.updateById(order.id, {
+        payment_status: paymentStatus,
+        ...(paymentStatus === 'expired' ? { status: 'dibatalkan', refund_requested: false } : {}),
+      });
+    }
+    orderCache.del(`order:detail:${userInfo.id}:${order.id}`);
+    return res.status(200).json({ payment_status: paymentStatus, expiry_date: providerExpiry || order.payment_expiry || null });
+  } catch (error) {
+    console.error('Payment status refresh failed:', error.message);
+    return res.status(502).json({ message: 'Status pembayaran belum dapat diperiksa. Coba lagi sebentar.' });
+  }
+}
+
 module.exports = {
   calculateDeliveryFee,
   checkout,
@@ -1068,6 +1121,7 @@ module.exports = {
   deleteOrder,
   getOrderById,
   getPickupQr,
+  refreshPaymentStatus,
   listAllOrders,
   listCanceledOrders,
   listPendingPayments,

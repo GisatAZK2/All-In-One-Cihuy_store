@@ -220,6 +220,7 @@ async function ensureSchema(knex = getKnex()) {
     t.string('payment_channel', 64);
     t.string('payment_id', 255);
     t.text('payment_url');
+    t.text('payment_data');
     t.timestamp('payment_expiry');
     t.timestamp('confirm_deadline');
     t.timestamp('pickup_deadline');
@@ -229,6 +230,7 @@ async function ensureSchema(knex = getKnex()) {
     t.text('cancel_reason');
     t.boolean('refund_requested').defaultTo(false);
     t.string('refund_status', 64);
+    t.string('escrow_status', 32).defaultTo('pending');
     t.timestamp('refunded_at');
     if (useJsonColumn) {
       t.jsonb('buyer_address');
@@ -371,7 +373,7 @@ async function ensureSchema(knex = getKnex()) {
     t.double('amount').notNullable();
     t.string('status', 64).notNullable();
     t.string('external_id', 255).unique();
-    t.string('xendit_disbursement_id', 255);
+    t.string('provider_disbursement_id', 255);
     t.string('bank_code', 64);
     t.string('account_holder_name', 255);
     t.string('account_number', 128);
@@ -412,7 +414,7 @@ async function ensureSchema(knex = getKnex()) {
     t.double('amount').notNullable();
     t.string('status', 64).notNullable();
     t.string('external_id', 255).unique();
-    t.string('xendit_disbursement_id', 255);
+    t.string('provider_disbursement_id', 255);
     t.string('bank_code', 64);
     t.string('account_holder_name', 255);
     t.string('account_number', 128);
@@ -701,6 +703,15 @@ async function ensureSchema(knex = getKnex()) {
       await knex.schema.alterTable(tableName, cb);
     }
   };
+  for (const tableName of ['user_withdrawals', 'seller_withdrawals']) {
+    const hasLegacyProviderColumn = await knex.schema.hasColumn(tableName, 'xendit_disbursement_id');
+    const hasProviderColumn = await knex.schema.hasColumn(tableName, 'provider_disbursement_id');
+    if (hasLegacyProviderColumn && !hasProviderColumn) {
+      await knex.schema.alterTable(tableName, (table) => table.renameColumn('xendit_disbursement_id', 'provider_disbursement_id'));
+    } else if (!hasProviderColumn) {
+      await addColumnIfMissing(tableName, 'provider_disbursement_id', (table) => table.string('provider_disbursement_id', 255));
+    }
+  }
   await addColumnIfMissing('sellers', 'kyc_status', (t) => t.string('kyc_status', 32).defaultTo('unverified'));
   await addColumnIfMissing('sellers', 'is_verified_umkm', (t) => t.boolean('is_verified_umkm').defaultTo(false));
   await addColumnIfMissing('sellers', 'is_suspended', (t) => t.boolean('is_suspended').defaultTo(false));
@@ -724,6 +735,8 @@ async function ensureSchema(knex = getKnex()) {
   await addColumnIfMissing('orders', 'delivery_proof_url', (t) => t.text('delivery_proof_url'));
   await addColumnIfMissing('orders', 'delivery_confirmed_at', (t) => t.timestamp('delivery_confirmed_at'));
   await addColumnIfMissing('orders', 'distance_km', (t) => t.double('distance_km'));
+  await addColumnIfMissing('orders', 'escrow_status', (t) => t.string('escrow_status', 32).defaultTo('pending'));
+  await addColumnIfMissing('orders', 'payment_data', (t) => t.text('payment_data'));
 
   await addColumnIfMissing('user_balances', 'withdrawable_balance', (t) => t.double('withdrawable_balance'));
   await knex('user_balances')

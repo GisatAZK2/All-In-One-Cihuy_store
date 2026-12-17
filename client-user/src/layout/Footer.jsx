@@ -24,7 +24,7 @@ const Footer = () => {
             <div>
               <div className="text-sm font-extrabold tracking-tight text-white">CIHUY STORE</div>
               <p className="text-xs text-[#B4D7CD] mt-1 leading-relaxed max-w-sm">
-                Marketplace produk UMKM lokal terdekat dengan pengiriman cepat dan pembayaran QRIS &amp; Xendit.
+                Marketplace produk UMKM lokal terdekat dengan pengiriman cepat dan pembayaran QRIS &amp; Midtrans.
               </p>
             </div>
           </div>

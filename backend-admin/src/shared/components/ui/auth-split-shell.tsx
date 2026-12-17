@@ -17,7 +17,7 @@ export interface AuthSplitShellProps {
 
 const DEFAULT_HIGHLIGHTS = [
   'Pengawasan & operasional UMKM lokal terpadu dalam satu ekosistem',
-  'Transaksi QRIS & Xendit transparan dengan pencatatan terstruktur',
+  'Transaksi QRIS & Midtrans transparan dengan pencatatan terstruktur',
   'Komunikasi realtime & verifikasi KYC pelaku usaha yang terpercaya',
 ];
 
@@ -91,7 +91,7 @@ export function AuthSplitShell({
                 {subtitle}
               </p>
               <p className="text-sm text-[#64748B] leading-relaxed mt-3">
-                Kelola katalog UMKM, verifikasi toko, pesanan harian, dan pembayaran Xendit/QRIS secara real-time dengan antarmuka yang seragam dan presisi.
+                Kelola katalog UMKM, verifikasi toko, pesanan harian, dan pembayaran Midtrans/QRIS secara real-time dengan antarmuka yang seragam dan presisi.
               </p>
             </div>
 
@@ -106,7 +106,7 @@ export function AuthSplitShell({
                 </div>
                 <div>
                   <div className="text-sm font-bold text-[#24333C]">Ekosistem UMKM Terpadu</div>
-                  <div className="text-xs text-[#64748B]">Terhubung dengan Buyer Storefront &amp; Xendit</div>
+                  <div className="text-xs text-[#64748B]">Terhubung dengan Buyer Storefront &amp; Midtrans</div>
                 </div>
               </div>
 
@@ -159,7 +159,7 @@ export function AuthSplitShell({
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
           <span className="font-medium">© 2026 Cihuy Store — Platform Operasional UMKM Lokal.</span>
           <div className="flex items-center gap-4 text-white/90">
-            <span>Pembayaran QRIS &amp; Xendit</span>
+            <span>Pembayaran QRIS &amp; Midtrans</span>
             <span className="text-[#64748B]">•</span>
             <span>Dukungan Mitra Terverifikasi</span>
           </div>

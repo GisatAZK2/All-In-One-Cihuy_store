@@ -34,7 +34,7 @@ const Layout = (_props?: any) => {
 
           <footer className="bg-[#24333C] text-[#D8E2E8] py-3.5 px-6 text-xs flex flex-col sm:flex-row items-center justify-between gap-2 mt-auto">
             <span>© 2026 Cihuy Store — Seller Center UMKM Terpadu.</span>
-            <span className="text-[#B4D7CD]">Pembayaran QRIS &amp; Xendit • Penarikan Terenkripsi</span>
+            <span className="text-[#B4D7CD]">Pembayaran Midtrans • Saldo pesanan</span>
           </footer>
         </div>
       </div>

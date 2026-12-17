@@ -342,7 +342,7 @@ export default function Header() {
       <div className="hidden lg:block bg-[#24333C] text-[#FFEEB3] text-[11px] sm:text-xs py-2 px-4 sm:px-6 lg:px-8 border-b border-black/15">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1">
           <span className="font-medium text-center sm:text-left">
-            Gratis ongkir pengiriman lokal hingga 3 km • Pembayaran cepat dengan QRIS &amp; Xendit
+            Gratis ongkir pengiriman lokal hingga 3 km • Pembayaran cepat dengan QRIS &amp; Midtrans
           </span>
           <div className="hidden sm:flex items-center gap-3 text-white/90">
             <Link to="/faq" className="hover:text-[#FFEEB3] transition-colors">

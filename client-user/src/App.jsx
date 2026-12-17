@@ -28,6 +28,7 @@ import ProdukKategori from './pages/content/produk/ListProdukKategori';
 import Trending from './pages/menu/MenuTrending';
 import StatusPesanan from './pages/menu/MenuStatusPesanan';
 import RiwayatPesanan from './pages/content/StatusPesanan/RiwayatPesanan';
+import OrderDetailPage from './pages/content/StatusPesanan/OrderDetailPage';
 import PetaUmkm from './pages/menu/PetaUmkm';
 import Wishlist from './pages/menu/Wishlist';
 import LoyaltyAffiliate from './pages/menu/LoyaltyAffiliate';
@@ -130,6 +131,14 @@ function App() {
         element: (
           <PrivateRoute>
             <RiwayatPesanan />
+          </PrivateRoute>
+        ),
+      },
+      {
+        path: '/pesanan/:orderId',
+        element: (
+          <PrivateRoute>
+            <OrderDetailPage />
           </PrivateRoute>
         ),
       },

@@ -1,103 +1,13 @@
-const axios = require('axios');
-const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
-const EscrowLedgerModel = require('../models/EscrowLedgerModel');
 const FinanceModel = require('../models/FinanceModel');
-const UserModel = require('../models/UserModel');
-const { generateSignature, mapXenditToDBStatus } = require('../services/paymentService');
 const { parseUserCookie } = require('../utils/sessionHelper');
 
-const WITHDRAW_SECRET = process.env.WITHDRAW_SECRET || 'please_set_a_real_withdraw_secret_in_env';
 
 async function withdrawBatch(req, res) {
-  try {
-    const { user_id, amount, bank_code, account_number, pin, channel_properties, timestamp, signature } = req.body;
-    const userInfo = parseUserCookie(req);
-    if (!userInfo?.id || userInfo.id !== user_id) {
-      return res.status(401).json({ message: '❌ Unauthorized user.' });
-    }
-    if (!user_id || !amount || !bank_code || !account_number || !pin || !signature) {
-      return res.status(400).json({ error: 'Missing required fields for disbursement withdraw' });
-    }
-
-    const balanceData = await FinanceModel.getUserBalance(user_id);
-    if (!balanceData.user_pin_hash) return res.status(400).json({ message: '❌ PIN belum diset.' });
-
-    const isPinValid = await bcrypt.compare(pin.toString(), balanceData.user_pin_hash);
-    if (!isPinValid) return res.status(403).json({ message: '❌ PIN salah.' });
-    if (amount > balanceData.balance) {
-      return res.status(400).json({ error: 'Saldo tidak mencukupi', balance: balanceData.balance });
-    }
-
-    const userData = await UserModel.findById(user_id, ['id', 'username']);
-    if (!userData) return res.status(404).json({ error: 'User not found' });
-
-    const accountHolderName =
-      channel_properties?.account_holder_name || balanceData.account_holder_name || userData.username;
-    const ts = timestamp || Date.now();
-    const expectedSignature = generateSignature(
-      { userId: userData.id, amount, bankCode: bank_code, accountNumber: account_number, accountHolderName, timestamp: ts },
-      WITHDRAW_SECRET
-    );
-    const expectedBuffer = Buffer.from(expectedSignature, 'hex');
-    const receivedBuffer = typeof signature === 'string' ? Buffer.from(signature, 'hex') : Buffer.alloc(0);
-    if (receivedBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(receivedBuffer, expectedBuffer)) {
-      return res.status(401).json({ error: 'Invalid signature' });
-    }
-
-    const disbursePayload = {
-      external_id: `disb-user-${userData.id}-${ts}`,
-      amount: Math.round(amount),
-      bank_code,
-      account_holder_name: accountHolderName,
-      account_number,
-      description: `Withdraw saldo user ${userData.username}`,
-    };
-
-    const response = await axios.post('https://api.xendit.co/disbursements', disbursePayload, {
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Basic ' + Buffer.from(`${process.env.XENDIT_SECRET_KEY}:`).toString('base64'),
-      },
-    });
-    const disburseResp = response.data;
-    const dbStatus = mapXenditToDBStatus(disburseResp?.status || 'pending');
-    const shouldDeduct = ['pending', 'processing', 'success'].includes(dbStatus);
-
-    if (disburseResp && (disburseResp.id || disburseResp.external_id)) {
-      if (shouldDeduct) {
-        await EscrowLedgerModel.atomicDeductUserBalance(user_id, amount, {
-          orderId: disbursePayload.external_id,
-          metadata: disburseResp ?? {},
-          signature,
-        });
-      }
-
-      await FinanceModel.createUserWithdrawal({
-        user_id,
-        amount,
-        status: dbStatus,
-        external_id: disbursePayload.external_id,
-        xendit_disbursement_id: disburseResp.id || disbursePayload.external_id,
-        bank_code,
-        account_holder_name: accountHolderName,
-        account_number,
-        created_at: new Date().toISOString(),
-        metadata: disburseResp ?? {},
-        idempotency_key: crypto.randomUUID(),
-      });
-    }
-
-    return res.json({
-      message: 'Withdraw disbursement dikirim ke Xendit (status sudah dimap ke DB).',
-      db_status: dbStatus,
-      disbursementPayload: disbursePayload,
-      xenditResponse: disburseResp,
-    });
-  } catch (err) {
-    console.error('❌ Error di withdraw disbursement:', err);
-    return res.status(500).json({ message: 'Gagal memproses withdraw disbursement', error: err.message });
+  const userInfo = parseUserCookie(req);
+  if (!userInfo?.id || userInfo.id !== req.body?.user_id) {
+    return res.status(401).json({ message: 'Unauthorized user.' });
   }
+  return res.status(501).json({ message: 'Pencairan saldo ke rekening belum tersedia pada integrasi Midtrans.' });
 }
 
 async function listWithdrawals(req, res) {
@@ -121,7 +31,7 @@ async function listWithdrawals(req, res) {
         holder_name: withdrawal.account_holder_name,
         ...(withdrawal.account_number && { number: `****${withdrawal.account_number.slice(-4)}` }),
       },
-      xendit_id: withdrawal.xendit_disbursement_id,
+      provider_reference: withdrawal.provider_disbursement_id,
       transaction: transactions.find((t) => t.order_id === withdrawal.id && t.type === 'withdrawal') || null,
     }));
 

@@ -3,158 +3,90 @@ const EscrowLedgerModel = require('../models/EscrowLedgerModel');
 const FinanceModel = require('../models/FinanceModel');
 const NotificationModel = require('../models/NotificationModel');
 const OrderModel = require('../models/OrderModel');
-const { generateSignature, mapXenditToDBStatus } = require('../services/paymentService');
-
-const WITHDRAW_SECRET = process.env.WITHDRAW_SECRET || 'please_set_a_real_withdraw_secret_in_env';
+const { getMidtransTransactionStatus, mapMidtransToDBStatus } = require('../services/paymentService');
 
 async function handlePaymentWebhook(req, res) {
   try {
-    const { external_id, status } = req.body;
-    if (!external_id) return res.status(400).send('missing external_id');
+    const orderId = String(req.body?.order_id || '');
+    const match = orderId.match(/^order-([0-9a-f-]{36})$/i);
+    if (!match) return res.status(400).send('invalid order_id');
 
-    const orderId = external_id.replace(/^order-/, '');
-    if (!orderId || orderId.length < 36) return res.status(400).send('invalid external_id');
+    // Fetch the transaction from Midtrans with the server key; never trust webhook fields alone.
+    const transaction = await getMidtransTransactionStatus(orderId);
+    if (transaction.order_id !== orderId) return res.status(400).send('order_id mismatch');
 
-    const order = await OrderModel.findById(orderId, { includeRelations: true });
-    if (!order) return res.status(500).send('error fetching order');
+    const order = await OrderModel.findById(match[1], { includeRelations: true });
+    if (!order) return res.status(404).send('order not found');
+    if (Math.round(Number(transaction.gross_amount)) !== Math.round(Number(order.total_price))) {
+      return res.status(400).send('amount mismatch');
+    }
 
-    const sellerId = order.seller_id;
-    const netToSeller = Number(order.total_price ?? 0);
-
-    if (status === 'PAID') {
+    const status = mapMidtransToDBStatus(transaction);
+    if (status === 'success') {
+      if (order.payment_status === 'paid') return res.status(200).send('already processed');
       const confirmDeadline = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
-      await OrderModel.updateById(orderId, {
+      await OrderModel.updateById(match[1], {
         payment_status: 'paid',
         confirm_deadline: confirmDeadline,
         escrow_status: 'held',
+        payment_channel: order.payment_channel || transaction.payment_type || 'midtrans',
       });
 
-      if (netToSeller > 0 && sellerId) {
+      const sellerId = order.seller_id;
+      const amount = Number(order.total_price || 0);
+      if (amount > 0 && sellerId) {
         await EscrowLedgerModel.createEscrowHoldForOrder({
-          orderId,
+          orderId: match[1],
           buyerId: order.user_id,
           sellerId,
-          grossAmount: netToSeller,
-          paymentChannel: order.payment_channel || 'xendit',
+          grossAmount: amount,
+          paymentChannel: order.payment_channel || transaction.payment_type || 'midtrans',
         });
         NotificationModel.create({
           recipientType: 'seller',
           recipientId: sellerId,
           title: 'Pembayaran Diterima (Dana Ditahan Escrow)',
-          message: `Pembayaran Xendit order #${orderId.slice(0, 8)} sebesar Rp ${netToSeller.toLocaleString('id-ID')} sudah masuk ke rekening escrow.`,
+          message: `Pembayaran Midtrans order #${match[1].slice(0, 8)} sebesar Rp ${amount.toLocaleString('id-ID')} sudah dikonfirmasi.`,
           category: 'order',
           linkUrl: '/seller/orders',
-          metadata: { order_id: orderId, gross_amount: netToSeller },
+          metadata: { order_id: match[1], gross_amount: amount },
         }).catch(() => {});
       }
 
       if (process.env.SEND_SERVICE_URL) {
-        axios
-          .post(`${process.env.SEND_SERVICE_URL}/send-email-order`, {
-            order_id: orderId,
-            buyer_email: order.buyer?.email,
-            seller_email: order.seller?.email,
-            buyer_username: order.buyer?.username,
-            new_status: 'paid',
-          })
-          .catch((err) => console.error('❌ Failed to send payment email:', err.message));
+        axios.post(`${process.env.SEND_SERVICE_URL}/send-email-order`, {
+          order_id: match[1],
+          buyer_email: order.buyer?.email,
+          seller_email: order.seller?.email,
+          buyer_username: order.buyer?.username,
+          new_status: 'paid',
+        }).catch((error) => console.error('Failed to send payment email:', error.message));
       }
-    } else if (status === 'EXPIRED') {
-      await OrderModel.updateById(orderId, {
-        payment_status: 'expired',
-        status: 'dibatalkan',
-        refund_requested: true,
-      });
-
-      if (order.payment_status === 'paid' && netToSeller > 0 && sellerId) {
-        try {
-          const refundedEscrow = await EscrowLedgerModel.refundEscrowToBuyer(orderId, netToSeller);
-          if (!refundedEscrow || refundedEscrow.skipped) {
-            await FinanceModel.withdrawSellerBalance(sellerId, netToSeller, {
-              orderId,
-              metadata: { source: 'expired_payment_refund_debit' },
-            });
-            await FinanceModel.mintUserBalance(order.buyer.id, netToSeller, {
-              orderId,
-              metadata: { source: 'expired_payment_refund_credit' },
-            });
-          }
-          await OrderModel.updateById(orderId, {
-            refund_status: 'completed',
-            refunded_at: new Date().toISOString(),
-            refund_requested: false,
-            escrow_status: 'refunded',
-          });
-        } catch {
-          await OrderModel.updateById(orderId, { refund_status: 'failed', refund_requested: true });
-        }
-      }
-
-      if (process.env.SEND_SERVICE_URL) {
-        axios
-          .post(`${process.env.SEND_SERVICE_URL}/send-email-order`, {
-            order_id: orderId,
-            buyer_email: order.buyer?.email,
-            seller_email: order.seller?.email,
-            buyer_username: order.buyer?.username,
-            new_status: 'dibatalkan',
-            cancel_reason: '❌ Payment expired',
-          })
-          .catch((err) => console.error('❌ Failed to send expiration email:', err.message));
+    } else if (status === 'expired' || status === 'failed' || status === 'cancelled') {
+      if (order.payment_status !== 'paid') {
+        await OrderModel.updateById(match[1], {
+          payment_status: status,
+          ...(status === 'expired' ? { status: 'dibatalkan', refund_requested: false } : {}),
+        });
       }
     }
 
     return res.status(200).send('OK');
-  } catch (err) {
-    console.error('❌ Webhook error:', err?.message || err);
+  } catch (error) {
+    const statusCode = error.response?.status;
+    if (statusCode === 401 || statusCode === 403) {
+      console.error('Midtrans status verification credentials are invalid');
+      return res.status(503).send('payment verification unavailable');
+    }
+    console.error('Midtrans webhook verification failed:', error.message);
     return res.status(500).send('Error');
   }
 }
 
-async function handleWithdrawWebhook(req, res) {
-  try {
-    const payload = req.body;
-    const { id, external_id, status } = payload;
-    if (!external_id) return res.status(400).send('Missing external_id');
-
-    const found = await FinanceModel.findWithdrawalByExternalId(external_id);
-    if (!found) return res.status(404).send('Withdraw record not found');
-
-    const { table, record: withdrawData } = found;
-    const dbStatus = mapXenditToDBStatus(status);
-    await FinanceModel.updateWithdrawalById(table, withdrawData.id, {
-      status: dbStatus,
-      metadata: payload,
-      xendit_disbursement_id: id,
-    });
-
-    if (dbStatus === 'success') {
-      if (table === 'seller_withdrawals') {
-        await FinanceModel.recordSellerTransaction({
-          sellerId: withdrawData.seller_id,
-          amount: -withdrawData.amount,
-          type: 'withdrawal',
-          orderId: withdrawData.id,
-          signature: generateSignature(payload, WITHDRAW_SECRET),
-          metadata: payload,
-        });
-      } else {
-        await FinanceModel.recordUserTransaction({
-          userId: withdrawData.user_id,
-          amount: -withdrawData.amount,
-          type: 'withdrawal',
-          orderId: withdrawData.id,
-          signature: generateSignature(payload, WITHDRAW_SECRET),
-          metadata: payload,
-        });
-      }
-    }
-
-    return res.status(200).send('OK');
-  } catch (err) {
-    console.error('❌ Withdraw webhook error:', err.message);
-    return res.status(500).send('Error');
-  }
+async function handleWithdrawWebhook(_req, res) {
+  return res.status(410).json({
+    message: 'Pencairan saldo seller tidak disediakan oleh integrasi pembayaran Midtrans ini.',
+  });
 }
 
 module.exports = { handlePaymentWebhook, handleWithdrawWebhook };

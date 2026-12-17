@@ -546,7 +546,7 @@ function HasilSearch() {
             ))}
           </div>
 
-          <div className="sticky top-16 z-30 -mx-3 mb-4 flex items-center gap-2 overflow-x-auto border-y border-[#E8EDF0] bg-[#FFFDF7] px-3 py-2 shadow-sm md:hidden">
+          <div className="sticky top-[108px] z-30 -mx-3 mb-4 flex items-center gap-2 overflow-x-auto border-y border-[#E8EDF0] bg-[#FFFDF7] px-3 py-2 shadow-sm md:hidden">
             {resultType === 'product' && (
               <>
                 <button type="button" aria-pressed={filters.discountOnly} onClick={() => setFilters((current) => ({ ...current, discountOnly: !current.discountOnly }))} className={`min-h-11 shrink-0 cursor-pointer rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] ${filters.discountOnly ? 'border-[#24333C] bg-[#FFEEB3]' : 'border-[#DDE5EA] bg-white'}`}>Promo</button>

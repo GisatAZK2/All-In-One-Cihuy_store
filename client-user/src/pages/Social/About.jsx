@@ -13,7 +13,7 @@ export default function About() {
             Tentang Cihuy Store
           </h1>
           <p className="mt-2.5 max-w-xl mx-auto text-sm text-[#24333C]/80 leading-relaxed">
-            Marketplace hyperlocal yang menghubungkan pembeli langsung dengan pelaku UMKM lokal terdekat melalui transaksi QRIS &amp; Xendit yang cepat dan aman.
+            Marketplace hyperlocal yang menghubungkan pembeli langsung dengan pelaku UMKM lokal terdekat melalui transaksi QRIS &amp; Midtrans yang cepat dan aman.
           </p>
         </section>
 

@@ -9,7 +9,7 @@ const FALLBACK_HERO_SLIDE = {
     chip: 'Gratis Ongkir < 3 km',
     title: 'Kopi, Batik & Kuliner Asli dari UMKM Terdekat',
     description:
-      'Pesan langsung dari pelaku usaha di kota Anda dengan pengiriman lokal cepat dan pembayaran QRIS Xendit.',
+      'Pesan langsung dari pelaku usaha di kota Anda dengan pengiriman lokal cepat dan pembayaran QRIS Midtrans.',
     image: null,
     isDefault: true,
     target: '#katalog-utama',

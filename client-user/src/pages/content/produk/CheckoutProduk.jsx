@@ -3,6 +3,8 @@ import { HelmetProvider, Helmet } from '@/components/legacy-head';
 import SweetAlert from '../../../Ui/SweetAlert';
 import ReCaptcha from '../../../Ui/ReCaptcha';
 import useCheckout from '../../../hooks/Produk/useCheckoutProduct';
+import PaymentInstructionsModal from '../../../components/payment/PaymentInstructionsModal';
+import { refreshOrderPaymentStatus } from '../../../api/CartGet';
 import {
   User,
   Phone,
@@ -304,10 +306,21 @@ const PickupMethodSelection = ({ products, pickupMethods, handlePickupMethodChan
   </section>
 );
 
-const XENDIT_CHANNELS = [
-  { id: 'QRIS', label: 'QRIS Instant', desc: 'Scan semua e-wallet & mobile banking', icon: QrCode },
-  { id: 'BCA_VA', label: 'Virtual Account (BCA/Mandiri/BNI)', desc: 'Otomatis terverifikasi Xendit', icon: Building2 },
-  { id: 'OVO_EWALLET', label: 'E-Wallet (OVO / DANA / ShopeePay)', desc: 'Konfirmasi instan di aplikasi', icon: Smartphone },
+const FALLBACK_MIDTRANS_CHANNELS = [
+  { channel_code: 'other_qris', name: 'QRIS', type: 'qris' },
+  { channel_code: 'gopay', name: 'GoPay', type: 'ewallet' },
+  { channel_code: 'shopeepay', name: 'ShopeePay', type: 'ewallet' },
+  { channel_code: 'ovo', name: 'OVO', type: 'ewallet' },
+  { channel_code: 'bca_va', name: 'BCA Virtual Account', type: 'bank_transfer' },
+  { channel_code: 'bni_va', name: 'BNI Virtual Account', type: 'bank_transfer' },
+  { channel_code: 'bri_va', name: 'BRI Virtual Account', type: 'bank_transfer' },
+  { channel_code: 'permata_va', name: 'Permata Virtual Account', type: 'bank_transfer' },
+  { channel_code: 'echannel', name: 'Mandiri Bill Payment', type: 'bank_transfer' },
+  { channel_code: 'cimb_va', name: 'CIMB Virtual Account', type: 'bank_transfer' },
+  { channel_code: 'indomaret', name: 'Indomaret', type: 'retail' },
+  { channel_code: 'alfamart', name: 'Alfamart', type: 'retail' },
+  { channel_code: 'dana', name: 'DANA', type: 'ewallet', available: false },
+  { channel_code: 'credit_card', name: 'Kartu Kredit', type: 'card', available: false },
 ];
 
 const OrderSummary = ({
@@ -338,6 +351,7 @@ const OrderSummary = ({
     ? Math.min(Number(loyaltyWallet?.coins_balance || 0), Math.max(0, rawTotal - voucherDiscount))
     : 0;
   const finalTotal = Math.max(0, rawTotal - Number(voucherDiscount || 0) - coinsToApply);
+  const midtransChannels = deliveryFeeData?.payment_methods?.midtrans?.channels || FALLBACK_MIDTRANS_CHANNELS;
 
   return (
     <section className="w-full lg:w-5/12 bg-white rounded-2xl p-6 border border-[#DDE5EA] space-y-5 h-fit">
@@ -418,12 +432,12 @@ const OrderSummary = ({
             })}
           </div>
 
-          {/* Payment Methods — Xendit QRIS / VA / E-Wallet + COD */}
-          <div className="border-t border-[#DDE5EA] pt-4 space-y-3">
+          {/* Keep the current payment controls in the compact mobile summary. */}
+          <div className="lg:hidden border-t border-[#DDE5EA] pt-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#24333C]">
                 <CreditCard className="w-4 h-4 text-[#F47321]" />
-                <span>Metode Pembayaran (Xendit &amp; COD)</span>
+                <span>Metode Pembayaran</span>
               </h3>
               <button
                 type="button"
@@ -435,19 +449,22 @@ const OrderSummary = ({
             </div>
 
             <div className="space-y-2">
-              {XENDIT_CHANNELS.map((ch) => {
-                const Icon = ch.icon;
-                const isSelected = paymentMethod === 'xendit' && selectedPaymentChannel === ch.id;
+              {midtransChannels.map((ch) => {
+                const Icon = ch.type === 'qris' ? QrCode : ch.type === 'bank_transfer' ? Building2 : Smartphone;
+                const isSelected = paymentMethod === 'digital' && selectedPaymentChannel === ch.channel_code;
                 return (
                   <button
-                    key={ch.id}
+                    key={ch.channel_code}
                     type="button"
+                    disabled={ch.available === false}
                     onClick={() => {
-                      setPaymentMethod('xendit');
-                      setSelectedPaymentChannel(ch.id);
+                      setPaymentMethod('digital');
+                      setSelectedPaymentChannel(ch.channel_code);
                     }}
                     className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                      isSelected
+                      ch.available === false
+                        ? 'cursor-not-allowed border-[#DDE5EA] bg-[#F1F4F6] opacity-55'
+                        : isSelected
                         ? 'border-[#24333C] bg-[#FFEEB3]'
                         : 'border-[#DDE5EA] bg-[#F8FAFC] hover:border-[#24333C]'
                     }`}
@@ -457,8 +474,8 @@ const OrderSummary = ({
                         <Icon className="w-4 h-4 text-[#F47321]" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#24333C] truncate">{ch.label}</div>
-                        <div className="text-[11px] text-[#526470] truncate">{ch.desc}</div>
+                        <div className="text-xs font-bold text-[#24333C] truncate">{ch.name}</div>
+                        <div className="text-[11px] text-[#526470] truncate">Pembayaran diproses aman oleh Midtrans</div>
                       </div>
                     </div>
                     <span
@@ -466,7 +483,7 @@ const OrderSummary = ({
                         isSelected ? 'bg-[#24333C] text-white' : 'bg-white border border-[#DDE5EA] text-[#526470]'
                       }`}
                     >
-                      {isSelected ? 'Dipilih' : 'Xendit'}
+                      {ch.available === false ? (ch.note || 'Belum tersedia di UI Cihuy') : isSelected ? 'Dipilih' : 'Midtrans'}
                     </span>
                   </button>
                 );
@@ -657,6 +674,8 @@ export default function Checkout() {
     setError,
     success,
     setSuccess,
+    paymentInstructions,
+    setPaymentInstructions,
     setCaptchaToken,
     pickupMethods,
     navigate,
@@ -673,11 +692,16 @@ export default function Checkout() {
   return (
     <HelmetProvider>
       <Helmet>
-        <title>Checkout Xendit &amp; QRIS - CIHUY STORE</title>
-        <meta name="description" content="Selesaikan pembelian UMKM dengan pembayaran QRIS & Xendit." />
+        <title>Checkout &amp; Pembayaran - CIHUY STORE</title>
+        <meta name="description" content="Selesaikan pembelian UMKM dengan COD atau kanal pembayaran Midtrans." />
       </Helmet>
 
       <div className="min-h-screen bg-[#FFFDF7] py-8 px-4 sm:px-6 lg:px-8">
+        <PaymentInstructionsModal
+          payments={paymentInstructions}
+          onClose={() => { setPaymentInstructions([]); navigate('/StatusPesanan'); }}
+          onCheckStatus={refreshOrderPaymentStatus}
+        />
         {error ? (
           <SweetAlert
             icon="error"
@@ -703,18 +727,18 @@ export default function Checkout() {
           />
         ) : null}
 
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="max-w-7xl mx-auto space-y-6 lg:hidden">
           <div className="bg-white border border-[#DDE5EA] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFEEB3] border border-[#24333C]/20 text-[#24333C] uppercase mb-1">
                 CHECKOUT CEPAT
               </span>
               <h1 className="text-2xl font-extrabold text-[#24333C] tracking-tight">
-                Pengiriman &amp; Pembayaran Xendit
+                Pengiriman &amp; Pembayaran Midtrans
               </h1>
             </div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ECF7F3] border border-[#B4D7CD] text-xs font-bold text-[#0D7A52]">
-              <ShieldCheck className="w-4 h-4" /> Transaksi Terenkripsi Xendit
+              <ShieldCheck className="w-4 h-4" /> Pembayaran aman oleh Midtrans
             </span>
           </div>
 
@@ -776,6 +800,73 @@ export default function Checkout() {
             </div>
           )}
         </div>
+
+        <section className="hidden lg:block max-w-7xl mx-auto space-y-6">
+          <header className="flex items-end justify-between border-b border-[#DDE5EA] pb-4">
+            <div>
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-[#526470]">Cihuy Store</p>
+              <h1 className="text-2xl font-extrabold tracking-tight text-[#24333C]">Checkout &amp; Pembayaran</h1>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-lg bg-[#ECF7F3] px-3 py-2 text-xs font-bold text-[#0D7A52]"><ShieldCheck className="h-4 w-4" /> Pembayaran aman oleh Midtrans</span>
+          </header>
+          {isLoading && products.length === 0 ? (
+            <div className="py-20 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-[#F47321]" /><p className="mt-3 text-sm text-[#526470]">Memuat rincian checkout...</p></div>
+          ) : (
+            <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-7">
+              <div className="space-y-5">
+                <AddressForm address={address} setAddress={setAddress} provinces={provinces} regencies={regencies} districts={districts} villages={villages} hasDelivery={hasDelivery} setError={setError} />
+                <PickupMethodSelection products={products} pickupMethods={pickupMethods} handlePickupMethodChange={handlePickupMethodChange} />
+                <section className="rounded-2xl border border-[#DDE5EA] bg-white p-6">
+                  <h2 className="mb-1 text-base font-extrabold text-[#24333C]">Pilih Metode Pembayaran</h2>
+                  <p className="mb-4 text-xs text-[#526470]">Pilih COD atau kanal yang aktif di akun Midtrans. Pembayaran digital dibuka langsung di halaman ini.</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button type="button" onClick={() => { setPaymentMethod('cod'); setSelectedPaymentChannel(''); }} className={`rounded-xl border p-4 text-left transition-colors ${paymentMethod === 'cod' ? 'border-[#0D7A52] bg-[#ECF7F3]' : 'border-[#DDE5EA] hover:border-[#24333C]'}`}>
+                      <span className="flex items-center gap-2 text-sm font-bold text-[#24333C]"><CreditCard className="h-4 w-4 text-[#0D7A52]" /> Bayar di Tempat (COD)</span>
+                      <span className="mt-1 block text-xs text-[#526470]">Tunai saat pesanan diterima.</span>
+                    </button>
+                    {(deliveryFeeData?.payment_methods?.midtrans?.channels || FALLBACK_MIDTRANS_CHANNELS).map((channel) => {
+                      const Icon = channel.type === 'qris' ? QrCode : channel.type === 'bank_transfer' ? Building2 : Smartphone;
+                      const selected = paymentMethod === 'digital' && selectedPaymentChannel === channel.channel_code;
+                      return <button key={channel.channel_code} type="button" disabled={channel.available === false} onClick={() => { setPaymentMethod('digital'); setSelectedPaymentChannel(channel.channel_code); }} className={`rounded-xl border p-4 text-left transition-colors ${channel.available === false ? 'cursor-not-allowed border-[#DDE5EA] bg-[#F1F4F6] opacity-55' : selected ? 'border-[#24333C] bg-[#FFEEB3]' : 'border-[#DDE5EA] hover:border-[#24333C]'}`}>
+                        <span className="flex items-center gap-2 text-sm font-bold text-[#24333C]"><Icon className="h-4 w-4 text-[#F47321]" /> {channel.name}</span>
+                        <span className="mt-1 block text-xs text-[#526470]">Diproses aman oleh Midtrans.</span>
+                      </button>;
+                    })}
+                  </div>
+                </section>
+                <section className="rounded-2xl border border-[#DDE5EA] bg-white p-5">
+                  <p className="mb-3 text-xs font-bold uppercase tracking-wide text-[#526470]">Verifikasi Keamanan Checkout</p>
+                  <ReCaptcha sitekey={RECAPTCHA_SITE_KEY} onCaptchaChange={setCaptchaToken} />
+                </section>
+              </div>
+
+              <aside className="sticky top-6 rounded-2xl border border-[#DDE5EA] bg-white p-6">
+                <h2 className="mb-4 text-lg font-extrabold text-[#24333C]">Ringkasan Pembayaran</h2>
+                <div className="mb-4 rounded-xl border border-[#DDE5EA] bg-[#F8FAFC] p-3">
+                  <label htmlFor="desktop-voucher-code" className="mb-2 block text-xs font-bold text-[#24333C]">Voucher</label>
+                  <div className="flex gap-2">
+                    <input id="desktop-voucher-code" type="text" value={voucherCode} onChange={(event) => setVoucherCode(event.target.value)} placeholder="Masukkan kode" className="min-w-0 flex-1 rounded-lg border border-[#DDE5EA] bg-white px-3 py-2 text-xs" />
+                    <button type="button" onClick={handleValidateVoucher} className="rounded-lg bg-[#24333C] px-3 py-2 text-xs font-bold text-white">Pakai</button>
+                  </div>
+                  {voucherStatus ? <p className="mt-2 text-xs text-[#0D7A52]">{voucherStatus}</p> : null}
+                </div>
+                {deliveryFeeData?.sellers?.map((seller) => <div key={seller.seller_id} className="space-y-2 border-b border-[#DDE5EA] py-3 text-xs">
+                  <p className="font-bold text-[#24333C]">{seller.store_name || 'Toko UMKM'}</p>
+                  <div className="flex justify-between text-[#526470]"><span>Subtotal Produk</span><span>Rp {Number(seller.total_produk || 0).toLocaleString('id-ID')}</span></div>
+                  <div className="flex justify-between text-[#526470]"><span>Ongkir Lokal</span><span>Rp {Number(seller.delivery_fee || 0).toLocaleString('id-ID')}</span></div>
+                </div>)}
+                <div className="space-y-3 py-4 text-sm">
+                  <div className="flex justify-between text-[#526470]"><span>Produk ({products.length} item)</span><span>Rp {Number(deliveryFeeData?.total_produk_semua || 0).toLocaleString('id-ID')}</span></div>
+                  <div className="flex justify-between text-[#526470]"><span>Ongkir Lokal</span><span>Rp {Number(deliveryFeeData?.total_ongkir_semua || 0).toLocaleString('id-ID')}</span></div>
+                  {voucherDiscount > 0 ? <div className="flex justify-between font-semibold text-[#0D7A52]"><span>Voucher</span><span>-Rp {Number(voucherDiscount).toLocaleString('id-ID')}</span></div> : null}
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[#526470]"><input type="checkbox" checked={useLoyaltyCoins} onChange={(event) => setUseLoyaltyCoins(event.target.checked)} className="h-4 w-4 accent-[#F47321]" /> Gunakan koin ({Number(loyaltyWallet?.coins_balance || 0).toLocaleString('id-ID')})</label>
+                </div>
+                <div className="flex justify-between border-t border-[#DDE5EA] pt-4 text-lg font-extrabold text-[#F47321]"><span>Total Bayar</span><span>Rp {Math.max(0, calculateTotal() - Number(voucherDiscount || 0) - (useLoyaltyCoins ? Math.min(Number(loyaltyWallet?.coins_balance || 0), Math.max(0, calculateTotal() - Number(voucherDiscount || 0))) : 0)).toLocaleString('id-ID')}</span></div>
+                <button type="button" onClick={handlePlaceOrder} disabled={isLoading || !products.length || !paymentMethod} className="mt-5 w-full rounded-xl bg-[#F47321] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#D96218] disabled:cursor-not-allowed disabled:opacity-50">{isLoading ? 'Memproses...' : paymentMethod === 'cod' ? 'Buat Pesanan COD' : 'Buat Pesanan & Bayar'}</button>
+              </aside>
+            </div>
+          )}
+        </section>
       </div>
 
       {/* QRIS Payment Instructions Modal */}
@@ -791,7 +882,7 @@ export default function Checkout() {
             <div className="flex items-start justify-between border-b border-[#DDE5EA] pb-3">
               <div>
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FFEEB3] text-[10px] font-bold text-[#24333C] uppercase mb-1">
-                  XENDIT QRIS INSTANT
+                  MIDTRANS QRIS
                 </span>
                 <h3 className="text-lg font-extrabold text-[#24333C]">Panduan Pembayaran QRIS</h3>
               </div>
@@ -813,7 +904,7 @@ export default function Checkout() {
                 </p>
               </div>
               <p className="text-[11px] text-[#526470]">
-                Pilih metode QRIS lalu klik &quot;Buat Pesanan &amp; Bayar&quot; untuk menerbitkan kode QRIS transaksi resmi dari Xendit.
+                Pilih metode QRIS lalu lanjutkan. Instruksi pembayaran akan ditampilkan di halaman Cihuy setelah pesanan dibuat.
               </p>
             </div>
 
@@ -828,8 +919,8 @@ export default function Checkout() {
               <button
                 type="button"
                 onClick={() => {
-                  setPaymentMethod('xendit');
-                  setSelectedPaymentChannel('QRIS');
+                  setPaymentMethod('digital');
+                  setSelectedPaymentChannel('other_qris');
                   setQrisModalAmount(null);
                 }}
                 className="py-2.5 rounded-xl bg-[#F47321] hover:bg-[#D96218] text-white text-xs font-bold cursor-pointer"

@@ -3,7 +3,7 @@ import { FaBox, FaBoxOpen, FaSpinner } from 'react-icons/fa';
 import { HelmetProvider, Helmet } from '@/components/legacy-head';
 import { useNavigate } from 'react-router-dom';
 import SweetAlert from '../../../Ui/SweetAlert';
-import { getCanceledOrders, getReceivedOrders, getOrderById } from '../../../api/CartGet';
+import { getCanceledOrders, getReceivedOrders } from '../../../api/CartGet';
 import OrderItem from './OrderItem';
 import { formatDate, formatPrice, getStatusText } from '../../../utils/StatusOrderUtils';
 import OrderSectionTabs from './OrderSectionTabs';
@@ -18,9 +18,6 @@ function RiwayatPesanan() {
   const [chatState, setChatState] = useState(null);
   const [chatLoadingOrder, setChatLoadingOrder] = useState(null);
   const [modalState, setModalState] = useState({
-    orderId: null,
-    details: null,
-    loading: false,
     alert: null,
   });
 
@@ -124,36 +121,6 @@ function RiwayatPesanan() {
     debouncedLoadOrders();
   }, [debouncedLoadOrders, historyTab]);
 
-  const openOrderDetails = useCallback(
-    async (orderId) => {
-      console.log(`Opening details for orderId: ${orderId}`);
-      setModalState((prev) => ({ ...prev, orderId, details: null, loading: true, alert: null }));
-      try {
-        const response = await retryWithBackoff(() => getOrderById(orderId));
-        console.log(`Fetched order details for ${orderId}:`, response);
-        const order = response.order;
-        if (!order || !order.id || !Array.isArray(order.order_items)) {
-          throw new Error(`Data pesanan tidak valid atau tidak ditemukan: ${JSON.stringify(response)}`);
-        }
-        setModalState((prev) => ({
-          ...prev,
-          details: order,
-          loading: false,
-        }));
-      } catch (err) {
-        console.error(`Error fetching order details for ${orderId}:`, err.message, err);
-        showAlert('error', 'Gagal', err.message || 'Gagal memuat detail pesanan. Silakan coba lagi nanti.');
-        setModalState((prev) => ({ ...prev, loading: false, orderId: null }));
-      }
-    },
-    [showAlert]
-  );
-
-  const closeModal = useCallback(() => {
-    console.log('Closing modal');
-    setModalState((prev) => ({ ...prev, orderId: null, details: null, loading: false, alert: null }));
-  }, []);
-
   return (
     <HelmetProvider>
       <Helmet>
@@ -229,8 +196,7 @@ function RiwayatPesanan() {
                 return (
                   <div
                     key={order.id}
-                    className="bg-white border border-[#DCE3E9] hover:border-[#24333C] rounded-2xl p-4 sm:p-5 cursor-pointer transition-colors"
-                    onClick={() => openOrderDetails(order.id)}
+                    className="bg-white border border-[#DCE3E9] rounded-2xl p-4 sm:p-5 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#DCE3E9]">
                       <div className="flex items-center gap-2">
@@ -257,7 +223,14 @@ function RiwayatPesanan() {
                         Total: Rp {formatPrice(order.total_price || 0)}
                       </p>
                     </div>
-                    <div className="mt-3 flex justify-end">
+                    <div className="mt-3 flex flex-wrap justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/pesanan/${order.id}`, { state: { from: '/RiwayatPesanan' } })}
+                        className="inline-flex min-h-10 items-center rounded-lg border border-[#DCE3E9] px-4 text-xs font-bold text-[#24333C] hover:bg-[#F5F7F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] focus-visible:ring-offset-2"
+                      >
+                        Detail pesanan
+                      </button>
                       <button
                         type="button"
                         onClick={(event) => {
@@ -276,126 +249,6 @@ function RiwayatPesanan() {
             </div>
           )}
 
-          {modalState.orderId && (
-            <div className="fixed inset-0 bg-[#24333C]/45 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-              <div className="bg-white border border-[#DCE3E9] rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto shadow-xl">
-                {modalState.loading ? (
-                  <div className="p-8 flex flex-col items-center">
-                    <FaSpinner className="animate-spin text-[#F47321] text-3xl" aria-hidden="true" />
-                    <span className="mt-3 text-sm font-bold text-[#526470]">Memuat Detail...</span>
-                  </div>
-                ) : modalState.details ? (
-                  <>
-                    <div className="p-6">
-                      <h2 className="text-lg font-extrabold text-[#24333C] mb-4">
-                        Detail Pesanan (#{String(modalState.orderId).slice(0, 8)})
-                      </h2>
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
-                            <h3 className="text-[#526470] font-bold uppercase tracking-wider text-[10px]">Tanggal</h3>
-                            <p className="text-[#24333C] font-semibold mt-0.5">{formatDate(modalState.details.created_at)}</p>
-                          </div>
-                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
-                            <h3 className="text-[#526470] font-bold uppercase tracking-wider text-[10px]">Status</h3>
-                            <p className="text-[#24333C] font-semibold mt-0.5">
-                              {getStatusText(modalState.details.status, modalState.details.pickup_method)}
-                            </p>
-                          </div>
-                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
-                            <h3 className="text-[#526470] font-bold uppercase tracking-wider text-[10px]">Toko</h3>
-                            <p className="text-[#24333C] font-semibold mt-0.5">
-                              {modalState.details.seller_full_address?.split(',')[0] || 'Toko UMKM'}
-                            </p>
-                          </div>
-                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
-                            <h3 className="text-[#526470] font-bold uppercase tracking-wider text-[10px]">Metode</h3>
-                            <p className="text-[#24333C] font-semibold mt-0.5">
-                              {modalState.details.pickup_method === 'diantar'
-                                ? 'Pengiriman'
-                                : modalState.details.pickup_method === 'diambil'
-                                  ? 'Ambil Sendiri'
-                                  : 'Tidak Diketahui'}
-                            </p>
-                          </div>
-                          {modalState.details.status === 'diterima oleh pembeli' && modalState.details.confirm_deadline && (
-                            <div className="p-3 rounded-xl bg-[#FFEEB3]/40 border border-[#24333C]/15 sm:col-span-2">
-                              <h3 className="text-[#526470] font-bold uppercase tracking-wider text-[10px]">Batas Konfirmasi</h3>
-                              <p className="text-[#24333C] font-semibold mt-0.5">
-                                {formatDate(modalState.details.confirm_deadline)}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                        <div className="bg-[#F8FAFC] border border-[#DCE3E9] p-4 rounded-xl text-xs">
-                          <h3 className="font-bold text-[#24333C] mb-1.5">Alamat Pengiriman</h3>
-                          <p className="text-[#526470]">
-                            <span className="font-semibold text-[#24333C]">Alamat:</span> {modalState.details.buyer_full_address || '-'}
-                          </p>
-                          <p className="text-[#526470] mt-1">
-                            <span className="font-semibold text-[#24333C]">Catatan:</span> {modalState.details.buyer_address?.notes || '-'}
-                          </p>
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-bold text-[#24333C] mb-2">Item Pesanan</h3>
-                          {(modalState.details.order_items || []).map((item, index) => (
-                            <OrderItem
-                              key={index}
-                              item={item}
-                              index={index}
-                              itemPrice={
-                                (modalState.details.total_price - (modalState.details.delivery_fee || 0)) /
-                                (modalState.details.total_quantity || 1)
-                              }
-                            />
-                          ))}
-                        </div>
-                        <div className="bg-[#F8FAFC] border border-[#DCE3E9] p-4 rounded-xl">
-                          <h3 className="text-sm font-bold text-[#24333C] mb-2">Rincian Biaya</h3>
-                          <div className="space-y-1.5 text-xs">
-                            <div className="flex justify-between text-[#526470]">
-                              <span>Total Produk</span>
-                              <span>
-                                Rp {formatPrice(modalState.details.total_price - (modalState.details.delivery_fee || 0))}
-                              </span>
-                            </div>
-                            <div className="flex justify-between text-[#526470]">
-                              <span>Biaya Pengiriman</span>
-                              <span>Rp {formatPrice(modalState.details.delivery_fee || 0)}</span>
-                            </div>
-                            <div className="flex justify-between text-sm font-extrabold text-[#24333C] pt-2 border-t border-[#DCE3E9]">
-                              <span>Total Pesanan</span>
-                              <span className="text-[#F47321]">Rp {formatPrice(modalState.details.total_price || 0)}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="p-4 border-t border-[#DCE3E9] bg-[#F8FAFC] flex gap-3">
-                      <button
-                        type="button"
-                        onClick={closeModal}
-                        className="flex-1 py-2.5 bg-[#24333C] text-white text-xs font-bold rounded-[8px] hover:bg-[#1B272E] transition-colors cursor-pointer"
-                      >
-                        Tutup
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="p-6 text-center">
-                    <p className="text-sm text-[#526470]">Tidak ada data pesanan untuk ditampilkan.</p>
-                    <button
-                      type="button"
-                      onClick={closeModal}
-                      className="mt-4 px-5 py-2 bg-[#24333C] text-white text-xs font-bold rounded-[8px] hover:bg-[#1B272E] transition-colors cursor-pointer"
-                    >
-                      Tutup
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
           {chatState && (
             <ChatModal
               isOpen

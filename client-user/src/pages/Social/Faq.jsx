@@ -47,7 +47,7 @@ function Faq() {
             Pertanyaan Umum
           </h1>
           <p className="mt-2.5 max-w-xl mx-auto text-sm text-[#24333C]/80 leading-relaxed">
-            Temukan jawaban atas pertanyaan umum tentang cara memesan produk UMKM, pembayaran QRIS/Xendit, dan pengelolaan akun Anda.
+            Temukan jawaban atas pertanyaan umum tentang cara memesan produk UMKM, pembayaran QRIS/Midtrans, dan pengelolaan akun Anda.
           </p>
         </section>
 

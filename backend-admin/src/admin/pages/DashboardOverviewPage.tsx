@@ -271,7 +271,7 @@ export default function Dashboard() {
             {
               icon: DollarSign,
               title: 'Komisi, Voucher & Analitik',
-              desc: 'Atur voucher platform, tarif komisi transaksi QRIS/Xendit, serta ekspor laporan keuangan.',
+              desc: 'Atur voucher platform, tarif komisi transaksi QRIS/Midtrans, serta ekspor laporan keuangan.',
             },
           ].map((guide) => {
             const Icon = guide.icon;

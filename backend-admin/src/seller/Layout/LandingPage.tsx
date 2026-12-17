@@ -85,7 +85,7 @@ const LandingPage = () => {
                 <span className="block text-[#F47321]">Semakin Terstruktur</span>
               </h1>
               <p className="text-base mb-8 text-[#526470] leading-relaxed">
-                Kelola katalog, flash sale, pesanan harian, QR serah terima, hingga pencairan dana dengan pembayaran Xendit &amp; QRIS.
+                Kelola katalog, flash sale, pesanan harian, dan QR serah terima dengan pembayaran Midtrans &amp; QRIS.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-3 mb-8">
@@ -260,7 +260,7 @@ const LandingPage = () => {
             Siap Memulai Bisnis UMKM Anda?
           </h2>
           <p className="text-base text-[#526470] mb-8">
-            Bergabung dengan pelaku UMKM lokal dan mulai terima pesanan dengan pembayaran QRIS &amp; Xendit.
+            Bergabung dengan pelaku UMKM lokal dan mulai terima pesanan dengan pembayaran QRIS &amp; Midtrans.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
             <Link

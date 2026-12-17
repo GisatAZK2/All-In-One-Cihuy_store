@@ -1095,10 +1095,10 @@ export default function EditProfile() {
 
               <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#DCE3E9]">
                 <label className="block text-[#24333C] text-xs font-bold mb-1.5 flex items-center">
-                  <Lock className="w-3.5 h-3.5 mr-1.5 text-[#0D7A52]" /> Pembayaran QRIS &amp; Xendit
+                  <Lock className="w-3.5 h-3.5 mr-1.5 text-[#0D7A52]" /> Pembayaran QRIS &amp; Midtrans
                 </label>
                 <p className="text-xs text-[#526470] leading-relaxed">
-                  Checkout produk UMKM menggunakan kanal pembayaran resmi Xendit (QRIS, Virtual Account, dan E-Wallet) secara aman tanpa perlu dompet terpisah.
+                  Checkout produk UMKM menggunakan kanal pembayaran resmi Midtrans (QRIS, Virtual Account, dan E-Wallet) secara aman tanpa perlu dompet terpisah.
                 </p>
               </div>
 

@@ -23,6 +23,7 @@ function normalizeOrder(row) {
     refund_requested: fromDbBoolean(row.refund_requested),
     buyer_address: parseJson(row.buyer_address, row.buyer_address || null),
     seller_address: parseJson(row.seller_address, row.seller_address || null),
+    payment_data: parseJson(row.payment_data, row.payment_data || null),
   };
 }
 
@@ -175,6 +176,7 @@ class OrderModel {
     const dbValues = { ...values, updated_at: toDbTimestamp(values.updated_at || new Date()) };
     if (dbValues.buyer_address !== undefined) dbValues.buyer_address = toDbJson(dbValues.buyer_address);
     if (dbValues.seller_address !== undefined) dbValues.seller_address = toDbJson(dbValues.seller_address);
+    if (dbValues.payment_data !== undefined) dbValues.payment_data = toDbJson(dbValues.payment_data);
     if (dbValues.refund_requested !== undefined) dbValues.refund_requested = toDbBoolean(dbValues.refund_requested);
     for (const tsCol of ['payment_expiry', 'confirm_deadline', 'pickup_deadline', 'delivery_deadline', 'confirm_by_buyers_deadline', 'rating_deadline', 'refunded_at']) {
       if (dbValues[tsCol] !== undefined) dbValues[tsCol] = toDbTimestamp(dbValues[tsCol]);
