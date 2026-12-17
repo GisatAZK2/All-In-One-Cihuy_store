@@ -118,12 +118,12 @@ export default function FlashSaleSection() {
               ))}
             </div>
             {hasMoreProducts ? (
-              <div className="flex justify-center pt-2">
+              <div className="flex justify-start pt-2">
                 <button
                   type="button"
                   onClick={showNextProductRow}
                   aria-controls="home-flash-sale-grid"
-                  className="min-h-11 rounded-xl border border-[#24333C] bg-[#FFEEB3] px-5 text-sm font-bold text-[#24333C] transition-colors hover:border-[#F47321] hover:bg-[#F47321] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] focus-visible:ring-offset-2"
+                  className="min-h-11 cursor-pointer px-3 text-sm font-semibold text-[#24333C] transition-colors hover:text-[#F47321] hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] focus-visible:ring-offset-2"
                 >
                   Tampilkan Lebih Banyak
                 </button>

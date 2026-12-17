@@ -381,27 +381,52 @@ export default function Header() {
 
       {/* Main Sticky White Navbar */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#DCE3E9] shadow-xs">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 md:gap-2.5">
-          {/* Logo */}
-          <Link to="/home?sort=Semua" className="hidden shrink-0 items-center gap-2 md:flex">
-            <div className="h-9 w-9 rounded-lg bg-[#FFEEB3] border border-[#24333C] p-1.5 flex items-center justify-center">
-              <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-full w-full object-contain" />
-            </div>
-            <div className="leading-tight hidden sm:block">
-              <div className="text-sm font-extrabold tracking-tight text-[#24333C]">CIHUY STORE</div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#F47321]">
-                BELANJA PRODUK LOKAL
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-3 py-2 sm:px-6 lg:h-16 lg:flex-row lg:items-center lg:gap-4 lg:px-8 lg:py-0">
+          <div className="flex min-w-0 items-center justify-between gap-2 lg:contents">
+            {/* Logo */}
+            <Link to="/home?sort=Semua" className="flex min-w-0 shrink-0 items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#24333C] bg-[#FFEEB3] p-1.5">
+                <img src="/Logo-Aplikasi.svg" alt="Cihuy Store Logo" className="h-full w-full object-contain" />
               </div>
-            </div>
-          </Link>
+              <div className="leading-tight">
+                <div className="text-xs font-extrabold tracking-tight text-[#24333C] sm:text-sm">CIHUY STORE</div>
+                <div className="text-[9px] font-bold uppercase tracking-wide text-[#F47321] sm:text-[10px] sm:tracking-wider">
+                  BELANJA PRODUK LOKAL
+                </div>
+              </div>
+            </Link>
 
-          {/* Search Bar */}
-          <div className="mx-1 flex min-w-0 max-w-2xl flex-1 md:mx-3">
+            {/* Compact controls stay beside the logo on small screens. */}
+            <div className="flex shrink-0 items-center gap-2 lg:hidden">
+              <Link
+                to="/chat"
+                aria-label="Chat dan hubungi kami"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] transition-colors hover:bg-[#ffe38a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
+              >
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/keranjang"
+                aria-label={`Keranjang${cartCount > 0 ? `, ${cartCount} barang` : ''}`}
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] transition-colors hover:bg-[#ffe38a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
+              >
+                <img src="/assets/ic-menu/Ic-Keranjang.gif" alt="" aria-hidden="true" className="h-7 w-7 object-contain mix-blend-multiply" />
+                {cartCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-white bg-[#F47321] px-1 text-[9px] font-extrabold leading-none text-white">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+            </div>
+          </div>
+
+          {/* Search stays full-width on mobile and takes the remaining desktop space. */}
+          <div className="flex w-full min-w-0 lg:min-w-[220px] lg:flex-1">
             <SearchComponent />
           </div>
 
           {/* Desktop navigation */}
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi Utama">
+          <nav className="hidden shrink-0 items-center gap-2 lg:flex" aria-label="Navigasi Utama">
             {navItems.map((item) => {
               const active = item.activeMatch(location.pathname, location.hash);
               const Icon = item.icon;
@@ -449,28 +474,6 @@ export default function Header() {
             })}
           </nav>
 
-          {/* Right Controls */}
-          <div className="flex items-center gap-2 shrink-0 md:hidden">
-            <Link
-              to="/chat"
-              aria-label="Chat dan hubungi kami"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] transition-colors hover:bg-[#ffe38a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
-            >
-              <MessageCircle className="h-5 w-5" aria-hidden="true" />
-            </Link>
-            <Link
-              to="/keranjang"
-              aria-label={`Keranjang${cartCount > 0 ? `, ${cartCount} barang` : ''}`}
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] transition-colors hover:bg-[#ffe38a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
-            >
-              <img src="/assets/ic-menu/Ic-Keranjang.gif" alt="" aria-hidden="true" className="h-7 w-7 object-contain mix-blend-multiply" />
-              {cartCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-white bg-[#F47321] px-1 text-[9px] font-extrabold leading-none text-white">
-                  {cartCount}
-                </span>
-              )}
-            </Link>
-          </div>
         </div>
       </header>
       <SidebarMobile isLoggedIn={isLoggedIn} />

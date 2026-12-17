@@ -450,7 +450,7 @@ export function SearchInputKomponen({ onSearch, onSuggest, suggestions, onClearS
       <div className="flex min-h-11 items-center bg-[#F8FAFC] rounded-xl border border-[#DDE5EA] hover:border-[#24333C] focus-within:bg-white focus-within:border-[#24333C] transition-colors p-1 md:min-h-0 md:p-1">
         <input
           type="text"
-          className="w-full min-w-0 bg-transparent text-sm text-[#24333C] px-2.5 py-2 outline-none placeholder-[#526470] md:px-3"
+          className="w-full min-w-0 bg-transparent px-2.5 py-2 text-base text-[#24333C] outline-none placeholder-[#526470] md:px-3 md:text-sm"
           placeholder="Cari produk UMKM, kopi, batik..."
           value={query}
           onChange={handleInputChange}
