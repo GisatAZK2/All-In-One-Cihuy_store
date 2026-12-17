@@ -7,12 +7,16 @@ import { getCanceledOrders, getReceivedOrders, getOrderById } from '../../../api
 import OrderItem from './OrderItem';
 import { formatDate, formatPrice, getStatusText } from '../../../utils/StatusOrderUtils';
 import OrderSectionTabs from './OrderSectionTabs';
+import ChatModal from './ChatModal';
+import { getChatList, sendMessage } from '../../../api/ChatGet';
 
 function RiwayatPesanan() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [historyTab, setHistoryTab] = useState('received');
   const [loading, setLoading] = useState(true);
+  const [chatState, setChatState] = useState(null);
+  const [chatLoadingOrder, setChatLoadingOrder] = useState(null);
   const [modalState, setModalState] = useState({
     orderId: null,
     details: null,
@@ -52,6 +56,35 @@ function RiwayatPesanan() {
   const clearAlert = useCallback(() => {
     setModalState((prev) => ({ ...prev, alert: null }));
   }, []);
+
+  const handleChatSeller = async (order) => {
+    if (!localStorage.getItem('userId')) {
+      navigate('/login');
+      return;
+    }
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      navigate(`/chat?order=${encodeURIComponent(order.id)}`);
+      return;
+    }
+
+    setChatLoadingOrder(order.id);
+    try {
+      const message = await sendMessage({ sender_type: 'user', body: String(order.id), type: 'order' });
+      const response = await getChatList();
+      const chats = Array.isArray(response) ? response : response?.chats || [];
+      const chat = chats.find((item) => item.id === message.chat_id);
+      setChatState({
+        id: message.chat_id,
+        seller_id: order.seller_id,
+        store_name: chat?.store_name || order.seller_full_address?.split(',')[0] || 'Penjual',
+        store_image_url: chat?.store_image_url || '/placeholder-store.png',
+      });
+    } catch (error) {
+      showAlert('error', 'Gagal', error.message || 'Gagal memulai chat dengan penjual.');
+    } finally {
+      setChatLoadingOrder(null);
+    }
+  };
 
   const loadOrders = useCallback(async () => {
     const userId = localStorage.getItem('userId');
@@ -224,6 +257,19 @@ function RiwayatPesanan() {
                         Total: Rp {formatPrice(order.total_price || 0)}
                       </p>
                     </div>
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleChatSeller(order);
+                        }}
+                        disabled={chatLoadingOrder === order.id}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#24333C] px-4 text-xs font-bold text-white transition-colors hover:bg-[#1B272E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+                      >
+                        {chatLoadingOrder === order.id ? 'Membuka chat...' : 'Chat Seller'}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -349,6 +395,18 @@ function RiwayatPesanan() {
                 )}
               </div>
             </div>
+          )}
+          {chatState && (
+            <ChatModal
+              isOpen
+              onClose={() => setChatState(null)}
+              chatId={chatState.id}
+              sellerId={chatState.seller_id}
+              storeName={chatState.store_name}
+              storeImage={chatState.store_image_url}
+              userId={localStorage.getItem('userId')}
+              showAlert={showAlert}
+            />
           )}
         </div>
       </div>

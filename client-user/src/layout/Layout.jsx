@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import ButtonUp from '../Ui/ButtonUp';
 import ChatFloating from '../Ui/ChatFloating';
 import Header from './Header';
@@ -65,15 +65,18 @@ function LocationPermissionBootstrap() {
 }
 
 export default function MainContent() {
+  const { pathname } = useLocation();
+  const isChatPage = pathname === '/chat';
+
   return (
     <div className="relative flex-1 flex flex-col bg-[#FFFDF7] text-[#24333C]">
       <LocationPermissionBootstrap />
-      <Splash />
-      <Header />
+      {!isChatPage && <Splash />}
+      {!isChatPage && <Header />}
       <main className="flex-1 w-full">
         <Outlet />
-        <ButtonUp />
-        <ChatFloating />
+        {!isChatPage && <ButtonUp />}
+        {!isChatPage && <ChatFloating />}
       </main>
     </div>
   );

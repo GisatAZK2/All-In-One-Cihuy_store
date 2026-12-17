@@ -9,11 +9,13 @@ const ProductDesign = lazy(() => import('../../Ui/ProductDesign'));
 
 // Skeleton card produk pas loading
 const ProductCardSkeleton = () => (
-  <div className="bg-white rounded-xl shadow-lg p-4 animate-pulse flex flex-col border-2 border-transparent">
-    <div className="w-full h-32 bg-gray-300 rounded-lg mb-4" />
-    <div className="h-5 bg-gray-300 rounded w-3/4 mb-2" />
-    <div className="h-4 bg-gray-300 rounded w-1/2 mb-2" />
-    <div className="h-5 bg-gray-300 rounded w-1/3" />
+  <div className="flex animate-pulse flex-col overflow-hidden border-0 bg-white shadow-none md:rounded-xl md:border md:border-[#DDE5EA] md:shadow-lg">
+    <div className="aspect-[4/3] w-full bg-[#F1F4F6] md:bg-gray-300" />
+    <div className="space-y-3 p-3 md:p-4">
+      <div className="h-5 w-3/4 rounded bg-gray-300" />
+      <div className="h-4 w-1/2 rounded bg-gray-300" />
+      <div className="h-5 w-1/3 rounded bg-gray-300" />
+    </div>
   </div>
 );
 
@@ -87,7 +89,7 @@ const MenuFlashSale = () => {
 
           {/* Render produk: loading, error, atau konten (4-col desktop grid matching Figma) */}
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="home-product-grid -mx-4 grid grid-cols-2 gap-2 px-1 md:mx-0 md:grid-cols-3 md:gap-4 md:px-0 lg:grid-cols-4">
               {[...Array(8)].map((_, index) => (
                 <ProductCardSkeleton key={index} />
               ))}
@@ -97,7 +99,7 @@ const MenuFlashSale = () => {
               <Error message={error} />
             </div>
           ) : products.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="home-product-grid -mx-4 grid grid-cols-2 gap-2 px-1 md:mx-0 md:grid-cols-3 md:gap-4 md:px-0 lg:grid-cols-4">
               <Suspense fallback={<ProductCardSkeleton />}>
                 {products.map((product) => (
                   <ProductDesign

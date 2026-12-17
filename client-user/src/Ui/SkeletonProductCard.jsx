@@ -4,11 +4,11 @@ const SkeletonProductCard = ({ compact = false }) => {
 
   return (
     <div
-      className={`bg-white rounded-2xl shadow-lg overflow-hidden animate-pulse w-full flex flex-col ${
+      className={`w-full overflow-hidden animate-pulse bg-white shadow-none rounded-none md:rounded-2xl md:shadow-lg md:border md:border-[#DDE5EA] flex flex-col ${
         compact ? 'min-h-[200px]' : 'min-h-[300px]'
       }`}
     >
-      <div className="w-full aspect-square bg-gray-200 rounded-2xl" />
+      <div className="w-full aspect-square bg-gray-200 rounded-none md:rounded-2xl" />
       <div className={`p-4 ${compact ? 'space-y-1' : 'space-y-2'} ${compact ? 'min-h-[100px]' : 'min-h-[140px]'} flex flex-col justify-between`}>
         <div>
           <div className={`h-4 bg-gray-200 rounded w-3/4 mx-auto`} />

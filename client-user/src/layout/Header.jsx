@@ -21,6 +21,7 @@ const clearBuyerSession = () => {
   localStorage.removeItem('avatar');
   localStorage.removeItem('isSeller');
   localStorage.removeItem('isGoogleOtp');
+  window.dispatchEvent(new Event('buyer-auth-change'));
   document.cookie = 'buyer_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   document.cookie = 'user_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   fetch('/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
@@ -451,7 +452,7 @@ export default function Header() {
           {/* Right Controls */}
           <div className="flex items-center gap-2 shrink-0 md:hidden">
             <Link
-              to="/contact"
+              to="/chat"
               aria-label="Chat dan hubungi kami"
               className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#24333C] bg-[#FFEEB3] text-[#24333C] transition-colors hover:bg-[#ffe38a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
             >

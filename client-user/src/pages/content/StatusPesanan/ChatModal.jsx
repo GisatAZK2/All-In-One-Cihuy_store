@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FaArrowLeft, FaBox, FaPaperclip, FaSmile, FaTimes, FaTrashAlt } from 'react-icons/fa';
+import { FaArrowLeft, FaPaperclip, FaSmile, FaTimes, FaTrashAlt } from 'react-icons/fa';
+import { ArrowUpRight, MessageCircle, Package, ShoppingBag } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { getStickers, sendMessage, deleteChat, requestChatSocketTicket, chatSocketUrl } from '../../../api/ChatGet';
-import { formatDate } from '../../../utils/StatusOrderUtils';
+import { formatDate, formatPrice, slugify } from '../../../utils/StatusOrderUtils';
 
-const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, userId, showAlert }) => {
+const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, userId, showAlert, embedded = false, onOpenFullPage }) => {
+  const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [messageType, setMessageType] = useState('text');
@@ -199,10 +202,10 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 mt-15">
-      <div className="bg-white rounded-2xl w-full max-w-md h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className={embedded ? 'flex min-h-0 flex-1 flex-col overflow-hidden bg-white' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-3 sm:p-5'}>
+      <div className={embedded ? 'flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-white' : 'flex h-[min(90dvh,760px)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[#DDE5EA] bg-white shadow-2xl'}>
         <div className="p-4 bg-[#24333C] text-white flex items-center gap-3 border-b border-[#DCE3E9]">
-          <button onClick={onClose} className="text-white hover:text-gray-200 transition-colors">
+          <button type="button" onClick={onClose} aria-label="Kembali ke daftar chat" className="rounded-md p-1 text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFEEB3] transition-colors">
             <FaArrowLeft className="text-lg" aria-hidden="true" />
           </button>
           <img
@@ -213,9 +216,18 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
           />
           <div className="flex-1">
             <h2 className="text-lg font-poppins font-semibold">{storeName || 'Penjual'}</h2>
+            <p className="text-xs text-white/70">Percakapan dengan toko</p>
           </div>
+          {onOpenFullPage && (
+            <button type="button" onClick={onOpenFullPage} aria-label="Buka chat layar penuh" title="Layar penuh" className="rounded-md p-2 text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFEEB3]">
+              <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           <button
+            type="button"
             onClick={handleDeleteChat}
+            aria-label="Hapus percakapan"
+            title="Hapus percakapan"
             className="text-white hover:text-gray-200 transition-colors"
             disabled={isLoading}
           >
@@ -224,18 +236,21 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
         </div>
         <div
           ref={messageContainerRef}
-          className="flex-1 p-4 overflow-y-auto bg-gray-50 relative"
-          style={{ backgroundImage: 'url("/chat-bg-pattern.png")', backgroundBlendMode: 'overlay' }}
+          className="relative min-h-0 flex-1 overflow-y-auto bg-[#F4F6F7] p-4"
         >
           {isChatLoading ? (
             <div className="absolute inset-0 flex items-center justify-center bg-gray-50/80">
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
-                <p className="mt-2 text-sm font-poppins text-gray-600">Memuat chat...</p>
+                <div className="flex flex-col items-center">
+                <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#F47321] border-t-transparent"></div>
+                <p className="mt-2 text-sm text-[#526470]">Memuat chat...</p>
               </div>
             </div>
           ) : messages.length === 0 ? (
-            <p className="text-sm text-gray-500 text-center py-8 font-poppins">Belum ada pesan.</p>
+            <div className="mx-auto flex max-w-xs flex-col items-center py-12 text-center">
+              <MessageCircle className="h-8 w-8 text-[#8EA8C3]" aria-hidden="true" />
+              <p className="mt-3 text-sm font-bold text-[#24333C]">Mulai percakapan</p>
+              <p className="mt-1 text-xs leading-relaxed text-[#526470]">Tanyakan ketersediaan, ukuran, atau detail produk kepada penjual.</p>
+            </div>
           ) : (
             messages.map((msg) => (
               <div
@@ -243,13 +258,13 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                 className={`mb-4 flex ${msg.sender_type === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[75%] p-3 rounded-xl ${
+                    className={`max-w-[88%] p-3 rounded-xl ${
                     msg.sender_type === 'user'
                       ? 'bg-yellow-100 text-gray-900 rounded-br-none'
                       : 'bg-white text-gray-900 rounded-bl-none shadow-sm'
                   }`}
                 >
-                  {msg.type === 'text' && <p className="text-sm font-inter">{msg.body}</p>}
+                  {msg.type === 'text' && <p className="whitespace-pre-wrap break-words text-sm">{msg.body}</p>}
                   {msg.type === 'image' && (msg.meta?.url || msg.body) ? (
                     <img
                       src={msg.meta?.url || msg.body}
@@ -271,12 +286,37 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                     />
                   )}
                   {msg.type === 'order' && (
-                    <div className="flex gap-2 items-center">
-                      <FaBox className="text-yellow-600" aria-hidden="true" />
-                      <div>
-                        <p className="text-sm font-semibold font-poppins">Pesanan ID: {msg.body}</p>
+                    <div className="w-[min(270px,65vw)] overflow-hidden rounded-lg border border-[#DDE5EA] bg-white text-[#24333C]">
+                      <div className="flex items-center gap-2 border-b border-[#E8EDF0] px-3 py-2">
+                        <Package className="h-4 w-4 text-[#F47321]" aria-hidden="true" />
+                        <span className="text-xs font-bold">Pesanan #{String(msg.body).slice(0, 8)}</span>
+                      </div>
+                      {(msg.meta?.items || []).slice(0, 2).map((item, index) => (
+                        <div key={`${item.product_name}-${index}`} className="flex items-center gap-2 border-b border-[#E8EDF0] p-2">
+                          <img src={item.product_image_url || '/placeholder-image.png'} alt="" className="h-10 w-10 rounded-md bg-[#F4F6F7] object-cover" onError={(event) => { event.currentTarget.src = '/placeholder-image.png'; }} />
+                          <span className="min-w-0 flex-1 truncate text-xs">{item.product_name || 'Produk'}</span>
+                          {item.quantity > 1 && <span className="text-[11px] text-[#526470]">x{item.quantity}</span>}
+                        </div>
+                      ))}
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                        <span className="text-[#526470]">Total pesanan</span>
+                        <strong>Rp {formatPrice(msg.meta?.total_price || 0)}</strong>
                       </div>
                     </div>
+                  )}
+                  {msg.type === 'product' && (
+                    <button
+                      type="button"
+                      onClick={() => msg.meta?.id && navigate(`/detail/produk/${slugify(msg.meta.product_name)}/${msg.meta.id}`)}
+                      className="flex w-[min(270px,65vw)] items-center gap-3 rounded-lg border border-[#DDE5EA] bg-white p-2 text-left text-[#24333C] transition-colors hover:bg-[#FFF9E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
+                    >
+                      <img src={msg.meta?.product_image_url || '/placeholder-image.png'} alt="" className="h-14 w-14 shrink-0 rounded-md bg-[#F4F6F7] object-cover" onError={(event) => { event.currentTarget.src = '/placeholder-image.png'; }} />
+                      <span className="min-w-0">
+                        <span className="block line-clamp-2 text-xs font-bold">{msg.meta?.product_name || 'Produk'}</span>
+                        <span className="mt-1 block text-xs text-[#F47321]">Rp {formatPrice(msg.meta?.product_price || 0)}</span>
+                      </span>
+                      <ShoppingBag className="h-4 w-4 shrink-0 text-[#526470]" aria-hidden="true" />
+                    </button>
                   )}
                   <p className="text-xs text-gray-500 mt-1 text-right font-inter">
                     {formatDate(msg.created_at)}
@@ -306,10 +346,10 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
             </div>
           </div>
         )}
-        <div className="p-4 bg-gray-100 border-t">
-          <form onSubmit={handleSendMessage} className="flex flex-col gap-3">
+        <div className="border-t border-[#DDE5EA] bg-white p-3 sm:p-4">
+          <form onSubmit={handleSendMessage} className="flex flex-col gap-2">
             {messageType === 'sticker' ? (
-              <div className="relative flex items-center bg-white rounded-full shadow-sm border border-gray-200">
+                <div className="relative flex items-center rounded-lg border border-[#DDE5EA] bg-white">
                 <select
                   value={selectedItem}
                   onChange={(e) => setSelectedItem(e.target.value)}
@@ -343,7 +383,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                 </button>
               </div>
             ) : messageType === 'image' ? (
-              <div className="relative flex items-center bg-white rounded-full shadow-sm border border-gray-200 h-12">
+                <div className="relative flex h-12 items-center rounded-lg border border-[#DDE5EA] bg-white">
                 {selectedFile ? (
                   <div className="flex items-center w-full pl-3 pr-10">
                     <img
@@ -386,13 +426,14 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
                 )}
               </div>
             ) : (
-              <div className="flex items-center bg-white rounded-full shadow-sm border border-gray-200">
+              <div className="flex items-center rounded-lg border border-[#DDE5EA] bg-white">
                 <input
                   type="text"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Ketik pesan..."
-                  className="flex-1 p-3 text-sm font-poppins bg-transparent focus:outline-none focus:ring-2 focus:ring-yellow-300"
+                  placeholder="Tulis pesan untuk penjual..."
+                  aria-label="Pesan untuk penjual"
+                  className="min-w-0 flex-1 rounded-l-lg bg-transparent p-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F47321]"
                 />
                 <button
                   type="button"
@@ -413,7 +454,7 @@ const ChatModal = ({ isOpen, onClose, chatId, sellerId, storeName, storeImage, u
             <button
               type="submit"
               disabled={isLoading}
-              className={`py-2.5 px-4 rounded-[8px] bg-[#F47321] text-white text-xs font-bold hover:bg-[#D96218] transition-colors cursor-pointer ${
+              className={`min-h-11 rounded-lg bg-[#F47321] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#D96218] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24333C] focus-visible:ring-offset-2 cursor-pointer ${
                 isLoading ? 'opacity-50 cursor-not-allowed' : ''
               }`}
             >

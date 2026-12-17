@@ -250,7 +250,7 @@ FilterSheet.propTypes = {
 
 function ProductSkeletonGrid() {
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 auto-rows-fr">
+    <div className="home-product-grid -mx-3 grid grid-cols-2 auto-rows-fr gap-2 px-1 pt-3 md:mx-0 md:grid-cols-3 md:gap-4 md:px-0 md:pt-0 xl:grid-cols-4">
       {Array.from({ length: 8 }).map((_, index) => (
         <SkeletonProductCard key={index} />
       ))}
@@ -611,7 +611,7 @@ function HasilSearch() {
                   </div>
                 )
               ) : filteredProducts.length > 0 ? (
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 auto-rows-fr">
+                <div className="home-product-grid -mx-3 grid grid-cols-2 auto-rows-fr gap-2 px-1 pt-3 md:mx-0 md:grid-cols-3 md:gap-4 md:px-0 md:pt-0 xl:grid-cols-4">
                   {filteredProducts.map((product) => <ProductDesign key={product.id} product={product} />)}
                 </div>
               ) : products.length > 0 ? (
@@ -634,6 +634,11 @@ function HasilSearch() {
                   {hasNextPage && <div ref={loadMoreSentinelRef} aria-hidden="true" className="h-2" />}
                   {loadingMore && <p role="status" className="py-3 text-center text-sm text-[#647681]">Memuat {resultType === 'seller' ? 'toko' : 'produk'} lainnya...</p>}
                 </div>
+              )}
+              {!loading && !error && resultType === 'product' && filteredProducts.length > 0 && !hasNextPage && (
+                <p role="status" className="py-4 text-center text-xs font-medium text-[#526470]">
+                  Tidak ada lagi produk yang ingin ditampilkan.
+                </p>
               )}
               {!loading && !error && (currentPage > 1 || hasNextPage) && (
                 <div className="hidden md:block">

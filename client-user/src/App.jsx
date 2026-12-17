@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // Auth Pages
 import Login from './pages/auth/Login';
@@ -32,6 +32,7 @@ import Wishlist from './pages/menu/Wishlist';
 import LoyaltyAffiliate from './pages/menu/LoyaltyAffiliate';
 import MenuDaftarToko from './pages/menu/MenuDaftarToko';
 import MenuAkun from './pages/menu/MenuAkun';
+import BuyerChatPage from './pages/content/Chat/BuyerChatPage';
 
 // Components and Utilities
 import Error from './layout/Error';
@@ -43,6 +44,8 @@ import PrivateRoute from './routes/PrivateRoute';
 import PublicRoute from './routes/PublicRoute';
 
 function App() {
+  const { pathname } = useLocation();
+  const isChatPage = pathname === '/chat';
   const routes = {
     public: [
       { path: '/login', component: Login },
@@ -53,6 +56,14 @@ function App() {
     main: [
       { path: '/', element: <Navigate to="/home?sort=Semua" replace /> },
       { path: '/home', component: Beranda },
+      {
+        path: '/chat',
+        element: (
+          <PrivateRoute>
+            <BuyerChatPage />
+          </PrivateRoute>
+        ),
+      },
       { path: '/daftar-toko', component: MenuDaftarToko },
       { path: '/akun', component: MenuAkun },
       { path: '/about', component: About },
@@ -129,7 +140,7 @@ function App() {
 
   return (
     <CartProvider>
-      <div className="min-h-screen flex flex-col bg-[#FFFDF7] pb-24 text-[#24333C] lg:pb-0">
+      <div className={`min-h-screen flex flex-col bg-[#FFFDF7] text-[#24333C] ${isChatPage ? '' : 'pb-24 lg:pb-0'}`}>
         <InstallPrompt />
         <Routes>
           {routes.public.map(({ path, component: Component }) => (
@@ -153,7 +164,7 @@ function App() {
             ))}
           </Route>
         </Routes>
-        <Footer />
+        {!isChatPage && <Footer />}
       </div>
     </CartProvider>
   );

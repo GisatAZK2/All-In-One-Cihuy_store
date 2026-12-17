@@ -90,7 +90,7 @@ const handleLogin = async ({
       // Configure success alert
       setAlertConfig({
         icon: 'success',
-        title: response.seller_id ? 'Berhasil Login (Terdaftar sebagai Seller)' : 'Berhasil Login',
+        title: 'Berhasil Login',
         text: 'Anda akan diarahkan ke halaman utama.',
         confirmButtonText: 'OK',
         timer: 2000,

@@ -108,7 +108,7 @@ export const handleGoogleLogin = async ({
 
       setAlertConfig({
         icon: 'success',
-        title: localStorage.getItem('isSeller') === 'true' ? 'Berhasil Login (Terdaftar sebagai Seller)' : 'Berhasil Login',
+        title: 'Berhasil Login',
         text: 'Anda akan diarahkan ke halaman utama.',
         confirmButtonText: 'OK',
         timer: 2000,

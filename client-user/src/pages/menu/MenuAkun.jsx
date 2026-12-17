@@ -79,6 +79,7 @@ export default function MenuAkun() {
       localStorage.removeItem('avatar');
       localStorage.removeItem('isSeller');
       localStorage.removeItem('isGoogleOtp');
+      window.dispatchEvent(new Event('buyer-auth-change'));
       document.cookie = 'buyer_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
       document.cookie = 'user_info=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
       fetch('/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});

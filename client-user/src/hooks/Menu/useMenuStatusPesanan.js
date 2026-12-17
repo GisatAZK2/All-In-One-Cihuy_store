@@ -175,38 +175,27 @@ export const useStatusPesanan = () => {
         return;
       }
 
-      setModalState((prev) => ({ ...prev, loading: true }));
       setButtonLoading((prev) => ({ ...prev, [orderId + '_chat']: true }));
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        navigate(`/chat?order=${encodeURIComponent(order.id)}`);
+        setButtonLoading((prev) => ({ ...prev, [orderId + '_chat']: false }));
+        return;
+      }
+
+      setModalState((prev) => ({ ...prev, loading: true }));
       try {
-        const chatList = await getChatList();
-        const existingChat = chatList.find(
-          (chat) => chat.seller_id === order.seller_id && chat.type === 'seller'
-        );
-
-        let chatId = existingChat?.id;
-        let storeName = existingChat?.store_name || order.seller_full_address?.split(',')[0] || 'Penjual';
-        let storeImage = existingChat?.store_image_url || '/placeholder-store.png';
-
-        if (!chatId) {
-          const response = await sendMessage({
-            sender_type: 'user',
-            body: order.id.toString(),
-            type: 'order',
-          });
-          chatId = response.chat_id;
-          const updatedChatList = await getChatList();
-          const newChat = updatedChatList.find((chat) => chat.id === chatId);
-          storeName = newChat?.store_name || storeName;
-          storeImage = newChat?.store_image_url || storeImage;
-        }
+        const message = await sendMessage({ sender_type: 'user', body: String(order.id), type: 'order' });
+        const chatResponse = await getChatList();
+        const chatList = Array.isArray(chatResponse) ? chatResponse : chatResponse?.chats || [];
+        const chat = chatList.find((item) => item.id === message.chat_id);
 
         setModalState((prev) => ({
           ...prev,
           showChat: true,
-          chatId,
+          chatId: message.chat_id,
           sellerId: order.seller_id,
-          storeName,
-          storeImage,
+          storeName: chat?.store_name || order.seller_full_address?.split(',')[0] || 'Penjual',
+          storeImage: chat?.store_image_url || '/placeholder-store.png',
           loading: false,
         }));
       } catch (err) {

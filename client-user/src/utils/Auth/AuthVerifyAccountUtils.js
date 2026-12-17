@@ -96,7 +96,7 @@ const handleVerify = async ({
       // Configure success alert with seller status
       setAlertConfig({
         icon: 'success',
-        title: response.seller_id ? 'Verifikasi Berhasil (Terdaftar sebagai Seller)' : 'Verifikasi Berhasil',
+        title: 'Verifikasi Berhasil',
         text: 'Anda akan diarahkan ke halaman utama.',
         confirmButtonText: 'OK',
         timer: 2000,

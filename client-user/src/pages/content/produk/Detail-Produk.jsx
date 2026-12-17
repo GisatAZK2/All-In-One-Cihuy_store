@@ -1,11 +1,13 @@
 import React, { lazy, Suspense } from 'react';
 import { HelmetProvider, Helmet } from '@/components/legacy-head';
-import { ShoppingCart, CreditCard, Store, ChevronLeft, ChevronRight, X, Loader2, Star, CircleX, Tag, Truck, Heart, ShieldCheck } from 'lucide-react';
+import { ShoppingCart, CreditCard, Store, ChevronLeft, ChevronRight, ArrowLeft, X, Loader2, Star, CircleX, Tag, Heart, ShieldCheck, MessageCircle, Minus, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import SweetAlert from '../../../Ui/SweetAlert';
 import Error from '../../../layout/Error';
 import Share from '../../../Ui/ShareProduk';
+import ChatModal from '../StatusPesanan/ChatModal';
+import { getChatList, sendMessage } from '../../../api/ChatGet';
 import { useProductDetail } from '../../../hooks/Produk/useDetailProduk';
 import { initialCategories, getCategoryName, sanitizeCategoryName } from '../../../utils/Produk/ProdukDetailUtils';
 
@@ -28,6 +30,15 @@ const SellerSkeleton = () => (
 export default function DetailProduk({ initialProduct = null }) {
   const navigate = useNavigate();
   const [wishlisted, setWishlisted] = React.useState(false);
+  const [mobilePurchaseMode, setMobilePurchaseMode] = React.useState(null);
+  const [isMobilePurchaseSheetOpen, setIsMobilePurchaseSheetOpen] = React.useState(false);
+  const [isRecommendationsVisible, setIsRecommendationsVisible] = React.useState(false);
+  const [desktopChatSession, setDesktopChatSession] = React.useState(null);
+  const [isStartingProductChat, setIsStartingProductChat] = React.useState(false);
+  const wasMobilePurchaseSheetOpenRef = React.useRef(false);
+  const mobileSheetCloseRef = React.useRef(null);
+  const mobileSheetRef = React.useRef(null);
+  const recommendationsRef = React.useRef(null);
 
   const {
     product,
@@ -121,6 +132,39 @@ export default function DetailProduk({ initialProduct = null }) {
     }
   };
 
+  const handleAskAboutProduct = async () => {
+    if (localStorage.getItem('isLoggedIn') !== 'true') {
+      setShowLoginAlert(true);
+      return;
+    }
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      navigate(`/chat?product=${encodeURIComponent(product.id)}`);
+      return;
+    }
+
+    setIsStartingProductChat(true);
+    try {
+      const message = await sendMessage({ sender_type: 'user', body: String(product.id), type: 'product' });
+      const chatResponse = await getChatList();
+      const chats = Array.isArray(chatResponse) ? chatResponse : chatResponse?.chats || [];
+      const chat = chats.find((item) => item.id === message.chat_id);
+      setDesktopChatSession({
+        id: message.chat_id,
+        sellerId: chat?.seller_id || product.seller?.id,
+        storeName: chat?.store_name || product.seller?.store_name || 'Penjual',
+        storeImage: chat?.store_image_url || product.seller?.store_image_url || '/placeholder-store.png',
+      });
+    } catch (chatError) {
+      setAddToCartError(chatError.message || 'Gagal memulai chat dengan penjual.');
+    } finally {
+      setIsStartingProductChat(false);
+    }
+  };
+
+  const showChatAlert = React.useCallback((_type, _title, message) => {
+    setAddToCartError(message);
+  }, [setAddToCartError]);
+
   // Get category name for display, with fallback for null/undefined product
   const categoryName = product ? getCategoryName(product.category_id) : 'Unknown Category';
 
@@ -131,10 +175,72 @@ export default function DetailProduk({ initialProduct = null }) {
     }
   };
 
-  // Determine shipping label based on sellerInfo (from detailed seller fetch)
-  const shippingLabel = sellerInfo?.is_delivery_available || sellerInfo?.delivery_fee > 0
-    ? 'Ongkir Tersedia'
-    : 'Tidak Ada Ongkir';
+  const availableStock = product?.variants?.length
+    ? product.variants[currentVariantIndex]?.stock || 0
+    : product?.stock || 0;
+
+  const closeMobilePurchaseSheet = () => {
+    setIsMobilePurchaseSheetOpen(false);
+  };
+
+  const openMobilePurchaseSheet = (mode) => {
+    setAddToCartSuccess(false);
+    setMobilePurchaseMode(mode);
+    setIsMobilePurchaseSheetOpen(true);
+  };
+
+  React.useEffect(() => {
+    const target = recommendationsRef.current;
+    if (!target || !('IntersectionObserver' in window)) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsRecommendationsVisible(entry.isIntersecting);
+    }, { threshold: 0.01 });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [loading]);
+
+  React.useEffect(() => {
+    if (!isMobilePurchaseSheetOpen) return undefined;
+    mobileSheetCloseRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') closeMobilePurchaseSheet();
+      if (event.key !== 'Tab') return;
+      const focusable = mobileSheetRef.current?.querySelectorAll('button:not(:disabled), input:not(:disabled)');
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMobilePurchaseSheetOpen]);
+
+  React.useEffect(() => {
+    if (isMobilePurchaseSheetOpen) {
+      wasMobilePurchaseSheetOpenRef.current = true;
+      return;
+    }
+    if (!wasMobilePurchaseSheetOpenRef.current) return;
+    wasMobilePurchaseSheetOpenRef.current = false;
+    const action = mobilePurchaseMode === 'cart' ? 'cart' : 'checkout';
+    requestAnimationFrame(() => document.querySelector(`[data-mobile-purchase-action="${action}"]`)?.focus());
+  }, [isMobilePurchaseSheetOpen, mobilePurchaseMode]);
+
+  React.useEffect(() => {
+    if (!isMobilePurchaseSheetOpen || mobilePurchaseMode !== 'cart' || !addToCartSuccess) return;
+    setIsMobilePurchaseSheetOpen(false);
+  }, [isMobilePurchaseSheetOpen, mobilePurchaseMode, addToCartSuccess]);
 
   if (loading) {
     return (
@@ -188,25 +294,44 @@ export default function DetailProduk({ initialProduct = null }) {
         <title>{product.name}</title>
         <meta name="description" content={product.description} />
       </Helmet>
-      <div className="min-h-screen bg-[#FFFDF7] py-8 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-[#FFFDF7] px-0 pt-1 pb-36 sm:px-6 sm:py-8 sm:pb-8 lg:px-8">
         <div className="max-w-7xl mx-auto">
-          <div className="relative bg-white border border-[#DDE5EA] rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row gap-6">
-            <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
+          <div className="relative flex w-full flex-col gap-6 border-x-0 border-y border-[#DDE5EA] bg-white p-2 sm:rounded-2xl sm:border sm:p-6 lg:flex-row">
+            <div className="absolute right-3 top-3 z-30 flex items-center gap-2">
               <Share product={product} />
               <button
                 type="button"
                 onClick={handleToggleWishlist}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                aria-label={wishlisted ? 'Hapus dari Wishlist' : 'Simpan ke Wishlist'}
+                title={wishlisted ? 'Hapus dari Wishlist' : 'Simpan ke Wishlist'}
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] md:h-auto md:w-auto md:gap-1.5 md:rounded-lg md:px-3 md:py-1.5 md:text-xs md:font-semibold ${
                   wishlisted ? 'bg-red-50 border-red-200 text-red-600' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
                 }`}
               >
-                <Heart className={`w-4 h-4 ${wishlisted ? 'fill-red-500 text-red-500' : ''}`} />
-                {wishlisted ? 'Tersimpan di Wishlist' : 'Simpan Wishlist'}
+                <Heart className={`h-5 w-5 md:h-4 md:w-4 ${wishlisted ? 'fill-red-500 text-red-500' : ''}`} aria-hidden="true" />
+                <span className="hidden md:inline">{wishlisted ? 'Tersimpan di Wishlist' : 'Simpan Wishlist'}</span>
               </button>
             </div>
             {/* Image Section */}
-            <div className="lg:w-1/2 pt-12 lg:pt-0">
+            <div className="lg:w-1/2 pt-0">
+              <button
+                type="button"
+                onClick={() => navigate('/home?sort=Semua')}
+                className="mb-2 hidden min-h-10 items-center gap-2 rounded-lg border border-[#DDE5EA] bg-white px-3 text-sm font-semibold text-[#24333C] transition-colors hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] md:inline-flex"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Kembali ke Beranda
+              </button>
               <div className="relative w-full aspect-square overflow-hidden rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => navigate('/home?sort=Semua')}
+                  aria-label="Kembali ke beranda"
+                  title="Kembali ke beranda"
+                  className="absolute left-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DDE5EA] bg-white/95 text-[#24333C] shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] md:hidden"
+                >
+                  <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                </button>
                 <img
                   src={currentImage}
                   alt={product.name}
@@ -259,7 +384,7 @@ export default function DetailProduk({ initialProduct = null }) {
 
             {/* Product Details Section */}
             <div className="lg:w-1/2 flex flex-col gap-4 lg:pt-12">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
                 <h1 className="text-xl sm:text-2xl font-poppins font-semibold text-gray-900">{product.name}</h1>
                 {isOwnStore && <span className="text-sm text-gray-500 ml-2">(Produk Anda)</span>}
               </div>
@@ -316,7 +441,7 @@ export default function DetailProduk({ initialProduct = null }) {
                   </div>
                 </div>
               )}
-              <div>
+              <div className="hidden md:block">
                 <h3 className="text-base font-poppins font-medium text-gray-700">Jumlah:</h3>
                 <div className="flex items-center gap-3 mt-2">
                   <button
@@ -359,7 +484,7 @@ export default function DetailProduk({ initialProduct = null }) {
                   </div>
                 )}
               </div>
-              <div className="flex gap-3 flex-wrap">
+              <div className="hidden flex-wrap gap-3 md:flex">
                 <button
                   onClick={handleAddToCart}
                   disabled={addToCartLoading || checkoutLoading || !isStockAvailable || isOwnStore}
@@ -460,90 +585,97 @@ export default function DetailProduk({ initialProduct = null }) {
           </div>
 
           {/* Seller Section */}
-          <div className="mt-4 bg-white rounded-2xl shadow-sm p-4 sm:p-6">
-            <h2 className="text-lg font-poppins font-semibold text-gray-900 mb-4">Toko Penjual</h2>
+          <div className="mt-3 w-full border-y border-[#DDE5EA] bg-white p-4 shadow-none sm:mt-4 sm:rounded-2xl sm:border sm:p-6 sm:shadow-sm">
+            <h2 className="mb-3 text-xs font-bold uppercase text-[#526470]">Toko Penjual</h2>
             {loadingSeller ? (
               <SellerSkeleton />
             ) : errorSeller ? (
               <p className="text-sm text-red-500 font-inter">{errorSeller}</p>
             ) : (
-              <div className="flex items-center gap-4 flex-wrap">
+              <div className="flex items-start gap-3">
                 <img
                   src={product.seller.store_image_url}
                   alt={product.seller.store_name}
-                  className="w-14 h-14 rounded-full object-contain border border-gray-200"
+                  className="h-14 w-14 shrink-0 rounded-full border border-[#DDE5EA] object-cover"
                   loading="lazy"
                   onError={(e) => (e.target.src = 'https://via.placeholder.com/150?text=No+Image')}
                 />
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="text-base font-poppins font-semibold text-gray-800">{product.seller.store_name}</h3>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-extrabold leading-tight text-[#24333C]">{product.seller.store_name}</h3>
                     {product.seller.is_verified_umkm && (
-                      <span className="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full inline-flex items-center">
-                        <ShieldCheck className="w-3 h-3 mr-1" aria-hidden="true" />
+                      <span className="inline-flex items-center rounded-md bg-[#E8F4F0] px-2 py-1 text-[10px] font-semibold text-[#206B52]">
+                        <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
                         UMKM Terverifikasi
                       </span>
                     )}
                     {product.seller.is_official && (
-                      <span className="text-xs bg-blue-500 text-white px-2 py-1 rounded-full flex items-center">
-                        <CheckCircle className="w-3 h-3 mr-1" aria-hidden="true" />
+                      <span className="flex items-center rounded-md bg-[#EDF2F7] px-2 py-1 text-[10px] font-semibold text-[#40586C]">
+                        <CheckCircle className="mr-1 h-3 w-3" aria-hidden="true" />
                         Official Store
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-gray-600">{product.seller.store_address}</p>
-                  <div className="flex items-center gap-2 mt-2 text-sm text-gray-600">
-                    <div className="flex">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[#526470]">
+                    <div className="flex" aria-label={`${sellerInfo.rating.toFixed(1)} dari 5 bintang`}>
                       {[...Array(5)].map((_, i) => (
                         <Star
                           key={i}
-                          className={`w-4 h-4 ${i < Math.floor(sellerInfo.rating) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
+                          className={`h-3.5 w-3.5 ${i < Math.floor(sellerInfo.rating) ? 'fill-[#F47321] text-[#F47321]' : 'text-[#DDE5EA]'}`}
                         />
                       ))}
                     </div>
-                    <span>{sellerInfo.rating.toFixed(1)}</span>
-                    <span className="text-gray-300 mx-2">|</span>
+                    <span className="font-semibold text-[#24333C]">{sellerInfo.rating.toFixed(1)}</span>
+                    <span aria-hidden="true">·</span>
                     <span>{sellerInfo.followers} Pengikut</span>
-                    <span className="text-gray-300 mx-2">|</span>
-                    <span className={`flex items-center ${shippingLabel === 'Ongkir Tersedia' ? 'text-green-600' : 'text-gray-600'}`}>
-                      <Truck className="w-4 h-4 mr-1" aria-hidden="true" />
-                      {shippingLabel}
-                    </span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleAskAboutProduct}
+                      disabled={isStartingProductChat}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#F47321] px-2 text-xs font-bold text-white transition-colors hover:bg-[#D96218] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24333C] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      {isStartingProductChat ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MessageCircle className="h-4 w-4" aria-hidden="true" />}
+                      Hubungi Penjual
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleVisitStore}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#24333C] px-2 text-xs font-bold text-[#FFEEB3] transition-colors hover:bg-[#1B272E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] focus-visible:ring-offset-2"
+                    >
+                      <Store className="h-4 w-4" aria-hidden="true" />
+                      Kunjungi Toko
+                    </button>
                   </div>
                 </div>
-                <button
-                  onClick={handleVisitStore}
-                  className="px-4 py-2 text-xs font-bold bg-[#24333C] text-[#FFEEB3] rounded-[8px] hover:bg-[#1B272E] transition-colors flex items-center cursor-pointer"
-                >
-                  <Store className="w-5 h-5 mr-2" />
-                  Kunjungi Toko
-                </button>
               </div>
             )}
           </div>
 
           {/* Product Description */}
-          <div className="mt-4 bg-white rounded-2xl shadow-sm p-4 sm:p-6">
-            <h2 className="text-lg font-poppins font-semibold text-gray-900 mb-4">Deskripsi Produk</h2>
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <Tag className="w-5 h-5 text-emerald-600" />
-              <span className="text-sm font-inter text-gray-700">{categoryName}</span>
+          <div className="mt-3 w-full border-y border-[#DDE5EA] bg-white p-4 shadow-none sm:mt-4 sm:rounded-2xl sm:border sm:p-6 sm:shadow-sm">
+            <h2 className="mb-2 text-xl font-extrabold text-[#24333C]">Deskripsi Produk</h2>
+            <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-[#526470]">
+              <Tag className="h-4 w-4 text-[#8EA8C3]" aria-hidden="true" />
+              <span>Kategori:</span>
               <button
+                type="button"
                 onClick={handleCategoryClick}
-                className="ml-2 px-3.5 py-1.5 text-xs font-bold bg-[#FFEEB3] border border-[#24333C]/20 text-[#24333C] rounded-[6px] hover:border-[#24333C] transition-colors flex items-center cursor-pointer"
+                className="font-semibold text-[#24333C] underline decoration-[#8EA8C3] underline-offset-2 hover:text-[#F47321] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
                 disabled={!product.category_id}
               >
-                Lihat Kategori Produk
+                {categoryName}
               </button>
             </div>
-            <p className="text-sm text-gray-600 font-inter whitespace-pre-wrap">
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#526470]">
               {product.description || 'Tidak ada deskripsi tersedia.'}
             </p>
           </div>
 
           {/* Reviews Section */}
-          <div className="mt-4 bg-white rounded-2xl shadow-sm p-4 sm:p-6">
-            <h2 className="text-lg font-poppins font-semibold text-gray-900 mb-4">Ulasan Produk</h2>
+          <div className="mt-3 w-full border-y border-[#DDE5EA] bg-white p-4 shadow-none sm:mt-4 sm:rounded-2xl sm:border sm:p-6 sm:shadow-sm">
+            <h2 className="mb-3 text-xl font-extrabold text-[#24333C]">Ulasan Produk</h2>
             {loadingRatings ? (
               <div className="flex justify-center items-center">
                 <Loader2 className="w-6 h-6 text-yellow-500 animate-spin" />
@@ -670,8 +802,8 @@ export default function DetailProduk({ initialProduct = null }) {
           </div>
 
           {/* Suggestions Section */}
-          <div className="mt-4">
-            <h2 className="text-lg font-poppins font-semibold text-gray-900 mb-4">Produk Terkait</h2>
+          <div ref={recommendationsRef} className="mt-4 w-full overflow-hidden">
+            <h2 className="mb-4 px-4 text-lg font-poppins font-semibold text-gray-900 sm:px-0">Produk Terkait</h2>
             {loadingSuggestions ? (
               <div className="flex justify-center items-center">
                 <Loader2 className="w-6 h-6 text-yellow-500 animate-spin" />
@@ -680,13 +812,18 @@ export default function DetailProduk({ initialProduct = null }) {
             ) : errorSuggestions ? (
               <p className="text-sm text-red-500 font-inter">{errorSuggestions}</p>
             ) : suggestions.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-fr">
-                <Suspense fallback={<div className="col-span-full text-center py-6">Memuat saran produk...</div>}>
-                  {suggestions.map((suggestion) => (
-                    <ProductDesign key={suggestion.id} product={suggestion} />
-                  ))}
-                </Suspense>
-              </div>
+              <>
+                <div className="home-product-grid mx-0 grid grid-cols-2 auto-rows-fr gap-2 px-1 pt-3 md:grid-cols-3 md:gap-4 md:px-0 md:pt-0 lg:grid-cols-4">
+                  <Suspense fallback={<div className="col-span-full text-center py-6">Memuat saran produk...</div>}>
+                    {suggestions.map((suggestion) => (
+                      <ProductDesign key={suggestion.id} product={suggestion} />
+                    ))}
+                  </Suspense>
+                </div>
+                <p role="status" className="py-4 text-center text-xs font-medium text-[#526470]">
+                  Tidak ada lagi produk yang ingin ditampilkan.
+                </p>
+              </>
             ) : (
               <div className="text-center py-6">
                 <CircleX className="w-12 h-12 mx-auto text-gray-400" />
@@ -694,6 +831,167 @@ export default function DetailProduk({ initialProduct = null }) {
               </div>
             )}
           </div>
+
+          {!isRecommendationsVisible && !isMobilePurchaseSheetOpen && (
+            <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-[#DDE5EA] bg-white px-3 py-1.5 shadow-[0_-4px_14px_rgba(36,51,60,0.12)] md:hidden">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleAskAboutProduct}
+                  aria-label="Tanya penjual tentang produk"
+                  title="Tanya penjual"
+                  disabled={isStartingProductChat}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#DDE5EA] bg-white text-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] disabled:cursor-wait disabled:opacity-50"
+                >
+                  {isStartingProductChat ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <MessageCircle className="h-5 w-5" aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openMobilePurchaseSheet('cart')}
+                  data-mobile-purchase-action="cart"
+                  aria-label="Masukkan ke Keranjang"
+                  title="Masukkan ke Keranjang"
+                  disabled={!isStockAvailable || isOwnStore || addToCartLoading || checkoutLoading}
+                  className="inline-flex min-h-10 min-w-0 flex-[1.7] items-center justify-center gap-0.5 whitespace-nowrap rounded-lg border border-[#24333C] bg-[#FFEEB3] px-0.5 text-[10px] font-bold text-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <ShoppingCart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="whitespace-nowrap text-[10px]">Masukkan Ke Keranjang</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openMobilePurchaseSheet('checkout')}
+                  data-mobile-purchase-action="checkout"
+                  aria-label="Beli Sekarang"
+                  title="Beli Sekarang"
+                  disabled={!isStockAvailable || isOwnStore || addToCartLoading || checkoutLoading}
+                  className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-0.5 whitespace-nowrap rounded-lg bg-[#F47321] px-0.5 text-[10px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24333C] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="whitespace-nowrap text-[10px]">Beli Sekarang</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isMobilePurchaseSheetOpen && (
+            <div
+              className="fixed inset-0 z-[70] flex items-end bg-[#24333C]/60 md:hidden"
+              onMouseDown={(event) => event.target === event.currentTarget && closeMobilePurchaseSheet()}
+            >
+              <section
+                ref={mobileSheetRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="mobile-purchase-title"
+                className="max-h-[86dvh] w-full overscroll-contain overflow-y-auto rounded-t-2xl bg-white shadow-2xl"
+              >
+                <header className="flex items-center justify-between border-b border-[#E8EDF0] px-4 py-3">
+                  <h2 id="mobile-purchase-title" className="text-base font-bold text-[#24333C]">
+                    {mobilePurchaseMode === 'cart' ? 'Tambah ke Keranjang' : 'Beli Sekarang'}
+                  </h2>
+                  <button
+                    ref={mobileSheetCloseRef}
+                    type="button"
+                    onClick={closeMobilePurchaseSheet}
+                    aria-label="Tutup pilihan produk"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321]"
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </header>
+
+                <div className="space-y-4 px-4 py-4">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={currentImage}
+                      alt={product.name}
+                      className="h-20 w-20 shrink-0 rounded-lg bg-[#F1F4F6] object-contain p-1"
+                      onError={(event) => { event.currentTarget.src = 'https://placehold.co/300x200?text=Product'; }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="line-clamp-2 text-sm font-bold text-[#24333C]">{product.name}</h3>
+                      {product.variants?.length > 0 && (
+                        <p className="mt-1 truncate text-xs text-[#526470]">
+                          Varian: {product.variants[currentVariantIndex]?.name}
+                        </p>
+                      )}
+                      <p className="mt-1 text-sm font-extrabold text-[#F47321]">Rp {formatPrice(price.discounted)}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between border-y border-[#E8EDF0] py-3">
+                    <div>
+                      <p className="text-sm font-bold text-[#24333C]">Jumlah</p>
+                      <p className="mt-0.5 text-xs text-[#526470]" role="status">
+                        Stok tersedia: {availableStock}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={decrementQuantity}
+                        disabled={quantity <= 1 || !isStockAvailable || isOwnStore}
+                        aria-label="Kurangi jumlah"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#DDE5EA] text-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] disabled:opacity-40"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <input
+                        type="number"
+                        value={quantity}
+                        onChange={handleQuantityChange}
+                        aria-label="Jumlah produk"
+                        min="1"
+                        max={availableStock}
+                        disabled={!isStockAvailable || isOwnStore}
+                        className="h-11 w-14 rounded-lg border border-[#DDE5EA] text-center text-base text-[#24333C] focus:outline-none focus:ring-2 focus:ring-[#F47321] disabled:bg-[#F1F4F6]"
+                      />
+                      <button
+                        type="button"
+                        onClick={incrementQuantity}
+                        disabled={quantity >= availableStock || !isStockAvailable || isOwnStore}
+                        aria-label="Tambah jumlah"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#DDE5EA] text-[#24333C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] disabled:opacity-40"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <footer className="border-t border-[#E8EDF0] bg-white px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+                  <button
+                    type="button"
+                    onClick={mobilePurchaseMode === 'cart' ? handleAddToCart : handleCheckout}
+                    disabled={addToCartLoading || checkoutLoading || !isStockAvailable || isOwnStore}
+                    className={`inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24333C] disabled:cursor-not-allowed disabled:opacity-50 ${mobilePurchaseMode === 'cart' ? 'bg-[#FFEEB3] text-[#24333C]' : 'bg-[#F47321] text-white'}`}
+                  >
+                    {addToCartLoading || checkoutLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : mobilePurchaseMode === 'cart' ? (
+                      <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <CreditCard className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {addToCartLoading ? 'Menambahkan...' : checkoutLoading ? 'Memproses...' : mobilePurchaseMode === 'cart' ? 'Masukkan Ke Keranjang' : 'Beli Sekarang'}
+                  </button>
+                </footer>
+              </section>
+            </div>
+          )}
+
+          {desktopChatSession && (
+            <ChatModal
+              isOpen
+              onClose={() => setDesktopChatSession(null)}
+              chatId={desktopChatSession.id}
+              sellerId={desktopChatSession.sellerId}
+              storeName={desktopChatSession.storeName}
+              storeImage={desktopChatSession.storeImage}
+              userId={localStorage.getItem('userId')}
+              showAlert={showChatAlert}
+            />
+          )}
 
           {/* Zoom Modal */}
           {isZoomOpen && (

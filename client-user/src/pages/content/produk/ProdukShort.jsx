@@ -6,7 +6,7 @@ import { useHasilShort } from '../../../hooks/Produk/useProdukHasilShort';
 const ProductDesign = lazy(() => import('../../../Ui/ProductDesign'));
 const SkeletonProductCard = lazy(() => import('../../../Ui/SkeletonProductCard'));
 const PRODUCT_BATCH_SIZE = 12;
-const PRODUCT_GRID_CLASS = 'grid grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4';
+const PRODUCT_GRID_CLASS = 'home-product-grid grid grid-cols-2 gap-2 px-1 md:gap-4 md:px-0 lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]';
 
 const productTabs = [
   { value: 'Semua', label: 'Semua Produk' },
@@ -51,9 +51,9 @@ export default function HasilShort() {
   };
 
   return (
-    <section className="w-[calc(100%_-_2rem)] sm:w-[calc(100%_-_3rem)] xl:w-[calc(100%_-_300px)] max-w-none mx-auto py-6" aria-labelledby="home-product-heading">
-      <div className="bg-white border border-[#DDE5EA] rounded-3xl p-5 sm:p-6 space-y-5">
-        <div className="sticky top-24 z-30 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-2 pb-4 bg-white border-b border-[#DDE5EA] shadow-sm space-y-4 before:content-[''] before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-[#FFFDF7] before:pointer-events-none">
+    <section className="mx-auto w-full max-w-none pt-0 pb-4 md:w-[calc(100%_-_3rem)] md:py-6 xl:w-[calc(100%_-_300px)]" aria-labelledby="home-product-heading">
+      <div className="space-y-0 bg-transparent p-0 md:space-y-5 md:rounded-3xl md:border md:border-[#DDE5EA] md:bg-white md:p-5 lg:p-6">
+        <div className="sticky top-16 z-30 space-y-3 border-b border-[#DDE5EA] bg-white px-3 pb-3 pt-2 shadow-sm before:content-[''] before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-[#FFFDF7] before:pointer-events-none md:top-24 md:-mx-5 md:space-y-4 md:px-5 md:pb-4 md:pt-2 lg:-mx-6 lg:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="home-product-heading" className="text-lg sm:text-xl font-extrabold text-[#24333C] tracking-tight">
               Rekomendasi Produk
@@ -90,7 +90,7 @@ export default function HasilShort() {
         </div>
 
         {isLoading ? (
-          <div className={`${PRODUCT_GRID_CLASS} auto-rows-fr`} aria-label="Memuat produk">
+          <div className={`${PRODUCT_GRID_CLASS} auto-rows-fr pt-3`} aria-label="Memuat produk">
             {Array.from({ length: 4 }).map((_, index) => (
               <Suspense key={index} fallback={<div className="h-72 rounded-2xl bg-[#F8FAFC] border border-[#DDE5EA] animate-pulse" />}>
                 <SkeletonProductCard />
@@ -121,7 +121,7 @@ export default function HasilShort() {
             {locationError && needsLocation ? (
               <p className="text-xs font-semibold text-[#C82828]">{locationError}</p>
             ) : null}
-            <div id="home-product-grid" ref={productGridRef} className={`${PRODUCT_GRID_CLASS} auto-rows-fr`}>
+            <div id="home-product-grid" ref={productGridRef} className={`${PRODUCT_GRID_CLASS} auto-rows-fr pt-3`}>
               {visibleProducts.map((product) => (
                 <Suspense key={product.id} fallback={<SkeletonProductCard />}>
                   <ProductDesign product={product} showDistance={needsLocation} />
@@ -139,7 +139,11 @@ export default function HasilShort() {
                   Tampilkan Lebih Banyak
                 </button>
               </div>
-            ) : null}
+            ) : (
+              <p role="status" className="py-4 text-center text-xs font-medium text-[#526470]">
+                Tidak ada lagi produk yang ingin ditampilkan.
+              </p>
+            )}
           </>
         ) : (
           <div className="flex flex-col items-center justify-center py-10 px-4 text-center space-y-2">
