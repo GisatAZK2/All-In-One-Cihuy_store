@@ -1,4 +1,4 @@
-import type { SeederModule } from './types';
+import { wasInserted, type SeederModule } from './types';
 
 const DEFAULT_FLAGS = [
   { key: 'maintenance_mode', value: 'false' },
@@ -9,9 +9,18 @@ const DEFAULT_FLAGS = [
 
 export const systemFlagsSeeder: SeederModule = {
   name: '002_system_flags',
-  async run({ pool, supabase }) {
+  async run({ pool, knex, supabase }) {
     let inserted = 0;
     let skipped = 0;
+
+    if (knex) {
+      for (const flag of DEFAULT_FLAGS) {
+        const result = await knex('system_flags').insert(flag).onConflict('key').ignore();
+        if (wasInserted(result)) inserted += 1;
+        else skipped += 1;
+      }
+      return { inserted, skipped };
+    }
 
     if (pool) {
       for (const flag of DEFAULT_FLAGS) {

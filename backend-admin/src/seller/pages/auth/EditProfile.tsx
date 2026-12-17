@@ -1,6 +1,6 @@
 
 import { Link, useNavigate } from 'react-router-dom';
-import { Camera, Edit, Loader2, Save, X } from 'lucide-react';
+import { Camera, Edit, Eye, EyeOff, Loader2, Save, X } from 'lucide-react';
 
 // Components and hooks
 import Select from 'react-select';
@@ -27,6 +27,7 @@ const EditProfile = () => {
     theme,
     language,
     showPin,
+    togglePinVisibility,
     fileInputRef,
     pinInputRef,
     setFormData,
@@ -513,9 +514,18 @@ const EditProfile = () => {
                             value={formData.pin}
                             disabled={true}
                             onClick={handlePinNavigation}
-                            className={`block w-full px-4 py-2 border rounded-lg cursor-pointer ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-gray-100' : 'border-gray-300 text-gray-900 disabled:bg-gray-100'}`}
+                            className={`block w-full px-4 py-2 pr-20 border rounded-lg cursor-pointer ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-gray-100' : 'border-gray-300 text-gray-900 disabled:bg-gray-100'}`}
                             placeholder={translations[language].pinPlaceholder}
                           />
+                          <button
+                            type="button"
+                            onClick={togglePinVisibility}
+                            className={`absolute inset-y-0 right-10 flex items-center px-2 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}
+                            aria-label={showPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                            aria-pressed={showPin}
+                          >
+                            {showPin ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                          </button>
                           <button
                             type="button"
                             onClick={handlePinNavigation}

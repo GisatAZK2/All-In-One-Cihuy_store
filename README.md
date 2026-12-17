@@ -14,7 +14,7 @@
     <img src="https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black" alt="React 19" />
     <img src="https://img.shields.io/badge/vite-6-646CFF?logo=vite&logoColor=white" alt="Vite 6" />
     <img src="https://img.shields.io/badge/express-5-000000?logo=express&logoColor=white" alt="Express 5" />
-    <img src="https://img.shields.io/badge/supabase-postgresql-3ECF8E?logo=supabase&logoColor=white" alt="Supabase PostgreSQL" />
+    <img src="https://img.shields.io/badge/database-MySQL-4479A1?logo=mysql&logoColor=white" alt="MySQL database" />
   </p>
 </div>
 
@@ -71,13 +71,19 @@ Each package only stores the variables it needs (browser secrets are never place
 
 | File | Scope | Key Variables |
 | :--- | :--- | :--- |
-| `backend-admin/.env` | Server API + Admin/Seller UI | `PORT=4000`, `JWT_SECRET`, `WITHDRAW_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_KEY`, `XENDIT_SECRET_KEY` |
+| `backend-admin/.env` | Server API + Admin/Seller UI | `PORT=4000`, `DB_PROVIDER=mysql`, MySQL `DATABASE_URL`, `JWT_SECRET`, `WITHDRAW_SECRET`, `SUPABASE_URL`/storage keys, `GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_KEY`, `XENDIT_SECRET_KEY` |
 | `client-user/.env` | Public browser variables only (`VITE_*`) | `VITE_BACKEND_URL=http://localhost:4000`, `VITE_API_KEY`, `VITE_GOOGLE_CLIENT_ID`, `VITE_RECAPTCHA_SITE_KEY` |
-| `database/.env` | Migrations & seeders only | `DATABASE_URL` (Supabase PostgreSQL URI), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, optional `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` |
+| `database/.env` | Migrations & seeders only | `DB_PROVIDER=mysql`, MySQL `DATABASE_URL`, optional `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` |
+
+### File storage
+
+When `DB_PROVIDER` is `mysql`, `postgres`/`postgresql`, or `sqlite`, uploaded files are stored on the backend host. By default, public files go to `storage/public/<bucket>/` and are served from `/uploads/<bucket>/...`; private files go to `storage/private/<bucket>/`. The `kyc` bucket is private by default and its URLs require an authenticated admin session. Supabase mode continues to use Supabase Storage.
+
+Set `STORAGE_PUBLIC_DIR` and `STORAGE_PRIVATE_DIR` in `backend-admin/.env` to move either directory (relative paths use the project root; absolute paths are accepted). For example, to store public assets directly in the root `public` folder, set `STORAGE_PUBLIC_DIR=public/uploads`. To expose the default public storage directory through a root `public` symlink, set `STORAGE_PUBLIC_SYMLINK=public/storage`; the backend creates that symlink only when the path does not already exist. Private storage should stay outside any web server's public document root. `STORAGE_PRIVATE_BUCKETS` is a comma-separated list and defaults to `kyc`.
 
 > **Google OAuth Note:** Add `http://localhost:5173` (and `http://localhost:4000` for Admin/Seller Google Login) under **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client ID → Authorized JavaScript origins**.
 
-### 3. Run database migrations & seeders to Supabase
+### 3. Run MySQL database migrations & seeders
 
 ```bash
 node setup.mjs --db

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { FaEnvelope, FaEye, FaEyeSlash, FaKey, FaLock, FaSpinner, FaUser } from 'react-icons/fa';
+import { FaEnvelope, FaEye, FaEyeSlash, FaLock, FaSpinner, FaUser } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import RequiredPass from '../../Ui/RequiredPass';
 import AuthGoogle from './AuthGoogle';
@@ -15,6 +15,8 @@ const Register = () => {
     isLoading,
     showPassword,
     setShowPassword,
+    showConfirmPassword,
+    setShowConfirmPassword,
     alertConfig,
     setAlertConfig,
     passwordStrength,
@@ -182,6 +184,8 @@ const Register = () => {
               className="absolute inset-y-0 right-0 pr-3 flex items-center"
               onClick={() => setShowPassword(!showPassword)}
               disabled={isLoading}
+              aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+              aria-pressed={showPassword}
             >
               {showPassword ? <FaEyeSlash className="text-gray-400" aria-hidden="true" /> : <FaEye className="text-gray-400" aria-hidden="true" />}
             </button>
@@ -195,53 +199,34 @@ const Register = () => {
               <FaLock className="text-gray-400" aria-hidden="true" />
             </div>
             <input
-              className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
+              className="w-full pl-10 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
               placeholder="Konfirmasi Kata Sandi"
-              type={showPassword ? 'text' : 'password'}
+              type={showConfirmPassword ? 'text' : 'password'}
               name="confirmPassword"
               value={formData.confirmPassword}
               onChange={handleChange}
               required
               disabled={isLoading}
             />
-          </div>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">PIN (Opsional, 4-6 digit)</label>
-          <div className="relative input-icon">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <FaKey className="text-gray-400" aria-hidden="true" />
-            </div>
-            <input
-              className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
-              placeholder="Masukkan PIN (4-6 digit)"
-              type="text"
-              name="pin"
-              value={formData.pin}
-              onChange={handleChange}
-              maxLength={6}
-              pattern="\d{4,6}"
+            <button
+              type="button"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               disabled={isLoading}
-            />
+              aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+              aria-pressed={showConfirmPassword}
+            >
+              {showConfirmPassword ? <FaEyeSlash className="text-gray-400" aria-hidden="true" /> : <FaEye className="text-gray-400" aria-hidden="true" />}
+            </button>
           </div>
-        </div>
-        <div className="flex items-center">
-          <input
-            type="checkbox"
-            className="h-4 w-4 text-yellow-500 focus:ring-yellow-400 border-gray-300 rounded"
-            checked={showPassword}
-            onChange={() => setShowPassword(!showPassword)}
-            disabled={isLoading}
-          />
-          <span className="ml-2 text-sm text-gray-600">Tampilkan kata sandi dan PIN</span>
         </div>
         <motion.button
           className="w-full bg-[#F47321] hover:bg-[#D96218] text-white font-bold py-3 rounded-[8px] transition-colors disabled:opacity-50 cursor-pointer"
           type="submit"
           variants={buttonVariants}
-          whileHover={!isLoading && passwordStrength.score === 4 ? 'hover' : {}}
-          whileTap={!isLoading && passwordStrength.score === 4 ? 'tap' : {}}
-          disabled={isLoading || passwordStrength.score < 4}
+          whileHover={!isLoading ? 'hover' : {}}
+          whileTap={!isLoading ? 'tap' : {}}
+          disabled={isLoading}
         >
           {isLoading ? (
             <span className="flex items-center justify-center">

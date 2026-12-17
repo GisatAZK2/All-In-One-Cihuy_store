@@ -11,7 +11,10 @@ const repoRoot = path.resolve(packageRoot, '..');
 // Load local backend-admin/.env first, fallback to repo root .env if present.
 for (const envPath of [path.join(packageRoot, '.env'), path.join(repoRoot, '.env')]) {
   if (fs.existsSync(envPath)) {
-    dotenv.config({ path: envPath });
+    const values = dotenv.parse(fs.readFileSync(envPath));
+    for (const [key, value] of Object.entries(values)) {
+      if (!process.env[key]) process.env[key] = value;
+    }
   }
 }
 

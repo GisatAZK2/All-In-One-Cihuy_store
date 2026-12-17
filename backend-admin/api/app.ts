@@ -10,7 +10,7 @@ import type {} from './types/express';
 
 const { isDatabaseConfigured, isSqlProvider } = require('./database/provider');
 const { ensureSchema } = require('./database/schema');
-const { UPLOADS_ROOT } = require('./services/storageService');
+const { UPLOADS_ROOT, privateStorageHandler } = require('./services/storageService');
 const UserModel = require('./models/UserModel');
 const SellerModel = require('./models/SellerModel');
 const {
@@ -157,8 +157,14 @@ app.get('/health', (_req: Request, res: Response) => {
   });
 });
 
-// === Local Upload Fallback Static Assets ===
-app.use('/uploads', express.static(UPLOADS_ROOT));
+// === Local Storage ===
+app.use('/storage/private', privateStorageHandler);
+app.use('/uploads', (_req: Request, res: Response, next: NextFunction) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Content-Security-Policy', "default-src 'none'; sandbox");
+  next();
+});
+app.use('/uploads', express.static(UPLOADS_ROOT, { dotfiles: 'deny', index: false, fallthrough: true }));
 
 // === Favicon ===
 app.get('/favicon.ico', (_req: Request, res: Response) => {

@@ -6,7 +6,7 @@
  * Usage:
  *   node setup.mjs            Install dependencies & prepare .env files for all 3 folders
  *   node setup.mjs --dev      Ensure setup, then start backend-admin & client-user together
- *   node setup.mjs --db       Run Supabase/PostgreSQL migrations & seeders (database/)
+ *   node setup.mjs --db       Run MySQL migrations & seeders (database/)
  *   node setup.mjs --test     Run typecheck & tests across database, backend-admin, client-user
  *   node setup.mjs --build    Run production builds for backend-admin & client-user
  *   node setup.mjs --help     Show this help message
@@ -115,7 +115,7 @@ function runBuilds() {
 }
 
 function runDbSetup() {
-  runSync(NPM_CMD, ['run', 'setup'], path.join(__dirname, 'database'), 'Menjalankan migrasi & seeder database ke Supabase');
+  runSync(NPM_CMD, ['run', 'setup'], path.join(__dirname, 'database'), 'Menjalankan migrasi & seeder database MySQL');
   ok('Migrasi & seeder database selesai!');
 }
 
@@ -200,7 +200,7 @@ Cara pakai (Windows / Linux / macOS):
   ${C.cyan}node setup.mjs${C.reset}              Setup .env & install dependencies di semua folder
   ${C.cyan}node setup.mjs --force${C.reset}      Install ulang dependencies di semua folder
   ${C.cyan}node setup.mjs --dev${C.reset}        Jalankan client-user (5173) & backend-admin (4000)
-  ${C.cyan}node setup.mjs --db${C.reset}         Jalankan migrasi SQL & seeder ke Supabase
+  ${C.cyan}node setup.mjs --db${C.reset}         Jalankan migrasi SQL & seeder MySQL
   ${C.cyan}node setup.mjs --test${C.reset}       Jalankan typecheck & semua test
   ${C.cyan}node setup.mjs --build${C.reset}      Jalankan production build
   ${C.cyan}node setup.mjs --help${C.reset}       Tampilkan bantuan ini

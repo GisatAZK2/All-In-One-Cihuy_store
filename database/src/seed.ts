@@ -1,4 +1,5 @@
 import { getDatabaseEnv } from './config/env';
+import { closeDatabase, getDatabase } from './lib/database';
 import { closePgPool, getPgPool } from './lib/postgres';
 import { getSupabaseAdmin } from './lib/supabase';
 import { categoriesSeeder } from '../seeds/001_categories.seed';
@@ -21,26 +22,28 @@ export const SEEDERS: SeederModule[] = [
 export async function runSeeders(): Promise<{
   totalInserted: number;
   totalSkipped: number;
-  transport: 'postgres' | 'supabase-rest';
+  transport: 'postgres' | 'mysql' | 'sqlite' | 'supabase-rest';
 }> {
   const env = getDatabaseEnv();
-  const pool = env.databaseUrl ? getPgPool() : null;
-  const supabase = getSupabaseAdmin();
+  const sqlUrl = Boolean(env.databaseUrl);
+  const pool = sqlUrl && ['postgres', 'supabase'].includes(env.provider) ? getPgPool() : null;
+  const knex = ['mysql', 'sqlite'].includes(env.provider) ? getDatabase() : null;
+  const supabase = env.provider === 'supabase' && !pool ? getSupabaseAdmin() : null;
 
-  if (!pool && !supabase) {
+  if (!pool && !knex && !supabase) {
     throw new Error(
-      'Cannot run seeders: set DATABASE_URL (PostgreSQL) or SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in root .env.'
+      'Cannot run seeders: configure DATABASE_URL for PostgreSQL/MySQL, DB_PROVIDER=sqlite, or Supabase REST credentials.'
     );
   }
 
-  const transport = pool ? 'postgres' : 'supabase-rest';
+  const transport = pool ? 'postgres' : knex ? env.provider as 'mysql' | 'sqlite' : 'supabase-rest';
   console.log(`[seed] Running ${SEEDERS.length} seeders via ${transport}...`);
 
   let totalInserted = 0;
   let totalSkipped = 0;
 
   for (const seeder of SEEDERS) {
-    const { inserted, skipped } = await seeder.run({ pool, supabase, env });
+    const { inserted, skipped } = await seeder.run({ pool, knex, supabase, env });
     totalInserted += inserted;
     totalSkipped += skipped;
     console.log(`[seed] ${seeder.name}: inserted=${inserted}, skipped=${skipped}`);
@@ -60,6 +63,9 @@ if (require.main === module) {
       console.error(`[seed] Error: ${error instanceof Error ? error.message : String(error)}`);
       process.exitCode = 1;
     })
-    .finally(() => closePgPool());
+    .finally(async () => {
+      await closePgPool();
+      await closeDatabase();
+    });
 }
 

@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { closePgPool, getPgPool } from './lib/postgres';
+import type { Knex } from 'knex';
+import { getDatabaseEnv } from './config/env';
+import { closeDatabase, getDatabase } from './lib/database';
 
 export const MIGRATIONS_DIR = path.resolve(__dirname, '..', 'migrations');
 
@@ -30,55 +32,61 @@ export function loadMigrationFiles(): MigrationFile[] {
 }
 
 export async function runMigrations(): Promise<{ applied: string[]; skipped: string[] }> {
-  const pool = getPgPool();
+  const db = getDatabase();
+  const env = getDatabaseEnv();
+  const provider = env.provider === 'supabase' ? 'postgres' : env.provider;
   const files = loadMigrationFiles();
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS _migrations (
-      id SERIAL PRIMARY KEY,
-      name VARCHAR(255) NOT NULL UNIQUE,
-      checksum VARCHAR(64) NOT NULL,
-      executed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-  `);
+  if (!(await db.schema.hasTable('_migrations'))) {
+    await db.schema.createTable('_migrations', (table) => {
+      table.increments('id').primary();
+      table.string('name', 255).notNullable().unique();
+      table.string('checksum', 64).notNullable();
+      table.timestamp('executed_at').notNullable().defaultTo(db.fn.now());
+    });
+  }
 
-  const existingResult = await pool.query<{ name: string; checksum: string }>(
-    'SELECT name, checksum FROM _migrations ORDER BY name ASC'
-  );
-  const existingMap = new Map(existingResult.rows.map((row) => [row.name, row.checksum]));
+  const existingRows = await db('_migrations').select('name', 'checksum').orderBy('name', 'asc');
+  const existingMap = new Map<string, string>(existingRows.map((row: { name: string; checksum: string }) => [row.name, row.checksum]));
 
   const applied: string[] = [];
   const skipped: string[] = [];
+
+  const pending = files.filter((migration) => !existingMap.has(migration.name));
+
+  // The checked-in SQL is the PostgreSQL source of truth. The backend's Knex schema
+  // builder carries the same table set for SQLite/MySQL and is idempotent.
+  if (pending.length && provider !== 'postgres') {
+    const { ensureSchema } = require('../../backend-admin/api/database/schema') as {
+      ensureSchema: (connection: Knex) => Promise<void>;
+    };
+    await ensureSchema(db);
+  }
 
   for (const migration of files) {
     const previousChecksum = existingMap.get(migration.name);
     if (previousChecksum) {
       if (previousChecksum !== migration.checksum) {
-        console.warn(
-          `[migrate] Warning: checksum changed for already-applied migration "${migration.name}". Skipping.`
-        );
+        throw new Error(`Checksum mismatch for applied migration "${migration.name}". Add a new migration instead of editing it.`);
       }
       skipped.push(migration.name);
       continue;
     }
 
-    const client = await pool.connect();
     try {
-      await client.query('BEGIN');
-      await client.query(migration.sql);
-      await client.query('INSERT INTO _migrations (name, checksum) VALUES ($1, $2)', [
-        migration.name,
-        migration.checksum,
-      ]);
-      await client.query('COMMIT');
+      if (provider === 'postgres') {
+        await db.transaction(async (transaction) => {
+          await transaction.raw(migration.sql);
+          await transaction('_migrations').insert({ name: migration.name, checksum: migration.checksum });
+        });
+      } else {
+        await db('_migrations').insert({ name: migration.name, checksum: migration.checksum });
+      }
       applied.push(migration.name);
       console.log(`[migrate] Applied: ${migration.name}`);
     } catch (error) {
-      await client.query('ROLLBACK');
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(`Migration "${migration.name}" failed: ${message}`);
-    } finally {
-      client.release();
     }
   }
 
@@ -96,6 +104,6 @@ if (require.main === module) {
       console.error(`[migrate] Error: ${error instanceof Error ? error.message : String(error)}`);
       process.exitCode = 1;
     })
-    .finally(() => closePgPool());
+    .finally(() => closeDatabase());
 }
 

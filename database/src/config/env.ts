@@ -12,12 +12,17 @@ for (const envPath of [
   path.join(repoRoot, '.env'),
 ]) {
   if (fs.existsSync(envPath)) {
-    dotenv.config({ path: envPath });
+    const values = dotenv.parse(fs.readFileSync(envPath));
+    for (const [key, value] of Object.entries(values)) {
+      if (!process.env[key]) process.env[key] = value;
+    }
   }
 }
 
 export interface DatabaseEnv {
+  provider: 'postgres' | 'mysql' | 'sqlite' | 'supabase';
   databaseUrl: string;
+  sqliteDatabasePath: string;
   supabaseUrl: string;
   supabaseServiceRoleKey: string;
   dbPoolMax: number;
@@ -27,8 +32,20 @@ export interface DatabaseEnv {
 }
 
 export function getDatabaseEnv(): DatabaseEnv {
+  const configuredProvider = (process.env.DB_PROVIDER || 'mysql').trim().toLowerCase();
+  const provider = configuredProvider === 'postgresql' ? 'postgres' : configuredProvider;
+  if (!['postgres', 'mysql', 'sqlite', 'supabase'].includes(provider)) {
+    throw new Error(`Unsupported DB_PROVIDER "${configuredProvider}". Choose postgres, mysql, sqlite, or supabase.`);
+  }
+
   return {
-    databaseUrl: (process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || '').trim(),
+    provider: provider as DatabaseEnv['provider'],
+    databaseUrl: (
+      provider === 'mysql'
+        ? process.env.DATABASE_URL || ''
+        : process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || ''
+    ).trim(),
+    sqliteDatabasePath: (process.env.SQLITE_DATABASE_PATH || './data/cihuy.sqlite').trim(),
     supabaseUrl: (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim(),
     supabaseServiceRoleKey: (
       process.env.SUPABASE_SERVICE_ROLE_KEY ||

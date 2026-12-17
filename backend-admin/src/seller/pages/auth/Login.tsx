@@ -114,17 +114,7 @@ const Login = () => {
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between pt-1">
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#526470] cursor-pointer">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-[#F47321] border-[#DDE5EA] rounded"
-              checked={showPassword}
-              onChange={() => setShowPassword(!showPassword)}
-              disabled={isLoading || !isCaptchaValid}
-            />
-            <span>Tampilkan kata sandi</span>
-          </label>
+        <div className="flex items-center justify-end pt-1">
           <Link to="/forgot-password" className="text-xs font-semibold text-[#F47321] hover:underline">
             Lupa password?
           </Link>

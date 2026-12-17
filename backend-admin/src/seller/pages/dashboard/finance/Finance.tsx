@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Wallet, Lock, CreditCard, DollarSign, X, Eye, Download, FileSpreadsheet } from 'lucide-react';
 import { showSuccess, showError, showConfirm } from '../../../ui/SwetAlert';
 import { translations } from '../../../translations/FinanceTranslate';
+import PasswordInput from '@/components/PasswordInput';
 import {
   handlePinSubmit,
   handleRequestPin,
@@ -321,9 +322,9 @@ const Finance = () => {
             <label htmlFor="oldPin" className={enterpriseLabelClass}>
               {translations[currentLanguage].oldPin}
             </label>
-            <input
+            <PasswordInput
               id="oldPin"
-              type="password"
+              fieldLabel="PIN"
               value={oldPin}
               onChange={(e) => {
                 setOldPin(e.target.value);
@@ -342,9 +343,9 @@ const Finance = () => {
             <label htmlFor="pin" className={enterpriseLabelClass}>
               {translations[currentLanguage].newPin}
             </label>
-            <input
+            <PasswordInput
               id="pin"
-              type="password"
+              fieldLabel="PIN"
               value={pin}
               onChange={(e) => {
                 setPin(e.target.value);
@@ -507,9 +508,9 @@ const Finance = () => {
             <label htmlFor="pin-withdraw" className={enterpriseLabelClass}>
               {translations[currentLanguage].pin}
             </label>
-            <input
+            <PasswordInput
               id="pin-withdraw"
-              type="password"
+              fieldLabel="PIN"
               name="pin"
               value={withdrawForm.pin}
               onChange={handleInputChange}

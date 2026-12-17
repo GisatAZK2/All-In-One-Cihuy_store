@@ -93,7 +93,8 @@ class FinanceModel {
       getKnex(),
       'user_balances',
       { user_id: userId, ...values, updated_at: toDbTimestamp(new Date()) },
-      'user_id'
+      'user_id',
+      'id'
     );
   }
 
@@ -301,7 +302,8 @@ class FinanceModel {
       getKnex(),
       'seller_balances',
       { seller_id: sellerId, ...values, updated_at: toDbTimestamp(new Date()) },
-      'seller_id'
+      'seller_id',
+      'id'
     );
   }
 

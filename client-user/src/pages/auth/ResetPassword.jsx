@@ -17,6 +17,8 @@ const ResetPassword = () => {
     isLoading,
     showPassword,
     setShowPassword,
+    showConfirmPassword,
+    setShowConfirmPassword,
     passwordStrength,
     setPasswordStrength,
     handleSubmit,
@@ -86,6 +88,8 @@ const ResetPassword = () => {
               className="absolute inset-y-0 right-0 pr-3 flex items-center"
               onClick={() => setShowPassword(!showPassword)}
               disabled={isLoading}
+              aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+              aria-pressed={showPassword}
             >
               {showPassword ? <FaEyeSlash className="text-gray-400" aria-hidden="true" /> : <FaEye className="text-gray-400" aria-hidden="true" />}
             </button>
@@ -101,34 +105,33 @@ const ResetPassword = () => {
               <FaLock className="text-gray-400" aria-hidden="true" />
             </div>
             <input
-              className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
+              className="w-full pl-10 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
               placeholder="Konfirmasi Kata Sandi"
-              type={showPassword ? 'text' : 'password'}
+              type={showConfirmPassword ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               disabled={isLoading}
             />
+            <button
+              type="button"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              disabled={isLoading}
+              aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+              aria-pressed={showConfirmPassword}
+            >
+              {showConfirmPassword ? <FaEyeSlash className="text-gray-400" aria-hidden="true" /> : <FaEye className="text-gray-400" aria-hidden="true" />}
+            </button>
           </div>
-        </div>
-        {/* Show password checkbox */}
-        <div className="flex items-center">
-          <input
-            type="checkbox"
-            className="h-4 w-4 text-yellow-500 focus:ring-yellow-400 border-gray-300 rounded"
-            checked={showPassword}
-            onChange={() => setShowPassword(!showPassword)}
-            disabled={isLoading}
-          />
-          <span className="ml-2 text-sm text-gray-600">Tampilkan kata sandi</span>
         </div>
         {/* Submit button */}
         <motion.button
           className="w-full bg-[#F47321] hover:bg-[#D96218] text-white font-bold py-3 rounded-[8px] transition-colors disabled:opacity-50 cursor-pointer"
           type="submit"
           variants={buttonVariants}
-          whileHover={!isLoading && passwordStrength.score === 4 ? 'hover' : {}}
-          whileTap={!isLoading && passwordStrength.score === 4 ? 'tap' : {}}
-          disabled={isLoading || passwordStrength.score < 4}
+          whileHover={!isLoading ? 'hover' : {}}
+          whileTap={!isLoading ? 'tap' : {}}
+          disabled={isLoading}
         >
           {isLoading ? (
             <span className="flex items-center justify-center">

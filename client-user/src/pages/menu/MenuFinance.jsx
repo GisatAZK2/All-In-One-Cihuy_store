@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 import { Wallet, Lock, X, Eye } from 'lucide-react';
+import PasswordInput from '../../Ui/PasswordInput';
 import { useMenuFinance } from '../../hooks/Menu/useMenuFinance';
 
 const MenuFinance = ({ title = 'KEUANGAN' }) => {
@@ -157,9 +158,9 @@ const MenuFinance = ({ title = 'KEUANGAN' }) => {
                   </label>
                   <div className="relative mt-1">
                     <Lock size={20} className="absolute left-3 top-2.5 text-gray-500" />
-                    <input
+                    <PasswordInput
                       id="oldPin"
-                      type="password"
+                      fieldLabel="PIN"
                       name="oldPin"
                       value={pinData.oldPin}
                       onChange={handlePinInputChange}
@@ -179,9 +180,9 @@ const MenuFinance = ({ title = 'KEUANGAN' }) => {
                 </label>
                 <div className="relative mt-1">
                   <Lock size={20} className="absolute left-3 top-2.5 text-gray-500" />
-                  <input
+                  <PasswordInput
                     id="newPin"
-                    type="password"
+                    fieldLabel="PIN"
                     name="newPin"
                     value={pinData.newPin}
                     onChange={handlePinInputChange}

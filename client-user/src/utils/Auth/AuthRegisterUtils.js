@@ -1,7 +1,7 @@
 import { register } from '../../api/AuthGet';
 
 // Validate registration form inputs
-const validateForm = ({ username, email, password, confirmPassword, passwordStrength, setError }) => {
+const validateForm = ({ username, email, password, confirmPassword, setError }) => {
   if (!username.trim()) {
     setError('Nama pengguna tidak boleh kosong.');
     return false;
@@ -14,8 +14,8 @@ const validateForm = ({ username, email, password, confirmPassword, passwordStre
     setError('Kata sandi dan konfirmasi kata sandi tidak cocok.');
     return false;
   }
-  if (passwordStrength.score < 4) {
-    setError('Kata sandi harus kuat (hijau) untuk melanjutkan.');
+  if (!password) {
+    setError('Kata sandi wajib diisi.');
     return false;
   }
   return true;
@@ -25,7 +25,6 @@ const validateForm = ({ username, email, password, confirmPassword, passwordStre
 const handleRegister = async ({
   e,
   formData,
-  passwordStrength,
   setError,
   setIsLoading,
   setAlertConfig,
@@ -35,7 +34,7 @@ const handleRegister = async ({
   setError('');
 
   // Validate form before proceeding
-  if (!validateForm({ ...formData, passwordStrength, setError })) return;
+  if (!validateForm({ ...formData, setError })) return;
 
   setIsLoading(true);
 
@@ -45,14 +44,9 @@ const handleRegister = async ({
     formDataToSend.append('email', formData.email);
     formDataToSend.append('username', formData.username);
     formDataToSend.append('password', formData.password);
-    if (formData.pin) {
-      formDataToSend.append('pin', formData.pin); // PIN is optional
-    }
     if (formData.avatar) {
       formDataToSend.append('avatar', formData.avatar);
     }
-
-    console.log('FormData entries:', [...formDataToSend.entries()]);
 
     // Perform registration API call
     const response = await register(formDataToSend);

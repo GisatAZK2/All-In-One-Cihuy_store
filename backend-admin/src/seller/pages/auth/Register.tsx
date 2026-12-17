@@ -180,7 +180,6 @@ const RegisterSeller = () => {
                   setIsLoading,
                   validateForm,
                   navigate,
-                  passwordStrength,
                   setFieldErrors,
                 })
               }

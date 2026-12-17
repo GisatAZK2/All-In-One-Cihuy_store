@@ -19,15 +19,6 @@ export const handleInputChange = (e, { setFormData, setFieldErrors, formData }) 
     setFieldErrors((prev) => ({ ...prev, phone: 'Nomor telepon harus berupa angka dan antara 10-13 digit.' }));
   } else if (name === 'password' && value && value.length < 8) {
     setFieldErrors((prev) => ({ ...prev, password: 'Kata sandi harus minimal 8 karakter.' }));
-  } else if (
-    name === 'password' &&
-    value &&
-    !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(value)
-  ) {
-    setFieldErrors((prev) => ({
-      ...prev,
-      password: 'Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan karakter khusus.',
-    }));
   } else if (name === 'confirmPassword' && value !== formData.password) {
     setFieldErrors((prev) => ({ ...prev, confirmPassword: 'Kata sandi dan konfirmasi kata sandi tidak cocok.' }));
   } else if (name === 'name' && !value.trim()) {
@@ -189,7 +180,7 @@ export const getLocationAndAddress = ({ setFormData, setError, setLocationLoadin
   });
 };
 
-export const validateForm = (formData, setError, passwordStrength) => {
+export const validateForm = (formData, setError) => {
   let isValid = true;
   const newErrors: Record<string, any> = {};
 
@@ -276,19 +267,9 @@ export const validateForm = (formData, setError, passwordStrength) => {
     newErrors.password = 'Kata sandi harus minimal 8 karakter.';
     isValid = false;
   }
-  if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(formData.password)) {
-    setError('Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan karakter khusus.');
-    newErrors.password = 'Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan karakter khusus.';
-    isValid = false;
-  }
   if (formData.password !== formData.confirmPassword) {
     setError('Kata sandi dan konfirmasi kata sandi tidak cocok.');
     newErrors.confirmPassword = 'Kata sandi dan konfirmasi kata sandi tidak cocok.';
-    isValid = false;
-  }
-  if (passwordStrength.score < 2) {
-    setError('Kata sandi terlalu lemah. Gunakan kata sandi yang lebih kuat.');
-    newErrors.password = 'Kata sandi terlalu lemah. Gunakan kata sandi yang lebih kuat.';
     isValid = false;
   }
   if (!formData.pin || !/^\d{4,6}$/.test(formData.pin)) {
@@ -315,10 +296,10 @@ export const validateForm = (formData, setError, passwordStrength) => {
   return { isValid, errors: newErrors };
 };
 
-export const handleSubmit = async (e, { formData, setAlertConfig, setError, setIsLoading, validateForm, navigate, passwordStrength, setFieldErrors }) => {
+export const handleSubmit = async (e, { formData, setAlertConfig, setError, setIsLoading, validateForm, navigate, setFieldErrors }) => {
   e.preventDefault();
 
-  const { isValid, errors } = validateForm(formData, setError, passwordStrength);
+  const { isValid, errors } = validateForm(formData, setError);
   if (!isValid) {
     setFieldErrors(errors);
     showError('Validasi Gagal', setError.__lastError || 'Silakan periksa kembali semua field yang diisi.');

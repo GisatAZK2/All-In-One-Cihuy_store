@@ -25,6 +25,7 @@ export const useResetPassword = () => {
 
   // State for password visibility
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // State for password strength
   const [passwordStrength, setPasswordStrength] = useState({ score: 0, feedback: 'Masukkan kata sandi' });
@@ -41,16 +42,18 @@ export const useResetPassword = () => {
     setIsLoading,
     showPassword,
     setShowPassword,
+    showConfirmPassword,
+    setShowConfirmPassword,
     passwordStrength,
     setPasswordStrength,
-    validateForm: ({ newPassword, confirmPassword, passwordStrength }) =>
-      validateForm({ newPassword, confirmPassword, passwordStrength, setError }),
+    validateForm: ({ newPassword, confirmPassword }) =>
+      validateForm({ newPassword, confirmPassword, setError }),
     handleSubmit: (e) =>
       handleSubmit({
         e,
         email,
         newPassword,
-        passwordStrength,
+        confirmPassword,
         setError,
         setIsLoading,
         navigate,

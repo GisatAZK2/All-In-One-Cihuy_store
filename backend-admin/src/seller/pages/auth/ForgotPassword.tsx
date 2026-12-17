@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { FaEnvelope, FaLock, FaSpinner } from 'react-icons/fa';
 import { resetPassword } from '../../api/AuthGet';
 import FormAuth from '../../ui/FormAuth';
+import PasswordInput from '@/components/PasswordInput';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -165,10 +166,9 @@ const ForgotPassword = () => {
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <FaLock className="text-gray-400" aria-hidden="true" />
             </div>
-            <input
+            <PasswordInput
               className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
               placeholder="Masukkan Kata Sandi Baru"
-              type="password"
               name="newPassword"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -183,10 +183,9 @@ const ForgotPassword = () => {
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <FaLock className="text-gray-400" aria-hidden="true" />
             </div>
-            <input
+            <PasswordInput
               className="w-full pl-10 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
               placeholder="Konfirmasi Kata Sandi"
-              type="password"
               name="confirmPassword"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

@@ -411,50 +411,49 @@ async function updateSeller(req, res) {
 
 async function loginGoogle(req, res) {
   const { id_token } = req.body;
-  if (!id_token) return res.status(400).json({ error: 'ID token Google tidak ditemukan.' });
+  if (typeof id_token !== 'string' || !id_token) {
+    return res.status(400).json({ error: 'ID token Google tidak ditemukan.' });
+  }
 
   try {
+    const clientId = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (!clientId) return res.status(503).json({ error: 'Google OAuth belum dikonfigurasi.' });
     const ticket = await googleClient.verifyIdToken({
       idToken: id_token,
-      audience: process.env.GOOGLE_CLIENT_ID,
+      audience: clientId,
     });
     const payload = ticket.getPayload();
-    const email = payload.email;
+    if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+      return res.status(401).json({ error: 'Token Google tidak memiliki email terverifikasi.' });
+    }
+    const email = payload.email.toLowerCase();
     const googleAvatar = payload.picture || null;
 
-    const user = await UserModel.findByEmail(email);
+    let user = await UserModel.findByGoogleId(payload.sub);
+    if (user && String(user.email).toLowerCase() !== email) {
+      return res.status(401).json({ error: 'Identitas Google tidak cocok dengan akun.' });
+    }
+    user ||= await UserModel.findByEmail(email);
     if (!user) {
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-      await UserModel.create({
+      user = await UserModel.create({
         email,
         username: email.split('@')[0],
         password: null,
-        otp_code: otp,
-        otp_expires_at: expiresAt,
-        verified: false,
+        google_id: payload.sub,
+        otp_code: null,
+        otp_expires_at: null,
+        verified: true,
         avatar: googleAvatar,
       });
-      await sendOtp(email, otp);
-      return res.status(201).json({
-        success: true,
-        step: 'verify_otp',
-        message: 'User baru dibuat. OTP dikirim ke email.',
-        email,
-        avatar: googleAvatar,
-      });
-    }
-
-    if (!user.verified) {
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-      await UserModel.updateByEmail(email, { otp_code: otp, otp_expires_at: expiresAt });
-      await sendOtp(email, otp);
-      return res.json({
-        success: true,
-        step: 'verify_otp',
-        message: 'OTP dikirim ulang. Silakan verifikasi.',
-        email,
+    } else {
+      if (user.google_id && user.google_id !== payload.sub) {
+        return res.status(409).json({ error: 'Email ini sudah terhubung ke akun Google lain.' });
+      }
+      user = await UserModel.updateByEmail(email, {
+        google_id: payload.sub,
+        verified: true,
+        otp_code: null,
+        otp_expires_at: null,
         avatar: user.avatar || googleAvatar,
       });
     }

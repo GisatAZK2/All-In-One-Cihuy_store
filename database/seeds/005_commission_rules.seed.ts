@@ -1,4 +1,4 @@
-import type { SeederModule } from './types';
+import { wasInserted, type SeederModule } from './types';
 
 const DEFAULT_COMMISSION_RULES = [
   {
@@ -29,9 +29,18 @@ const DEFAULT_COMMISSION_RULES = [
 
 export const commissionRulesSeeder: SeederModule = {
   name: '005_commission_rules',
-  async run({ pool, supabase }) {
+  async run({ pool, knex, supabase }) {
     let inserted = 0;
     let skipped = 0;
+
+    if (knex) {
+      for (const rule of DEFAULT_COMMISSION_RULES) {
+        const result = await knex('platform_commission_rules').insert(rule).onConflict('id').ignore();
+        if (wasInserted(result)) inserted += 1;
+        else skipped += 1;
+      }
+      return { inserted, skipped };
+    }
 
     if (pool) {
       for (const rule of DEFAULT_COMMISSION_RULES) {

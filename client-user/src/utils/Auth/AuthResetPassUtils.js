@@ -6,7 +6,7 @@ import withReactContent from 'sweetalert2-react-content';
 const MySwal = withReactContent(Swal);
 
 // Validate password reset form inputs
-const validateForm = ({ newPassword, confirmPassword, passwordStrength, setError }) => {
+const validateForm = ({ newPassword, confirmPassword, setError }) => {
   if (!newPassword || !confirmPassword) {
     setError('Masukkan kata sandi baru dan konfirmasi kata sandi.');
     MySwal.fire({
@@ -27,26 +27,16 @@ const validateForm = ({ newPassword, confirmPassword, passwordStrength, setError
     });
     return false;
   }
-  if (passwordStrength.score < 4) {
-    setError('Kata sandi harus kuat (hijau) untuk melanjutkan.');
-    MySwal.fire({
-      icon: 'warning',
-      title: 'Peringatan',
-      text: 'Kata sandi harus kuat (hijau) untuk melanjutkan.',
-      confirmButtonText: 'OK',
-    });
-    return false;
-  }
   return true;
 };
 
 // Handle password reset submission
-const handleSubmit = async ({ e, email, newPassword, passwordStrength, setError, setIsLoading, navigate }) => {
+const handleSubmit = async ({ e, email, newPassword, confirmPassword, setError, setIsLoading, navigate }) => {
   e.preventDefault();
   setError('');
 
   // Validate form before proceeding
-  if (!validateForm({ newPassword, confirmPassword: newPassword, passwordStrength, setError })) {
+  if (!validateForm({ newPassword, confirmPassword, setError })) {
     return;
   }
 

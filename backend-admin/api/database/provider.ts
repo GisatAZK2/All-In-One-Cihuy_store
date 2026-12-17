@@ -6,7 +6,7 @@ const SUPPORTED_PROVIDERS = new Set<any>(['supabase', 'postgres', 'postgresql', 
 let knexInstance;
 
 function getProviderName() {
-  const provider = (process.env.DB_PROVIDER || 'supabase').trim().toLowerCase();
+  const provider = (process.env.DB_PROVIDER || 'mysql').trim().toLowerCase();
   if (!SUPPORTED_PROVIDERS.has(provider)) {
     throw new Error(`Unsupported DB_PROVIDER "${provider}". Choose supabase, postgres, mysql, or sqlite.`);
   }

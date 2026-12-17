@@ -1,10 +1,9 @@
 const express = require('express');
-const path = require('path');
 const multer = require('multer');
 const categoryController = require('../controllers/categoryController');
 
 const router = express.Router();
-const upload = multer({ dest: path.resolve(__dirname, '..', 'uploads', 'tmp') });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
 router.post('/create', upload.single('image'), categoryController.create);
 router.get('/all', categoryController.findAll);

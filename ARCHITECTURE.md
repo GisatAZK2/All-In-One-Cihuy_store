@@ -22,16 +22,16 @@ Query baru ditempatkan di model. Controller mengatur alur HTTP dan tidak membang
 
 | `DB_PROVIDER` | Driver | Konfigurasi |
 |---|---|---|
-| `supabase` (default) | Supabase JS | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
+| `mysql` (default) | Knex + `mysql2` | MySQL `DATABASE_URL` |
 | `postgres` | Knex + `pg` | `DATABASE_URL` |
-| `mysql` | Knex + `mysql2` | `DATABASE_URL` |
 | `sqlite` | Knex + `better-sqlite3` | `SQLITE_DATABASE_PATH` (default `./data/cihuy.sqlite`) |
+| `supabase` | Supabase JS REST | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
 
 Koneksi Knex dibuat secara lazy dan menyediakan `closeDatabase()` untuk shutdown teratur. SQL lintas provider harus menghindari fitur khusus dialect. Jika fitur khusus diperlukan, letakkan di adapter yang sesuai dan dokumentasikan perbedaannya.
 
 ## Status migrasi
 
-`CategoryModel` adalah contoh aktif pola MVC dan mendukung Supabase, PostgreSQL, MySQL, serta SQLite untuk operasi kategori. Upload gambar masih menggunakan Supabase Storage.
+`CategoryModel` adalah contoh aktif pola MVC dan mendukung Supabase, PostgreSQL, MySQL, serta SQLite untuk operasi kategori. Backend kini memilih MySQL secara default melalui `DB_PROVIDER=mysql`. Upload gambar masih menggunakan Supabase Storage.
 
 Sebagian besar route API dan seluruh Admin API masih memakai Supabase langsung. Chat JavaScript masih memakai `pg` dan fitur PostgreSQL seperti `jsonb`/`pg_notify`. Karena schema SQL lintas provider dan migrasi database sumber tidak tersedia di repository, memilih MySQL atau SQLite belum menjadikan seluruh aplikasi berjalan pada provider itu. Migrasikan model dan query per domain setelah schema aktual didokumentasikan; jangan menebak kolom atau memindahkan data tanpa migration plan.
 

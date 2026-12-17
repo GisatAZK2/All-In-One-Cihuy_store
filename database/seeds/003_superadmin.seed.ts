@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
-import type { SeederModule } from './types';
+import { wasInserted, type SeederModule } from './types';
 
 /**
  * Provisions a superadmin ONLY when SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD
@@ -8,7 +8,7 @@ import type { SeederModule } from './types';
  */
 export const superadminSeeder: SeederModule = {
   name: '003_superadmin',
-  async run({ pool, supabase, env }) {
+  async run({ pool, knex, supabase, env }) {
     if (!env.seedAdminEmail || !env.seedAdminPassword) {
       console.log(
         '[seed] Skipping 003_superadmin: set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env to provision an initial admin.'
@@ -28,6 +28,11 @@ export const superadminSeeder: SeederModule = {
       password: passwordHash,
       role: 'superadmin',
     };
+
+    if (knex) {
+      const result = await knex('superadmin').insert(adminRow).onConflict('email').ignore();
+      return wasInserted(result) ? { inserted: 1, skipped: 0 } : { inserted: 0, skipped: 1 };
+    }
 
     if (pool) {
       const res = await pool.query(

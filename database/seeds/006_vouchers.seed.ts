@@ -1,4 +1,4 @@
-import type { SeederModule } from './types';
+import { wasInserted, type SeederModule } from './types';
 
 const now = new Date();
 const nextYear = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
@@ -62,9 +62,18 @@ const DEFAULT_VOUCHERS = [
 
 export const vouchersSeeder: SeederModule = {
   name: '006_vouchers',
-  async run({ pool, supabase }) {
+  async run({ pool, knex, supabase }) {
     let inserted = 0;
     let skipped = 0;
+
+    if (knex) {
+      for (const voucher of DEFAULT_VOUCHERS) {
+        const result = await knex('vouchers').insert(voucher).onConflict('code').ignore();
+        if (wasInserted(result)) inserted += 1;
+        else skipped += 1;
+      }
+      return { inserted, skipped };
+    }
 
     if (pool) {
       for (const v of DEFAULT_VOUCHERS) {

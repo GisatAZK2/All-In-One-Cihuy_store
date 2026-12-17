@@ -17,7 +17,6 @@ export const handleGoogleLogin = async ({
   let response;
   try {
     response = await loginGoogle({ id_token: credentialResponse.credential });
-    console.log('Google login response:', response);
 
     if (response.success && response.step === 'verify_otp') {
       if (typeof setFormData !== 'function') {
@@ -43,10 +42,6 @@ export const handleGoogleLogin = async ({
       localStorage.setItem('isGoogleOtp', 'true');
       localStorage.setItem('seller_id', response.seller_id || '');
       localStorage.setItem('isSeller', response.seller_id ? 'true' : 'false');
-      console.log('Seller status set (OTP flow):', {
-        seller_id: response.seller_id || '',
-        isSeller: response.seller_id ? 'true' : 'false',
-      });
 
       setAlertConfig({
         icon: 'success',
@@ -79,14 +74,9 @@ export const handleGoogleLogin = async ({
         );
         document.cookie = `seller_info=${sellerCookiePayload}; path=/; max-age=604800; SameSite=Lax`;
       }
-      console.log('Seller status set (direct login):', {
-        seller_id: response.seller_id || '',
-        isSeller: response.seller_id ? 'true' : 'false',
-      });
 
       try {
         const userData = await getUser(response.id);
-        console.log('getUser response:', userData);
         localStorage.setItem('username', userData.user.username);
         localStorage.setItem('email', userData.user.email);
         if (userData.user.avatar) {
@@ -98,10 +88,6 @@ export const handleGoogleLogin = async ({
           localStorage.setItem('seller_id', userData.user.seller_id || '');
           localStorage.setItem('isSeller', userData.user.seller_id ? 'true' : 'false');
         }
-        console.log('Updated seller status after getUser:', {
-          seller_id: localStorage.getItem('seller_id'),
-          isSeller: localStorage.getItem('isSeller'),
-        });
       } catch (userError) {
         console.error('Gagal mengambil data pengguna:', userError);
       }
@@ -133,10 +119,6 @@ export const handleGoogleLogin = async ({
       localStorage.setItem('isGoogleOtp', 'true');
       localStorage.setItem('seller_id', respData?.seller_id || '');
       localStorage.setItem('isSeller', respData?.seller_id ? 'true' : 'false');
-      console.log('Seller status set (403 error):', {
-        seller_id: respData?.seller_id || '',
-        isSeller: respData?.seller_id ? 'true' : 'false',
-      });
       setAlertConfig({
         icon: 'warning',
         title: 'Akun Belum Terverifikasi',

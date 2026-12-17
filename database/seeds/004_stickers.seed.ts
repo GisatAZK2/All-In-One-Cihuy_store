@@ -1,4 +1,4 @@
-import type { SeederModule } from './types';
+import { wasInserted, type SeederModule } from './types';
 
 const DEFAULT_STICKERS = [
   { id: 'stk-cihuy-halo', name: 'Halo Cihuy', image_url: '/Logo-Aplikasi.svg' },
@@ -7,9 +7,18 @@ const DEFAULT_STICKERS = [
 
 export const stickersSeeder: SeederModule = {
   name: '004_stickers',
-  async run({ pool, supabase }) {
+  async run({ pool, knex, supabase }) {
     let inserted = 0;
     let skipped = 0;
+
+    if (knex) {
+      for (const sticker of DEFAULT_STICKERS) {
+        const result = await knex('stickers').insert(sticker).onConflict('id').ignore();
+        if (wasInserted(result)) inserted += 1;
+        else skipped += 1;
+      }
+      return { inserted, skipped };
+    }
 
     if (pool) {
       for (const sticker of DEFAULT_STICKERS) {

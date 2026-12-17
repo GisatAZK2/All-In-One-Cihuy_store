@@ -441,73 +441,49 @@ class ProductModel {
   }
 
   // ===== Atomic Stock Helpers =====
-  static async incrementProductStock(productId, qty, tx = null) {
-    const amount = Number(qty || 0);
-    if (!amount) return;
+  static async changeStock(table, idColumn, id, stockColumn, qty, direction, tx = null) {
+    const amount = Number(qty);
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      throw new Error('Jumlah stok harus bilangan bulat positif');
+    }
+
     if (getProviderName() === 'supabase') {
-      const { error } = await supabase.rpc('increment_stock', { p_id: productId, qty: amount });
-      if (error) {
-        const current = await this.findById(productId);
-        if (current) {
-          await supabase.from('products').update({ stock: (current.stock || 0) + amount }).eq('id', productId);
-        }
-      }
+      const functionName = `${direction === 'increment' ? 'increment' : 'decrement'}_${table === 'products' ? 'stock' : 'variant_stock'}`;
+      const args = table === 'products'
+        ? { p_id: id, qty: amount }
+        : { p_variant_id: id, qty: amount };
+      const { error } = await supabase.rpc(functionName, args);
+      if (error) throw error;
       return;
     }
+
     const db = tx || getKnex();
-    await db('products').where({ id: productId }).increment('stock', amount);
+    let query = db(table).where(idColumn, id);
+    if (direction === 'decrement') query = query.andWhere(stockColumn, '>=', amount);
+    const changed = direction === 'increment'
+      ? await query.increment(stockColumn, amount)
+      : await query.decrement(stockColumn, amount);
+    if (!changed) {
+      throw new Error(direction === 'decrement'
+        ? `Stok ${id} tidak mencukupi atau data tidak ditemukan`
+        : `Data stok ${id} tidak ditemukan`);
+    }
+  }
+
+  static async incrementProductStock(productId, qty, tx = null) {
+    return this.changeStock('products', 'id', productId, 'stock', qty, 'increment', tx);
   }
 
   static async decrementProductStock(productId, qty, tx = null) {
-    const amount = Number(qty || 0);
-    if (!amount) return;
-    if (getProviderName() === 'supabase') {
-      const { error } = await supabase.rpc('decrement_stock', { p_id: productId, qty: amount });
-      if (error) throw error;
-      return;
-    }
-    const db = tx || getKnex();
-    const updated = await db('products')
-      .where({ id: productId })
-      .andWhere('stock', '>=', amount)
-      .decrement('stock', amount);
-    if (!updated) throw new Error(`Stok produk ${productId} tidak mencukupi`);
+    return this.changeStock('products', 'id', productId, 'stock', qty, 'decrement', tx);
   }
 
   static async incrementVariantStock(variantId, qty, tx = null) {
-    const amount = Number(qty || 0);
-    if (!amount) return;
-    if (getProviderName() === 'supabase') {
-      const { error } = await supabase.rpc('increment_variant_stock', { p_variant_id: variantId, qty: amount });
-      if (error) {
-        const current = await this.findVariantById(variantId);
-        if (current) {
-          await supabase
-            .from('product_variants')
-            .update({ variant_stock: (current.variant_stock || 0) + amount })
-            .eq('id', variantId);
-        }
-      }
-      return;
-    }
-    const db = tx || getKnex();
-    await db('product_variants').where({ id: variantId }).increment('variant_stock', amount);
+    return this.changeStock('product_variants', 'id', variantId, 'variant_stock', qty, 'increment', tx);
   }
 
   static async decrementVariantStock(variantId, qty, tx = null) {
-    const amount = Number(qty || 0);
-    if (!amount) return;
-    if (getProviderName() === 'supabase') {
-      const { error } = await supabase.rpc('decrement_variant_stock', { p_variant_id: variantId, qty: amount });
-      if (error) throw error;
-      return;
-    }
-    const db = tx || getKnex();
-    const updated = await db('product_variants')
-      .where({ id: variantId })
-      .andWhere('variant_stock', '>=', amount)
-      .decrement('variant_stock', amount);
-    if (!updated) throw new Error(`Stok variant ${variantId} tidak mencukupi`);
+    return this.changeStock('product_variants', 'id', variantId, 'variant_stock', qty, 'decrement', tx);
   }
 }
 

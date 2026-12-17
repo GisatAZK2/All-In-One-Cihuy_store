@@ -5,19 +5,19 @@ import { handleRegister, validateForm } from '../../utils/Auth/AuthRegisterUtils
 export const useRegister = () => {
   const navigate = useNavigate();
 
-  // State for form data, including optional pin
+  // Buyer registration only creates the account; wallet settings are configured later.
   const [formData, setFormData] = useState({
     email: '',
     username: '',
     password: '',
     confirmPassword: '',
-    pin: '', // Optional PIN field
     avatar: null,
   });
 
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [alertConfig, setAlertConfig] = useState(null);
   const [passwordStrength, setPasswordStrength] = useState({ score: 0, feedback: '' });
   const [isUploading, setIsUploading] = useState(false);
@@ -52,6 +52,8 @@ export const useRegister = () => {
     setIsLoading,
     showPassword,
     setShowPassword,
+    showConfirmPassword,
+    setShowConfirmPassword,
     alertConfig,
     setAlertConfig,
     passwordStrength,
@@ -65,13 +67,12 @@ export const useRegister = () => {
     setIsGoogleOtp,
     handleAvatarClick,
     handleChange,
-    validateForm: ({ username, email, password, confirmPassword, passwordStrength }) =>
-      validateForm({ username, email, password, confirmPassword, passwordStrength, setError }),
+    validateForm: ({ username, email, password, confirmPassword }) =>
+      validateForm({ username, email, password, confirmPassword, setError }),
     handleRegister: (e) =>
       handleRegister({
         e,
         formData,
-        passwordStrength,
         setError,
         setIsLoading,
         setAlertConfig,

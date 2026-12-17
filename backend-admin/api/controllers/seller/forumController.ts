@@ -41,9 +41,7 @@ async function registerSellerForum(req, res) {
     const lng = parseFloat(longitude);
     if (Number.isNaN(lat) || Number.isNaN(lng)) return res.status(400).json({ error: 'Koordinat tidak valid.' });
 
-    if (password.length < 8 || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(password)) {
-      return res.status(400).json({ error: 'Password tidak memenuhi persyaratan keamanan.' });
-    }
+    if (password.length < 8) return res.status(400).json({ error: 'Password minimal 8 karakter.' });
 
     let hashedPin = null;
     if (pin) {

@@ -16,6 +16,7 @@ import {
   enterpriseSecondaryButtonClass,
   enterpriseSelectClass,
 } from '@/components/ui/enterprise-kit';
+import PasswordInput from '@/components/PasswordInput';
 
 export default function AdminsPage() {
   const [admins, setAdmins] = useState<any[]>([]);
@@ -416,9 +417,8 @@ export default function AdminsPage() {
           <label className={enterpriseLabelClass} htmlFor="adm-pass">
             {isEditDialogOpen ? 'Kata Sandi Baru (Opsional)' : 'Kata Sandi'}
           </label>
-          <input
+          <PasswordInput
             id="adm-pass"
-            type="password"
             className={enterpriseInputClass}
             placeholder={isEditDialogOpen ? 'Kosongkan bila tidak ingin mengubah' : 'Minimal 8 karakter'}
             value={formState.password}

@@ -1,4 +1,3 @@
-const fs = require('fs/promises');
 const path = require('path');
 const CategoryModel = require('../models/CategoryModel');
 const { uploadFile } = require('../services/storageService');
@@ -13,11 +12,10 @@ async function create(req, res) {
       const fileExt = path.extname(req.file.originalname);
       const fileName = `${Date.now()}${fileExt}`;
       const filePath = `categories/${fileName}`;
-      const fileBuffer = await fs.readFile(req.file.path);
       imageUrl = await uploadFile({
         bucket: 'category-images',
         filePath,
-        buffer: fileBuffer,
+        buffer: req.file.buffer,
         contentType: req.file.mimetype,
         upsert: true,
       });
@@ -27,8 +25,6 @@ async function create(req, res) {
     return res.status(201).json({ message: '✅ Kategori berhasil ditambahkan', category });
   } catch (error) {
     return res.status(500).json({ message: '❌ Gagal menambahkan kategori', error: error.message });
-  } finally {
-    if (req.file?.path) await fs.unlink(req.file.path).catch(() => {});
   }
 }
 

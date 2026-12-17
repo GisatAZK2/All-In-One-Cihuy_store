@@ -139,12 +139,12 @@ async function updateAndReturn(db, table, whereClause, values) {
   return rows && rows[0] ? rows[0] : db(table).where(whereClause).first();
 }
 
-async function upsertRow(db, table, values, conflictColumn) {
+async function upsertRow(db, table, values, conflictColumn, insertIdColumn = null) {
   const existing = await db(table).where({ [conflictColumn]: values[conflictColumn] }).first();
   if (existing) {
     return updateAndReturn(db, table, { [conflictColumn]: values[conflictColumn] }, values);
   }
-  return insertAndReturn(db, table, values, conflictColumn === 'id' ? 'id' : null);
+  return insertAndReturn(db, table, values, insertIdColumn || (conflictColumn === 'id' ? 'id' : null));
 }
 
 function runTransaction(fn) {
