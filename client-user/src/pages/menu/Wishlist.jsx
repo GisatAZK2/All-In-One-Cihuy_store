@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Trash2, ShoppingBag, ImageOff } from 'lucide-react';
+import { getWishlist, toggleWishlist } from '../../api/WishlistGet';
 
 const slugify = (s = '') =>
   s
@@ -11,19 +12,16 @@ const slugify = (s = '') =>
 export default function Wishlist() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const loadWishlist = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/growth/wishlist', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        credentials: 'include',
-      });
-      const data = await res.json();
-      setItems(Array.isArray(data?.items) ? data.items : []);
-    } catch {
-      setItems([]);
+      const wishlistItems = await getWishlist();
+      setItems(wishlistItems);
+      setError('');
+    } catch (loadError) {
+      setError(loadError.message || 'Wishlist gagal dimuat. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
@@ -34,17 +32,15 @@ export default function Wishlist() {
   }, []);
 
   const handleRemove = async (productId) => {
-    const token = localStorage.getItem('token');
-    await fetch('/growth/wishlist/toggle', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      credentials: 'include',
-      body: JSON.stringify({ product_id: productId }),
-    });
-    setItems((prev) => prev.filter((item) => item.product_id !== productId));
+    try {
+      const result = await toggleWishlist(productId);
+      if (result.wishlisted === false) {
+        setItems((prev) => prev.filter((item) => item.product_id !== productId));
+      }
+      setError('');
+    } catch (removeError) {
+      setError(removeError.message || 'Produk gagal dihapus dari wishlist. Silakan coba lagi.');
+    }
   };
 
   return (
@@ -64,6 +60,12 @@ export default function Wishlist() {
             {items.length} Produk Tersimpan
           </span>
         </div>
+
+        {error && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {error}
+          </div>
+        )}
 
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">

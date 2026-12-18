@@ -774,20 +774,22 @@ class GrowthModel {
     if (!isSqlProvider()) {
       let q = supabase.from('wishlists').select('*').eq('user_id', userId).eq('product_id', productId);
       if (variantId) q = q.eq('variant_id', variantId);
-      const { data: existing } = await q.limit(1);
+      const { data: existing, error: lookupError } = await q.limit(1);
+      if (lookupError) throw lookupError;
       if (existing?.[0]) {
-        await supabase.from('wishlists').delete().eq('id', existing[0].id);
+        const { error } = await supabase.from('wishlists').delete().eq('id', existing[0].id);
+        if (error) throw error;
         return { wishlisted: false };
       }
-      await supabase.from('wishlists').insert([
-        {
-          id: generateUuid(),
-          user_id: userId,
-          product_id: productId,
-          variant_id: variantId || null,
-          created_at: new Date().toISOString(),
-        },
-      ]);
+      const wishlistRecord: Record<string, any> = {
+        id: generateUuid(),
+        user_id: userId,
+        product_id: productId,
+        created_at: new Date().toISOString(),
+      };
+      if (variantId) wishlistRecord.variant_id = variantId;
+      const { error } = await supabase.from('wishlists').insert([wishlistRecord]);
+      if (error) throw error;
       return { wishlisted: true };
     }
 
@@ -797,12 +799,14 @@ class GrowthModel {
       await db('wishlists').where({ id: existing.id }).del();
       return { wishlisted: false };
     }
-    await insertAndReturn(db, 'wishlists', {
+    const wishlistRecord: Record<string, any> = {
+      id: generateUuid(),
       user_id: userId,
       product_id: productId,
-      variant_id: variantId || null,
       created_at: toDbTimestamp(new Date()),
-    });
+    };
+    if (variantId) wishlistRecord.variant_id = variantId;
+    await insertAndReturn(db, 'wishlists', wishlistRecord);
     return { wishlisted: true };
   }
 }

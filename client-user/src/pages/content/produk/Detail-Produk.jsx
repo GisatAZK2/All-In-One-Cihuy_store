@@ -8,6 +8,7 @@ import Error from '../../../layout/Error';
 import Share from '../../../Ui/ShareProduk';
 import ChatModal from '../StatusPesanan/ChatModal';
 import { getChatList, sendMessage } from '../../../api/ChatGet';
+import { getWishlist, toggleWishlist } from '../../../api/WishlistGet';
 import { useProductDetail } from '../../../hooks/Produk/useDetailProduk';
 import { initialCategories, getCategoryName, sanitizeCategoryName } from '../../../utils/Produk/ProdukDetailUtils';
 
@@ -30,6 +31,7 @@ const SellerSkeleton = () => (
 export default function DetailProduk({ initialProduct = null }) {
   const navigate = useNavigate();
   const [wishlisted, setWishlisted] = React.useState(false);
+  const [wishlistError, setWishlistError] = React.useState('');
   const [mobilePurchaseMode, setMobilePurchaseMode] = React.useState(null);
   const [isMobilePurchaseSheetOpen, setIsMobilePurchaseSheetOpen] = React.useState(false);
   const [isRecommendationsVisible, setIsRecommendationsVisible] = React.useState(false);
@@ -111,24 +113,39 @@ export default function DetailProduk({ initialProduct = null }) {
     }
   }, [product?.id]);
 
+  React.useEffect(() => {
+    if (!product?.id) return undefined;
+    const token = localStorage.getItem('buyer_token') || localStorage.getItem('token');
+    if (!token) {
+      setWishlisted(false);
+      return undefined;
+    }
+
+    let active = true;
+    getWishlist()
+      .then((items) => {
+        if (active) setWishlisted(items.some((item) => item.product_id === product.id));
+      })
+      .catch(() => {
+        if (active) setWishlisted(false);
+      });
+
+    return () => { active = false; };
+  }, [product?.id]);
+
   const handleToggleWishlist = async () => {
     if (!product?.id) return;
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('buyer_token') || localStorage.getItem('token');
     if (!token) {
       setShowLoginAlert(true);
       return;
     }
     try {
-      const res = await fetch('/growth/wishlist/toggle', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        credentials: 'include',
-        body: JSON.stringify({ product_id: product.id }),
-      });
-      const data = await res.json();
-      if (res.ok) setWishlisted(Boolean(data.wishlisted));
-    } catch {
-      // ignore
+      const data = await toggleWishlist(product.id);
+      setWishlisted(Boolean(data.wishlisted));
+      setWishlistError('');
+    } catch (error) {
+      setWishlistError(error.message || 'Wishlist gagal diperbarui. Silakan coba lagi.');
     }
   };
 
@@ -312,6 +329,11 @@ export default function DetailProduk({ initialProduct = null }) {
                 <span className="hidden md:inline">{wishlisted ? 'Tersimpan di Wishlist' : 'Simpan Wishlist'}</span>
               </button>
             </div>
+            {wishlistError && (
+              <p role="alert" className="absolute right-3 top-14 z-30 max-w-[260px] rounded-lg border border-red-200 bg-white px-3 py-2 text-xs text-red-700 shadow-sm">
+                {wishlistError}
+              </p>
+            )}
             {/* Image Section */}
             <div className="lg:w-1/2 pt-0">
               <button
