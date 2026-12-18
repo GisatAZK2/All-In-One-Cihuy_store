@@ -8,6 +8,7 @@ import RatingItem from './RatingItem';
 import ChatModal from './ChatModal';
 import PaymentInstructionsModal from '../../../components/payment/PaymentInstructionsModal';
 import PaymentCountdown from '../../../components/payment/PaymentCountdown';
+import OrderItemsAccordion from '../../../components/shared/OrderItemsAccordion';
 import { refreshOrderPaymentStatus } from '../../../api/CartGet';
 import { useStatusPesanan } from '../../../hooks/Menu/useMenuStatusPesanan';
 import { formatDate, formatPrice, getStatusText, slugify } from '../../../utils/Menu/MenustatusPesananUtils';
@@ -134,16 +135,25 @@ export default function OrderDetailPage() {
                 <div className="space-y-5">
                   <section className="rounded-2xl border border-[#DDE5EA] bg-white p-5">
                     <h2 className="mb-3 text-base font-extrabold">Produk pesanan</h2>
-                    <div className="divide-y divide-[#DDE5EA]">
-                      {(order.order_items || []).map((item, index) => (
-                        <div key={item.orderItemId || index} className="py-4 first:pt-0 last:pb-0">
+                    <OrderItemsAccordion
+                      ariaLabel="Rincian produk pesanan"
+                      items={(order.order_items || []).map((item) => ({
+                        id: item.orderItemId || item.id,
+                        name: item.product_name || 'Produk',
+                        subtitle: item.variant?.variant_name || '',
+                        image: item.product_image_url || item.image_url,
+                        quantity: item.quantity || 1,
+                        unitPrice: item.price_per_item || 0,
+                        total: Number(item.price_per_item || 0) * Number(item.quantity || 1),
+                        source: item,
+                      }))}
+                      renderDetails={(item, index) => <>
                           <OrderItem item={item} index={index} itemPrice={item.price_per_item || 0} />
                           <div className="mt-3 flex justify-end">
                             <button type="button" onClick={() => navigate(`/detail/produk/${slugify(item.product_name)}/${item.product_id}`)} className="min-h-10 rounded-lg border border-[#DDE5EA] px-4 text-xs font-bold hover:bg-[#F5F7F8]">Beli lagi</button>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                      </>}
+                    />
                   </section>
 
                   <section className="rounded-2xl border border-[#DDE5EA] bg-white p-5">

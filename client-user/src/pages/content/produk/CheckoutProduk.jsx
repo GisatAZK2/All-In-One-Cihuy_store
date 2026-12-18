@@ -17,11 +17,11 @@ import {
   Loader2,
   ShieldCheck,
   ArrowLeft,
-  ChevronRight,
   Check,
 } from 'lucide-react';
 import { SiShopee } from 'react-icons/si';
 import { getRegencies, getDistricts, getVillages } from '../../../api/WilayahGet';
+import OrderItemsAccordion from '../../../components/shared/OrderItemsAccordion';
 
 const RECAPTCHA_SITE_KEY =
   import.meta.env.VITE_RECAPTCHA_SITE_KEY || import.meta.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
@@ -330,7 +330,7 @@ const addressLine = (address, provinces, regencies, districts, villages) => {
 
 const AddressSummary = ({ address, provinces, regencies, districts, villages, loading, onEdit }) => {
   const line = addressLine(address, provinces, regencies, districts, villages);
-  return <section className="rounded-xl border border-[#DDE5EA] bg-white p-4">
+  return <section className="w-full rounded-xl border border-[#DDE5EA] bg-white p-4">
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 gap-3">
         <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#F47321]" />
@@ -433,17 +433,20 @@ const FALLBACK_MIDTRANS_CHANNELS = [
 
 const MobilePaymentSummary = ({ paymentMethod, selectedPaymentChannel, channels, codAvailable, onSelectCod, onChooseOther }) => {
   const selectedChannel = channels.find((channel) => channel.channel_code === selectedPaymentChannel);
-  return <section className="rounded-xl border border-[#DDE5EA] bg-white p-4">
+  return <section className="w-full rounded-xl border border-[#DDE5EA] bg-white p-4">
     <h2 className="mb-3 flex items-center gap-2 font-bold text-[#24333C]"><CreditCard className="h-5 w-5 text-[#F47321]" /> Metode Pembayaran</h2>
     <div className="space-y-2">
       {codAvailable ? <button type="button" onClick={onSelectCod} aria-pressed={paymentMethod === 'cod'} className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border px-3 text-left ${paymentMethod === 'cod' ? 'border-[#0D7A52] bg-[#ECF7F3]' : 'border-[#DDE5EA] bg-white'}`}>
         <span className="flex items-center gap-3"><CreditCard className="h-5 w-5 text-[#0D7A52]" /><span><span className="block text-sm font-bold text-[#24333C]">Bayar di tempat (COD)</span><span className="block text-xs text-[#526470]">Bayar saat pesanan diterima</span></span></span>
         {paymentMethod === 'cod' ? <Check className="h-5 w-5 text-[#0D7A52]" /> : null}
       </button> : null}
-      <button type="button" onClick={onChooseOther} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-[#DDE5EA] px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D7A52]">
-        <span className="flex min-w-0 items-center gap-3"><ProviderMark channel={selectedChannel || { channel_code: 'other_qris', name: 'QRIS' }} /><span className="min-w-0"><span className="block text-sm font-bold text-[#24333C]">Metode pembayaran lainnya</span><span className="block text-xs text-[#526470]">{paymentMethod === 'digital' && selectedChannel ? selectedChannel.name : 'QRIS, e-wallet, transfer bank'}</span></span></span>
-        <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-[#24333C]">Pilih metode lainnya <ChevronRight className="h-4 w-4" /></span>
-      </button>
+      <div className="rounded-lg border border-[#DDE5EA] p-3">
+        <div className="flex min-h-10 items-center gap-3">
+          <ProviderMark channel={selectedChannel || { channel_code: 'other_qris', name: 'QRIS' }} />
+          <div className="min-w-0"><p className="text-sm font-bold text-[#24333C]">Metode pembayaran lainnya</p><p className="truncate text-xs text-[#526470]">{paymentMethod === 'digital' && selectedChannel ? selectedChannel.name : 'QRIS, e-wallet, transfer bank'}</p></div>
+        </div>
+        <button type="button" onClick={onChooseOther} className="mt-2 min-h-11 w-full rounded-lg border border-[#24333C] px-3 text-sm font-bold text-[#24333C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D7A52]">Pilih metode lainnya</button>
+      </div>
     </div>
   </section>;
 };
@@ -469,228 +472,63 @@ const MobilePaymentPicker = ({ channels, paymentMethod, selectedPaymentChannel, 
   </div>
 );
 
-const OrderSummary = ({
-  products,
-  quantities,
-  deliveryFeeData,
-  calculateTotal,
-  pickupMethods,
-  handleQuantityChange,
-  isLoading,
-  handlePlaceOrder,
-  voucherCode,
-  setVoucherCode,
-  voucherDiscount,
-  voucherStatus,
-  handleValidateVoucher,
-  loyaltyWallet,
-  useLoyaltyCoins,
-  setUseLoyaltyCoins,
-  hideAction = false,
-}) => {
-  const rawTotal = calculateTotal() || 0;
-  const coinsToApply = useLoyaltyCoins
-    ? Math.min(Number(loyaltyWallet?.coins_balance || 0), Math.max(0, rawTotal - voucherDiscount))
-    : 0;
-  const finalTotal = Math.max(0, rawTotal - Number(voucherDiscount || 0) - coinsToApply);
-  return (
-    <section className="w-full lg:w-5/12 bg-white rounded-2xl p-6 border border-[#DDE5EA] space-y-5 h-fit">
-      <header className="flex items-center justify-between border-b border-[#DDE5EA] pb-3.5">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-xl bg-[#FFEEB3] border border-[#24333C]/15 flex items-center justify-center">
-            <ShoppingBag className="w-4 h-4 text-[#F47321]" />
+const CheckoutItems = ({ products, quantities, pickupMethods, handleQuantityChange }) => (
+  <section className="w-full rounded-xl border border-[#DDE5EA] bg-white p-4">
+    <header className="mb-2 flex items-center justify-between border-b border-[#DDE5EA] pb-3">
+      <h2 className="flex items-center gap-2 font-bold text-[#24333C]"><ShoppingBag className="h-5 w-5 text-[#F47321]" /> Daftar Barang</h2>
+      <span className="text-xs font-semibold text-[#526470]">{products.length} produk</span>
+    </header>
+    {products.length ? <OrderItemsAccordion
+      ariaLabel="Daftar barang checkout"
+      items={products.map((product) => {
+        const variant = product.variants?.find((item) => item.id === product.variantId) || {};
+        const quantity = quantities[product.id] || 1;
+        const unitPrice = Number(variant.price || product.price || 0) * (1 - Number(product.discount || 0) / 100);
+        return {
+          id: product.id,
+          name: product.name || 'Produk UMKM',
+          subtitle: [product.store_name || 'Toko UMKM', product.variantId ? (variant.name || 'Varian') : ''].filter(Boolean).join(', '),
+          image: variant.image || product.images?.[0] || '',
+          quantity,
+          unitPrice,
+          total: unitPrice * quantity,
+          source: product,
+        };
+      })}
+      renderDetails={(product) => {
+        const variant = product.variants?.find((item) => item.id === product.variantId) || {};
+        const quantity = quantities[product.id] || 1;
+        return <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><p>{pickupMethods?.[product.id] === 'diantar' ? 'Diantar kurir' : 'Ambil di toko'}</p><p className="mt-1">{`Rp ${Number(variant.price || product.price || 0).toLocaleString('id-ID')} per barang`}</p></div>
+          <div className="inline-flex items-center rounded-lg border border-[#DDE5EA] bg-white">
+            <button type="button" onClick={() => handleQuantityChange(product.id, quantity - 1)} disabled={quantity <= 1} aria-label={`Kurangi jumlah ${product.name}`} className="grid h-9 w-9 place-items-center text-[#24333C] disabled:opacity-40"><Minus className="h-3.5 w-3.5" /></button>
+            <span className="min-w-8 text-center text-xs font-bold tabular-nums">{quantity}</span>
+            <button type="button" onClick={() => handleQuantityChange(product.id, quantity + 1)} disabled={quantity >= (variant.stock || product.stock || 1)} aria-label={`Tambah jumlah ${product.name}`} className="grid h-9 w-9 place-items-center text-[#24333C] disabled:opacity-40"><Plus className="h-3.5 w-3.5" /></button>
           </div>
-          <h2 className="text-base font-extrabold text-[#24333C]">Daftar Barang</h2>
-        </div>
-        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECF7F3] border border-[#B4D7CD] text-[#0D7A52]">
-          {products.length} Item
-        </span>
-      </header>
+        </div>;
+      }}
+    /> : <p className="py-3 text-sm text-[#526470]">Produk tidak tersedia.</p>}
+  </section>
+);
 
-      {products.length === 0 ? (
-        <p className="text-sm text-[#526470]">Produk tidak tersedia.</p>
-      ) : (
-        <>
-          {/* Product Items */}
-          <div className="space-y-3 max-h-[320px] overflow-y-auto pr-1">
-            {products.map((product) => {
-              const qty = quantities[product.id] || 1;
-              const variant = product.variants?.find((v) => v.id === product.variantId) || {};
-              const itemPrice = variant.price || product.price || 0;
-              const discount = product.discount || 0;
-              const discountedPrice = discount > 0 ? itemPrice * (1 - discount / 100) : itemPrice;
-              const imageSrc = variant.image || product.images?.[0] || '';
-
-              return (
-                <div
-                  key={product.id}
-                  className="flex gap-3 p-3 rounded-xl bg-[#F8FAFC] border border-[#DDE5EA]"
-                >
-                  <div className="w-16 h-16 rounded-xl bg-white border border-[#DDE5EA] overflow-hidden shrink-0">
-                    {imageSrc ? (
-                      <img src={imageSrc} alt={product.name} className="w-full h-full object-contain" />
-                    ) : null}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-[#24333C] truncate">
-                      {product.name || 'Produk UMKM'}
-                    </p>
-                    <p className="text-[11px] text-[#526470] truncate">
-                      {product.store_name || 'Toko UMKM'}
-                      {product.variantId ? ` • ${variant.name || 'Varian'}` : ''}
-                    </p>
-                    <p className="text-[11px] text-[#526470]">
-                      {pickupMethods?.[product.id] === 'diantar' ? 'Diantar Kurir' : 'Ambil di Toko'}
-                    </p>
-                    <div className="flex items-center justify-between mt-2">
-                      <div className="inline-flex items-center bg-white border border-[#DDE5EA] rounded-lg">
-                        <button
-                          type="button"
-                          onClick={() => handleQuantityChange(product.id, qty - 1)}
-                          disabled={qty <= 1}
-                          className="h-6 w-6 flex items-center justify-center text-[#24333C] disabled:opacity-40 cursor-pointer"
-                        >
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span className="px-2 text-xs font-bold tabular-nums">{qty}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleQuantityChange(product.id, qty + 1)}
-                          disabled={qty >= (variant.stock || product.stock || 1)}
-                          className="h-6 w-6 flex items-center justify-center text-[#24333C] disabled:opacity-40 cursor-pointer"
-                        >
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
-                      <span className="text-xs font-extrabold text-[#F47321] tabular-nums">
-                        Rp {(discountedPrice * qty).toLocaleString('id-ID')}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Per-Seller Fee Breakdown */}
-          {deliveryFeeData?.sellers?.length > 0 ? (
-            <div className="border-t border-[#DDE5EA] pt-4 space-y-2.5">
-              {deliveryFeeData.sellers.map((seller) => (
-                <div key={seller.seller_id} className="text-xs space-y-1">
-                  <div className="font-bold text-[#24333C]">
-                    {seller.store_name || 'Toko UMKM'}
-                  </div>
-                  <div className="flex justify-between text-[#526470]">
-                    <span>Subtotal Produk</span>
-                    <span>Rp {(seller.total_produk || 0).toLocaleString('id-ID')}</span>
-                  </div>
-                  <div className="flex justify-between text-[#526470]">
-                    <span>Ongkir Lokal</span>
-                    <span>
-                      {seller.delivery_fee >= 0
-                        ? `Rp ${seller.delivery_fee.toLocaleString('id-ID')}`
-                        : 'Ambil di Toko'}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {/* Voucher & Loyalty */}
-          <div className="border-t border-[#DDE5EA] pt-4 space-y-3">
-            <div>
-              <label className={labelClass} htmlFor="voucher-code">
-                Kode Voucher UMKM / Platform
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="voucher-code"
-                  type="text"
-                  value={voucherCode || ''}
-                  onChange={(e) => setVoucherCode(e.target.value)}
-                  placeholder="Contoh: CIHUY20"
-                  className={inputClass}
-                />
-                <button
-                  type="button"
-                  onClick={handleValidateVoucher}
-                  className="px-4 py-2 rounded-xl bg-[#24333C] hover:bg-[#1B272E] text-white text-xs font-bold shrink-0 cursor-pointer"
-                >
-                  Pakai
-                </button>
-              </div>
-              {voucherStatus ? (
-                <p
-                  className={`text-xs mt-1 font-medium ${
-                    voucherDiscount > 0 ? 'text-[#0D7A52]' : 'text-[#C82828]'
-                  }`}
-                >
-                  {voucherStatus}
-                </p>
-              ) : null}
-            </div>
-
-            {Number(loyaltyWallet?.coins_balance || 0) > 0 ? (
-              <label className="flex items-center justify-between p-3 rounded-xl bg-[#FFFDF7] border border-[#FFEEB3] cursor-pointer text-xs">
-                <span className="font-bold text-[#24333C]">
-                  Tukar {Number(loyaltyWallet.coins_balance).toLocaleString('id-ID')} Koin Loyalty (-Rp{' '}
-                  {coinsToApply.toLocaleString('id-ID')})
-                </span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(useLoyaltyCoins)}
-                  onChange={(e) => setUseLoyaltyCoins(e.target.checked)}
-                  className="h-4 w-4 accent-[#F47321]"
-                />
-              </label>
-            ) : null}
-          </div>
-
-          {/* Total Breakdown */}
-          <div className="border-t border-[#DDE5EA] pt-4 space-y-1.5">
-            {voucherDiscount > 0 ? (
-              <div className="flex justify-between text-xs font-semibold text-[#0D7A52]">
-                <span>Potongan Voucher</span>
-                <span>-Rp {Number(voucherDiscount).toLocaleString('id-ID')}</span>
-              </div>
-            ) : null}
-            {coinsToApply > 0 ? (
-              <div className="flex justify-between text-xs font-semibold text-[#0D7A52]">
-                <span>Tukar Koin Loyalty</span>
-                <span>-Rp {coinsToApply.toLocaleString('id-ID')}</span>
-              </div>
-            ) : null}
-            <div className="flex justify-between items-baseline pt-2">
-              <span className="text-sm font-bold text-[#24333C]">Total Pembayaran</span>
-              <span className="text-xl font-extrabold text-[#F47321] tabular-nums">
-                Rp {finalTotal.toLocaleString('id-ID')}
-              </span>
-            </div>
-          </div>
-
-          {!hideAction ? <button
-            type="button"
-            onClick={handlePlaceOrder}
-            disabled={isLoading}
-            className="w-full bg-[#F47321] hover:bg-[#D96218] text-white text-sm font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Memproses Pesanan...</span>
-              </>
-            ) : (
-              <>
-                <ShieldCheck className="w-4 h-4" />
-                <span>Buat Pesanan &amp; Bayar</span>
-              </>
-            )}
-          </button> : null}
-        </>
-      )}
-    </section>
-  );
+const MobileSubtotal = ({ deliveryFeeData, calculateTotal, voucherCode, setVoucherCode, voucherDiscount, voucherStatus, handleValidateVoucher, loyaltyWallet, useLoyaltyCoins, setUseLoyaltyCoins }) => {
+  const rawTotal = Number(calculateTotal() || 0);
+  const coinsToApply = useLoyaltyCoins ? Math.min(Number(loyaltyWallet?.coins_balance || 0), Math.max(0, rawTotal - Number(voucherDiscount || 0))) : 0;
+  const total = Math.max(0, rawTotal - Number(voucherDiscount || 0) - coinsToApply);
+  return <section className="w-full rounded-xl border border-[#DDE5EA] bg-white p-4">
+    <h2 className="mb-3 font-bold text-[#24333C]">Subtotal</h2>
+    <div className="flex justify-between gap-3 py-0.5 text-sm text-[#526470]"><span>Subtotal Produk</span><span className="tabular-nums">Rp {Number(deliveryFeeData?.total_produk_semua || 0).toLocaleString('id-ID')}</span></div>
+    <div className="flex justify-between gap-3 py-0.5 text-sm text-[#526470]"><span>Ongkir Lokal</span><span className="tabular-nums">Rp {Number(deliveryFeeData?.total_ongkir_semua || 0).toLocaleString('id-ID')}</span></div>
+    <div className="my-3 border-t border-[#DDE5EA]" />
+    <label htmlFor="mobile-voucher-code" className="mb-2 block text-xs font-bold text-[#526470]">Kode voucher UMKM / platform</label>
+    <div className="flex gap-2">
+      <input id="mobile-voucher-code" type="text" value={voucherCode || ''} onChange={(event) => setVoucherCode(event.target.value)} placeholder="Contoh: CIHUY20" className="min-h-11 min-w-0 flex-1 rounded-lg border border-[#DDE5EA] bg-[#F8FAFC] px-3 text-sm text-[#24333C]" />
+      <button type="button" onClick={handleValidateVoucher} className="min-h-11 rounded-lg bg-[#24333C] px-4 text-sm font-bold text-white">Pakai</button>
+    </div>
+    {voucherStatus ? <p className={`mt-2 text-xs font-medium ${voucherDiscount > 0 ? 'text-[#0D7A52]' : 'text-[#C82828]'}`} role="status">{voucherStatus}</p> : null}
+    {Number(loyaltyWallet?.coins_balance || 0) > 0 ? <label className="mt-3 flex items-center justify-between gap-3 border-t border-[#DDE5EA] pt-3 text-xs text-[#526470]"><span>Tukar {Number(loyaltyWallet.coins_balance).toLocaleString('id-ID')} koin (−Rp {coinsToApply.toLocaleString('id-ID')})</span><input type="checkbox" checked={Boolean(useLoyaltyCoins)} onChange={(event) => setUseLoyaltyCoins(event.target.checked)} className="h-4 w-4 accent-[#F47321]" /></label> : null}
+    <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-[#DDE5EA] pt-3"><span className="text-sm font-bold text-[#24333C]">Total Pembayaran</span><span className="text-xl font-extrabold tabular-nums text-[#F47321]">Rp {total.toLocaleString('id-ID')}</span></div>
+  </section>;
 };
 
 export default function Checkout() {
@@ -842,7 +680,7 @@ export default function Checkout() {
               <p className="text-xs font-semibold text-[#526470]">Memuat rincian checkout...</p>
             </div>
           ) : (
-            <div className="flex flex-col lg:flex-row gap-6 items-start">
+            <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
               <div className="w-full space-y-4">
                 {hasDelivery ? <AddressSummary address={address} provinces={provinces} regencies={regencies} districts={districts} villages={villages} loading={isAddressLoading} onEdit={() => openMobilePanel('address')} /> : null}
                 <PickupMethodSelection
@@ -852,28 +690,15 @@ export default function Checkout() {
                 />
               </div>
 
-              <OrderSummary
+              <CheckoutItems
                 products={products}
                 quantities={quantities}
-                deliveryFeeData={deliveryFeeData}
-                isPickupOnly={isPickupOnly}
-                calculateTotal={calculateTotal}
                 pickupMethods={pickupMethods}
                 handleQuantityChange={handleQuantityChange}
-                isLoading={isLoading}
-                handlePlaceOrder={handlePlaceOrder}
-                voucherCode={voucherCode}
-                setVoucherCode={setVoucherCode}
-                voucherDiscount={voucherDiscount}
-                voucherStatus={voucherStatus}
-                handleValidateVoucher={handleValidateVoucher}
-                loyaltyWallet={loyaltyWallet}
-                useLoyaltyCoins={useLoyaltyCoins}
-                setUseLoyaltyCoins={setUseLoyaltyCoins}
-                hideAction
               />
               <MobilePaymentSummary paymentMethod={paymentMethod} selectedPaymentChannel={selectedPaymentChannel} channels={channels} codAvailable={codAvailable} onSelectCod={() => { setPaymentMethod('cod'); setSelectedPaymentChannel(''); }} onChooseOther={() => openMobilePanel('payment')} />
-              <div className="rounded-xl border border-[#DDE5EA] bg-white p-4">
+              <MobileSubtotal deliveryFeeData={deliveryFeeData} calculateTotal={calculateTotal} voucherCode={voucherCode} setVoucherCode={setVoucherCode} voucherDiscount={voucherDiscount} voucherStatus={voucherStatus} handleValidateVoucher={handleValidateVoucher} loyaltyWallet={loyaltyWallet} useLoyaltyCoins={useLoyaltyCoins} setUseLoyaltyCoins={setUseLoyaltyCoins} />
+              <div className="w-full rounded-xl border border-[#DDE5EA] bg-white p-4">
                 <p className="mb-3 text-xs font-bold text-[#526470]">Verifikasi keamanan checkout</p>
                 <ReCaptcha sitekey={RECAPTCHA_SITE_KEY} onCaptchaChange={setCaptchaToken} />
               </div>
