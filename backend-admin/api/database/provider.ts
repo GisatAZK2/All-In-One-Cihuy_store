@@ -62,9 +62,15 @@ function createKnexConfig(provider) {
   }
 
   if (provider === 'mysql') {
+    const connection = { uri: requireDatabaseUrl(provider) };
+    if (process.env.MYSQL_SSL === 'true') {
+      connection.ssl = {
+        rejectUnauthorized: process.env.MYSQL_SSL_REJECT_UNAUTHORIZED !== 'false',
+      };
+    }
     return {
       client: 'mysql2',
-      connection: requireDatabaseUrl(provider),
+      connection,
       pool: { min: 0, max: Number(process.env.DB_POOL_MAX || 10) },
     };
   }
