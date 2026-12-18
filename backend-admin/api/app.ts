@@ -289,6 +289,17 @@ sellerRouter.get('/test', (_req: Request, res: Response) => {
 });
 app.use('/seller/V1', sellerRouter);
 
+// Serve the built buyer storefront from both the API port and CLIENT_PORT.
+// Keep this after API routes so existing endpoint contracts retain priority.
+const clientDistDir = process.env.CLIENT_DIST_DIR || path.resolve(process.cwd(), '../client-user/dist');
+app.use(express.static(clientDistDir, { index: false, fallthrough: true }));
+app.get('/{*splat}', (req: Request, res: Response, next: NextFunction) => {
+  if (!req.accepts('html')) return next();
+  res.sendFile(path.join(clientDistDir, 'index.html'), (error) => {
+    if (error) next(error);
+  });
+});
+
 // === Start Cron Jobs (when DB configured and not disabled) ===
 if (process.env.ENABLE_CRONS !== 'false' && isDatabaseConfigured()) {
   startRestoreStockJobs();

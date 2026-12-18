@@ -143,11 +143,12 @@ npm run test            # Run migration & seeder unit tests
 
 ## Docker & Railway Deployment
 
-Docker menjalankan API dan Admin sebagai dua proses di dalam satu container:
+Docker membangun storefront Vite lalu menjalankan API, Admin, dan frontend:
 
 | Service | Port container | Local URL | Start command |
 | :--- | :---: | :--- | :--- |
 | Backend API + WebSocket | `4000` | `http://localhost:4000` | `npm run start:backend` |
+| Storefront `client-user` | `5173` | `http://localhost:5173` | Served by API storefront proxy |
 | Admin + Seller UI | `3000` | `http://localhost:3000` | `npm run start:admin` |
 
 Siapkan `.env` dari `.env.example`, isi konfigurasi server dan database, lalu jalankan:
@@ -156,7 +157,7 @@ Siapkan `.env` dari `.env.example`, isi konfigurasi server dan database, lalu ja
 docker compose up --build
 ```
 
-Railway mendeteksi `Dockerfile` dan menjalankan satu service/container. Container mendengarkan API/WebSocket pada port `4000` dan Admin/Seller pada port `3000`. Buat dua domain untuk service tersebut dan atur target port masing-masing ke `4000` dan `3000` di Railway. Railway mendukung beberapa domain yang diarahkan ke port internal berbeda pada service yang sama.
+Railway mendeteksi `Dockerfile` dan menjalankan satu service/container. Container menyajikan storefront pada port `5173` (proxy ke API pada `4000`), API/WebSocket pada `4000`, dan Admin/Seller pada `3000`. Atur domain storefront ke port `5173`; domain API dapat memakai `4000`, dan domain Admin/Seller memakai `3000`.
 
 Di Railway, tambahkan semua konfigurasi ke Variables service; semua proses dalam container menerima environment yang sama. Set `DATABASE_URL` satu kali agar API, Admin dan migration CLI mengarah ke database yang sama. Tambahkan juga nilai yang diperlukan, misalnya `DB_PROVIDER=postgres`, `NEXT_PUBLIC_API_URL` dengan domain API, `JWT_SECRET`, `WITHDRAW_SECRET`, `NEXT_PUBLIC_API_KEY`, serta `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` bila endpoint yang masih memakai Supabase digunakan.
 
@@ -198,8 +199,8 @@ npm run preview         # Preview production build
 ```text
 All-In-One-Cihuy_store/
 ├── .env.example                    # One environment template for the entire repository
-├── Dockerfile                      # Single image, Backend API and Admin processes
-├── docker-compose.yml              # Local single-container run (API :4000, Admin :3000)
+├── Dockerfile                      # Single image, storefront, Backend API and Admin
+├── docker-compose.yml              # Local single-container run (storefront :5173, API :4000, Admin :3000)
 ├── backend-admin/                  # Fullstack TypeScript (Port 4000)
 │   ├── api/                        # Dedicated Backend API (outside src/)
 │   │   ├── server.ts               # Unified Express + WebSocket + Next.js entrypoint

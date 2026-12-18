@@ -26,14 +26,40 @@ ARG NEXT_PUBLIC_RAILWAY_SERVICE_ID
 
 RUN npm run build
 
+FROM node:22.14-bookworm-slim AS client-build
+
+WORKDIR /app/client-user
+
+ARG NEXT_PUBLIC_API_KEY
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+ARG NEXT_PUBLIC_RECAPTCHA_SITE_KEY
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ARG NEXT_PUBLIC_RAILWAY_SERVICE_ID
+
+ENV NEXT_PUBLIC_API_KEY=${NEXT_PUBLIC_API_KEY}
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID}
+ENV NEXT_PUBLIC_RECAPTCHA_SITE_KEY=${NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+ENV NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+ENV NEXT_PUBLIC_RAILWAY_SERVICE_ID=${NEXT_PUBLIC_RAILWAY_SERVICE_ID}
+
+COPY client-user/package.json client-user/package-lock.json ./
+RUN npm ci
+
+COPY client-user/ ./
+RUN npm run build
+
 FROM node:22.14-bookworm-slim AS runtime
 
 WORKDIR /app/backend-admin
 
 COPY --from=build /app/backend-admin ./
 COPY --from=build /app/start-container.mjs /app/start-container.mjs
+COPY --from=client-build /app/client-user/dist /app/backend-admin/client-user-dist
 
 ENV NODE_ENV=production
-EXPOSE 4000 3000
+ENV CLIENT_DIST_DIR=/app/backend-admin/client-user-dist
+EXPOSE 4000 3000 5173
 
 CMD ["node", "/app/start-container.mjs"]

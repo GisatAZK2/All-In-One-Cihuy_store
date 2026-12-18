@@ -6,6 +6,7 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.join(rootDir, 'backend-admin');
 const apiPort = process.env.API_PORT || '4000';
 const adminPort = process.env.ADMIN_PORT || '3000';
+const clientPort = process.env.CLIENT_PORT || '5173';
 
 // Load the one root .env before starting either process and keep Next from
 // loading a second package-local .env file.
@@ -14,7 +15,7 @@ await import(pathToFileURL(path.join(appDir, 'dist/api/config/env.js')));
 const children = [
   spawn(process.execPath, ['dist/api/backend-server.js'], {
     cwd: appDir,
-    env: { ...process.env, PORT: apiPort },
+    env: { ...process.env, PORT: apiPort, CLIENT_PORT: clientPort },
     stdio: 'inherit',
   }),
   spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', adminPort], {
@@ -64,4 +65,4 @@ for (const [index, child] of children.entries()) {
 process.once('SIGINT', () => stopChildren(0));
 process.once('SIGTERM', () => stopChildren(0));
 
-console.log(`Cihuy container started: API on ${apiPort}, Admin on ${adminPort}.`);
+console.log(`Cihuy container started: API and storefront on ${apiPort}/${clientPort}, Admin on ${adminPort}.`);
