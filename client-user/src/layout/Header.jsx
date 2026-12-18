@@ -178,6 +178,11 @@ export default function Header() {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const mobileSearchHidden = (() => {
+    const path = location.pathname.toLowerCase();
+    return path === '/checkout' || path.startsWith('/checkout/') || path === '/keranjang' ||
+      path === '/statuspesanan' || path === '/riwayatpesanan' || path.startsWith('/pesanan/');
+  })();
   const { cartCount } = useCart() || { cartCount: 0 };
   const profileDropdownRef = useRef(null);
 
@@ -420,8 +425,7 @@ export default function Header() {
             </div>
           </div>
 
-          {/* Search stays full-width on mobile and takes the remaining desktop space. */}
-          <div className="flex w-full min-w-0 lg:min-w-[220px] lg:flex-1">
+          <div className={`${mobileSearchHidden ? 'hidden' : 'flex'} w-full min-w-0 lg:flex lg:min-w-[220px] lg:flex-1`}>
             <SearchComponent />
           </div>
 

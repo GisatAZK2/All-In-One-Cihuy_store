@@ -6,6 +6,8 @@ import { getUser, updateUser } from '../../api/AuthGet';
 import { getDeliveryFee, checkout } from '../../api/CheckOutGet';
 import { getProvinces, getRegencies, getDistricts, getVillages } from '../../api/WilayahGet';
 
+const normalizeRegionName = (value) => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
+
 const useCheckout = () => {
   const { randomCode, productName, productId } = useParams();
   const navigate = useNavigate();
@@ -31,6 +33,7 @@ const useCheckout = () => {
   const [success, setSuccess] = useState(false);
   const [paymentInstructions, setPaymentInstructions] = useState([]);
   const [userHasAddress, setUserHasAddress] = useState(false);
+  const [isAddressLoading, setIsAddressLoading] = useState(false);
   const [userId, setUserId] = useState(null);
   const [deliveryFeeData, setDeliveryFeeData] = useState(null);
   const [pickupMethods, setPickupMethods] = useState({});
@@ -128,7 +131,7 @@ const useCheckout = () => {
         return;
       }
       if (!provinces.length || addressLoadedForUser.current === userId) return;
-      addressLoadedForUser.current = userId;
+      setIsAddressLoading(true);
       try {
         const userData = await withTimeout(retryWithBackoff(() => getUser(userId)));
         const user = userData.user;
@@ -140,7 +143,7 @@ const useCheckout = () => {
 
           if (user.provinsi) {
             const provinceMatch = provinces.find(
-              (prov) => prov.name.toUpperCase() === user.provinsi.toUpperCase()
+              (prov) => normalizeRegionName(prov.name) === normalizeRegionName(user.provinsi)
             );
             provinsi_id = provinceMatch?.id?.toString() || '';
           }
@@ -149,7 +152,7 @@ const useCheckout = () => {
             const regencyData = await withTimeout(retryWithBackoff(() => getRegencies(provinsi_id)));
             setRegencies(regencyData);
             const regencyMatch = regencyData.find(
-              (reg) => reg.name.toUpperCase() === user.kota_kabupaten.toUpperCase()
+              (reg) => normalizeRegionName(reg.name) === normalizeRegionName(user.kota_kabupaten)
             );
             kota_id = regencyMatch?.id?.toString() || '';
           }
@@ -158,7 +161,7 @@ const useCheckout = () => {
             const districtData = await withTimeout(retryWithBackoff(() => getDistricts(kota_id)));
             setDistricts(districtData);
             const districtMatch = districtData.find(
-              (dist) => dist.name.toUpperCase() === user.kecamatan.toUpperCase()
+              (dist) => normalizeRegionName(dist.name) === normalizeRegionName(user.kecamatan)
             );
             kecamatan_id = districtMatch?.id?.toString() || '';
           }
@@ -167,32 +170,40 @@ const useCheckout = () => {
             const villageData = await withTimeout(retryWithBackoff(() => getVillages(kecamatan_id)));
             setVillages(villageData);
             const villageMatch = villageData.find(
-              (vil) => vil.name.toUpperCase() === user.kelurahan.toUpperCase()
+              (vil) => normalizeRegionName(vil.name) === normalizeRegionName(user.kelurahan)
             );
             kelurahan_id = villageMatch?.id?.toString() || '';
           }
 
-          const hasAddress =
+          const hasAddress = Boolean(
             user.nama_penerima &&
             user.no_telepon &&
             user.alamat_lengkap &&
             user.kode_pos &&
-            provinsi_id &&
-            kota_id &&
-            kecamatan_id &&
-            kelurahan_id;
+            user.provinsi &&
+            user.kota_kabupaten &&
+            user.kecamatan &&
+            user.kelurahan
+          );
 
           setAddress({
             nama_penerima: user.nama_penerima || '',
             no_telepon: user.no_telepon || '',
             alamat_lengkap: user.alamat_lengkap || '',
             kode_pos: user.kode_pos || '',
+            provinsi_name: user.provinsi || '',
+            kota_name: user.kota_kabupaten || '',
+            kecamatan_name: user.kecamatan || '',
+            kelurahan_name: user.kelurahan || '',
             provinsi_id,
             kota_id,
             kecamatan_id,
             kelurahan_id,
           });
           setUserHasAddress(hasAddress);
+          addressLoadedForUser.current = userId;
+        } else {
+          throw new Error('Data pengguna tidak ditemukan.');
         }
       } catch (err) {
         addressLoadedForUser.current = null;
@@ -201,10 +212,44 @@ const useCheckout = () => {
           return;
         }
         setError('Gagal memuat alamat pengguna. Silakan coba lagi.');
+      } finally {
+        setIsAddressLoading(false);
       }
     },
     [userId, navigate, provinces, invalidateBuyerSession]
   );
+
+  const saveAddress = useCallback(async (addressToSave) => {
+    if (!userId) throw new Error('Sesi pengguna tidak tersedia. Silakan masuk kembali.');
+    const requiredFields = [
+      ['nama_penerima', 'Nama penerima'],
+      ['no_telepon', 'Nomor telepon'],
+      ['alamat_lengkap', 'Alamat lengkap'],
+      ['kode_pos', 'Kode pos'],
+      ['provinsi_id', 'Provinsi'],
+      ['kota_id', 'Kabupaten/kota'],
+      ['kecamatan_id', 'Kecamatan'],
+      ['kelurahan_id', 'Kelurahan'],
+    ];
+    const missing = requiredFields.filter(([field]) => !String(addressToSave[field] || '').trim()).map(([, label]) => label);
+    if (missing.length) throw new Error(`Lengkapi alamat terlebih dahulu: ${missing.join(', ')}.`);
+
+    const formData = new FormData();
+    requiredFields.forEach(([field]) => formData.append(field, String(addressToSave[field]).trim()));
+    const response = await withTimeout(retryWithBackoff(() => updateUser(userId, formData)));
+    const savedUser = response?.user || {};
+
+    setAddress({
+      ...addressToSave,
+      provinsi_name: savedUser.provinsi || addressToSave.provinsi_name || '',
+      kota_name: savedUser.kota_kabupaten || addressToSave.kota_name || '',
+      kecamatan_name: savedUser.kecamatan || addressToSave.kecamatan_name || '',
+      kelurahan_name: savedUser.kelurahan || addressToSave.kelurahan_name || '',
+    });
+    setUserHasAddress(true);
+    addressLoadedForUser.current = userId;
+    return response;
+  }, [userId]);
 
   const debouncedFetchDeliveryFee = useCallback(() => {
     if (debounceTimer.current) {
@@ -450,7 +495,7 @@ const useCheckout = () => {
   const handlePlaceOrder = async () => {
     const hasDelivery = Object.values(pickupMethods).includes('diantar');
     const missingFields = [];
-    if (hasDelivery) {
+    if (hasDelivery && !userHasAddress) {
       if (!address.nama_penerima) missingFields.push('Nama Penerima');
       if (!address.no_telepon) missingFields.push('Nomor Telepon');
       if (!address.alamat_lengkap) missingFields.push('Alamat Lengkap');
@@ -518,7 +563,7 @@ const useCheckout = () => {
         pickupMethod: isPickupOnly ? 'diambil' : 'diantar',
         paymentMethod: paymentMethod,
         ...(paymentMethod === 'digital' ? { selectedPaymentChannel } : {}),
-        address: hasDelivery
+        address: hasDelivery && !userHasAddress
           ? {
               nama_penerima: address.nama_penerima,
               no_telepon: address.no_telepon,
@@ -618,6 +663,7 @@ const useCheckout = () => {
     setPaymentInstructions,
     userHasAddress,
     setUserHasAddress,
+    isAddressLoading,
     userId,
     setUserId,
     deliveryFeeData,
@@ -640,6 +686,7 @@ const useCheckout = () => {
     hasDelivery,
     fetchProduct,
     fetchUserAddress,
+    saveAddress,
     debouncedFetchDeliveryFee,
     calculateTotal,
     handleQuantityChange,

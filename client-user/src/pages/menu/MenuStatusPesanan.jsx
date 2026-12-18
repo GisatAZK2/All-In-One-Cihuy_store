@@ -8,6 +8,9 @@ import ChatModal from '../content/StatusPesanan/ChatModal';
 import { useStatusPesanan } from '../../hooks/Menu/useMenuStatusPesanan';
 import { formatDate, formatPrice, getStatusText, getProgressWidth } from '../../utils/Menu/MenustatusPesananUtils';
 import OrderSectionTabs from '../content/StatusPesanan/OrderSectionTabs';
+import OrderListControls from '../../components/shared/OrderListControls';
+import Pagination from '../../components/shared/Pagination';
+import { useOrderListControls } from '../../hooks/Menu/useOrderListControls';
 
 const StatusPesanan = () => {
   const navigate = useNavigate();
@@ -24,6 +27,11 @@ const StatusPesanan = () => {
     initiateDelete,
     cancelDelete,
   } = useStatusPesanan();
+  const orderList = useOrderListControls(orders);
+  const statusOptions = [...new Set(orders.map((order) => order.status).filter(Boolean))].map((status) => ({
+    value: status,
+    label: getStatusText(status),
+  }));
 
 
   return (
@@ -45,6 +53,7 @@ const StatusPesanan = () => {
             />
           )}
           <OrderSectionTabs />
+          {!loading && orders.length > 0 ? <OrderListControls query={orderList.query} onQueryChange={orderList.setQuery} filter={orderList.filter} onFilterChange={orderList.setFilter} filterOptions={statusOptions} resultCount={orderList.filteredOrders.length} /> : null}
           {loading ? (
             <div className="flex flex-col items-center justify-center min-h-[40vh] bg-white border border-[#DDE5EA] rounded-2xl">
               <FaSpinner className="animate-spin text-[#F47321] text-3xl" aria-hidden="true" />
@@ -62,12 +71,19 @@ const StatusPesanan = () => {
                 Belanja Sekarang
               </button>
             </div>
+          ) : orderList.filteredOrders.length === 0 ? (
+            <div className="mt-5 rounded-xl border border-[#DDE5EA] bg-white px-5 py-10 text-center">
+              <h2 className="font-bold text-[#24333C]">Pesanan tidak ditemukan</h2>
+              <p className="mt-1 text-sm text-[#526470]">Ubah kata pencarian atau filter status.</p>
+              <button type="button" onClick={orderList.clear} className="mt-3 min-h-10 rounded-lg border border-[#24333C] px-4 text-sm font-bold text-[#24333C]">Hapus pencarian dan filter</button>
+            </div>
           ) : (
-            <div className="mt-10 space-y-4">
-              {orders.some((order) => order.status === 'pending') && (
+            <>
+            <div className="mt-5 space-y-4">
+              {orderList.pageOrders.some((order) => order.status === 'pending') && (
                 <div>
                   <h2 className="text-lg font-poppins font-semibold text-gray-900 mb-4">Pembayaran Tertunda</h2>
-                  {orders
+                  {orderList.pageOrders
                     .filter((order) => order.status === 'pending')
                     .map((order) => {
                       const totalItems = order.order_items?.reduce((sum, item) => sum + (item.quantity || 0), 0) || 0;
@@ -128,7 +144,7 @@ const StatusPesanan = () => {
               )}
               <div>
                 <h2 className="text-lg font-poppins font-semibold text-gray-900 mb-4">Pesanan Lainnya</h2>
-                {orders
+                {orderList.pageOrders
                   .filter((order) => order.status !== 'pending')
                   .map((order) => {
                     const totalItems = order.order_items?.reduce((sum, item) => sum + (item.quantity || 0), 0) || 0;
@@ -277,6 +293,8 @@ const StatusPesanan = () => {
                   })}
               </div>
             </div>
+            <Pagination currentPage={orderList.currentPage} totalPages={orderList.totalPages} onPageChange={orderList.setPage} ariaLabel="Halaman status pesanan" />
+            </>
           )}
           {modalState.showChat && modalState.chatId && (
             <ChatModal

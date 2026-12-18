@@ -4,7 +4,7 @@
  * Uses only Node.js built-ins (no root node_modules required).
  *
  * Usage:
- *   node setup.mjs            Install dependencies & prepare .env files for all 3 folders
+ *   node setup.mjs            Install dependencies & prepare the root .env file
  *   node setup.mjs --dev      Ensure setup, then start backend-admin & client-user together
  *   node setup.mjs --db       Run MySQL migrations & seeders (database/)
  *   node setup.mjs --test     Run typecheck & tests across database, backend-admin, client-user
@@ -75,15 +75,13 @@ function runSync(cmd, args, cwd, label) {
 }
 
 function ensureEnvFiles() {
-  for (const pkg of PACKAGES) {
-    const envPath = path.join(pkg.dir, '.env');
-    const examplePath = path.join(pkg.dir, '.env.example');
-    if (!fs.existsSync(envPath) && fs.existsSync(examplePath)) {
-      fs.copyFileSync(examplePath, envPath);
-      warn(`Membuat ${pkg.name}/.env dari .env.example — silakan lengkapi nilainya.`);
-    } else if (fs.existsSync(envPath)) {
-      ok(`${pkg.name}/.env sudah ada.`);
-    }
+  const envPath = path.join(__dirname, '.env');
+  const examplePath = path.join(__dirname, '.env.example');
+  if (!fs.existsSync(envPath) && fs.existsSync(examplePath)) {
+    fs.copyFileSync(examplePath, envPath);
+    warn('Membuat .env root dari .env.example — silakan lengkapi nilainya.');
+  } else if (fs.existsSync(envPath)) {
+    ok('.env root sudah ada.');
   }
 }
 
@@ -134,7 +132,7 @@ function readEnvPort(filePath, key, fallback) {
 }
 
 function printServiceUrls() {
-  const backendPort = readEnvPort(path.join(__dirname, 'backend-admin', '.env'), 'PORT', '4000');
+  const backendPort = readEnvPort(path.join(__dirname, '.env'), 'PORT', '4000');
   const clientPort = '5173';
   const base = `http://localhost:${backendPort}`;
 
@@ -197,7 +195,7 @@ function printHelp() {
 ${C.bold}Cihuy Store Platform — Cross-Platform Setup & Runner${C.reset}
 
 Cara pakai (Windows / Linux / macOS):
-  ${C.cyan}node setup.mjs${C.reset}              Setup .env & install dependencies di semua folder
+  ${C.cyan}node setup.mjs${C.reset}              Setup root .env & install dependencies di semua folder
   ${C.cyan}node setup.mjs --force${C.reset}      Install ulang dependencies di semua folder
   ${C.cyan}node setup.mjs --dev${C.reset}        Jalankan client-user (5173) & backend-admin (4000)
   ${C.cyan}node setup.mjs --db${C.reset}         Jalankan migrasi SQL & seeder MySQL
@@ -238,7 +236,7 @@ if (args.has('--dev')) {
   installAll(args.has('--force'));
   printServiceUrls();
   ok('Setup selesai! Langkah selanjutnya:');
-  console.log(`  1. Lengkapi kredensial di ${C.yellow}backend-admin/.env${C.reset}, ${C.yellow}client-user/.env${C.reset}, dan ${C.yellow}database/.env${C.reset}`);
+  console.log(`  1. Lengkapi kredensial bersama di ${C.yellow}.env${C.reset} pada root project`);
   console.log(`  2. Jalankan migrasi & seeder : ${C.cyan}node setup.mjs --db${C.reset}`);
   console.log(`  3. Jalankan semua server dev : ${C.cyan}node setup.mjs --dev${C.reset}`);
 }

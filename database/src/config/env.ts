@@ -5,17 +5,12 @@ import dotenv from 'dotenv';
 const packageRoot = path.resolve(__dirname, '..', '..');
 const repoRoot = path.resolve(packageRoot, '..');
 
-// Load database/.env first, then backend-admin/.env, then repo root .env.
-for (const envPath of [
-  path.join(packageRoot, '.env'),
-  path.join(repoRoot, 'backend-admin', '.env'),
-  path.join(repoRoot, '.env'),
-]) {
-  if (fs.existsSync(envPath)) {
-    const values = dotenv.parse(fs.readFileSync(envPath));
-    for (const [key, value] of Object.entries(values)) {
-      if (!process.env[key]) process.env[key] = value;
-    }
+// Local development reads only the repository-root .env.
+const rootEnvPath = path.join(repoRoot, '.env');
+if (fs.existsSync(rootEnvPath)) {
+  const values = dotenv.parse(fs.readFileSync(rootEnvPath));
+  for (const [key, value] of Object.entries(values)) {
+    if (!process.env[key]) process.env[key] = value;
   }
 }
 

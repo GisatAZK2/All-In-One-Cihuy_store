@@ -146,11 +146,6 @@ export const updateUser = async (userId, formData) => {
       throw new Error('Data harus berupa FormData untuk mendukung unggah file');
     }
 
-    console.log('[API] Sending FormData to server for user:', userId);
-    for (let [key, value] of formData.entries()) {
-      console.log(`[API] ${key}:`, value instanceof File ? `File: ${value.name} (${value.type}, ${value.size} bytes)` : value);
-    }
-
     const response = await axiosInstance.put(`/auth/user/${userId}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',

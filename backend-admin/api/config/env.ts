@@ -2,21 +2,30 @@ import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 
-const twoUp = path.resolve(__dirname, '..', '..');
-const packageRoot = fs.existsSync(path.join(twoUp, 'package.json'))
-  ? twoUp
-  : path.resolve(__dirname, '..', '..', '..');
-const repoRoot = path.resolve(packageRoot, '..');
-
-// Load local backend-admin/.env first, fallback to repo root .env if present.
-for (const envPath of [path.join(packageRoot, '.env'), path.join(repoRoot, '.env')]) {
-  if (fs.existsSync(envPath)) {
-    const values = dotenv.parse(fs.readFileSync(envPath));
-    for (const [key, value] of Object.entries(values)) {
-      if (!process.env[key]) process.env[key] = value;
-    }
+function findRepoRoot(startDir: string): string {
+  let currentDir = path.resolve(startDir);
+  while (true) {
+    if (fs.existsSync(path.join(currentDir, 'backend-admin'))) return currentDir;
+    const parentDir = path.dirname(currentDir);
+    if (parentDir === currentDir) return path.resolve(startDir, '..', '..', '..');
+    currentDir = parentDir;
   }
 }
+
+const repoRoot = findRepoRoot(__dirname);
+
+// Local development reads only the repository-root .env. Platform variables
+// are already present in process.env and take precedence.
+const rootEnvPath = path.join(repoRoot, '.env');
+if (fs.existsSync(rootEnvPath)) {
+  const values = dotenv.parse(fs.readFileSync(rootEnvPath));
+  for (const [key, value] of Object.entries(values)) {
+    if (!process.env[key]) process.env[key] = value;
+  }
+}
+
+// Prevent Next.js from loading a second package-local .env file.
+process.env.__NEXT_PROCESSED_ENV ||= 'true';
 
 // Never allow legacy browser-exposed secrets into the server process.
 delete process.env.VITE_WITHDRAW_SECRET;
