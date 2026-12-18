@@ -62,7 +62,9 @@ function createKnexConfig(provider) {
   }
 
   if (provider === 'mysql') {
-    const connection = { uri: requireDatabaseUrl(provider) };
+    const connection: { uri: string; ssl?: { rejectUnauthorized: boolean } } = {
+      uri: requireDatabaseUrl(provider),
+    };
     if (process.env.MYSQL_SSL === 'true') {
       connection.ssl = {
         rejectUnauthorized: process.env.MYSQL_SSL_REJECT_UNAUTHORIZED !== 'false',
