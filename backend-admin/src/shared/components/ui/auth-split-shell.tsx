@@ -12,6 +12,7 @@ export interface AuthSplitShellProps {
   headerRight?: React.ReactNode;
   children: React.ReactNode;
   wide?: boolean;
+  showShowcase?: boolean;
   cardClassName?: string;
 }
 
@@ -29,6 +30,7 @@ export function AuthSplitShell({
   headerRight,
   children,
   wide = false,
+  showShowcase = true,
   cardClassName,
 }: AuthSplitShellProps) {
   return (
@@ -67,12 +69,12 @@ export function AuthSplitShell({
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:px-12 lg:px-16 lg:py-10 bg-[#FEF9E3]">
         <div
           className={cn(
-            'w-full max-w-6xl mx-auto grid grid-cols-1 gap-10 lg:gap-12 items-center',
-            wide ? 'lg:grid-cols-12' : 'lg:grid-cols-12'
+            'w-full mx-auto grid grid-cols-1 items-center',
+            showShowcase ? 'max-w-6xl gap-10 lg:grid-cols-12 lg:gap-12' : 'max-w-3xl gap-0'
           )}
         >
           {/* Left Showcase directly on #FEF9E3 */}
-          <section
+          {showShowcase && <section
             className={cn(
               'hidden lg:flex flex-col justify-center space-y-5',
               wide ? 'lg:col-span-5' : 'lg:col-span-6'
@@ -121,13 +123,15 @@ export function AuthSplitShell({
                 ))}
               </div>
             </div>
-          </section>
+          </section>}
 
           {/* Right Form Card */}
           <section
             className={cn(
               'w-full mx-auto',
-              wide ? 'lg:col-span-7 max-w-2xl' : 'lg:col-span-6 max-w-[460px]'
+              showShowcase
+                ? wide ? 'lg:col-span-7 max-w-2xl' : 'lg:col-span-6 max-w-[460px]'
+                : 'max-w-3xl'
             )}
           >
             <div

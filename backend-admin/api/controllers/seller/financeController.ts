@@ -283,10 +283,18 @@ async function exportBookkeeping(req, res) {
 async function listBanks(_req, res) {
   try {
     const { CHANNEL_LOGOS, BANK_CODES } = getPaymentChannelMetadata();
+    const bankLogoChannels: Record<string, string> = {
+      BCA: 'bca_va',
+      MANDIRI: 'echannel',
+      BNI: 'bni_va',
+      BRI: 'bri_va',
+      CIMB: 'cimb_va',
+      PERMATA: 'permata_va',
+    };
     const bankList = Object.entries(BANK_CODES).map(([bankName, code]) => ({
       name: bankName,
       code,
-      logo: CHANNEL_LOGOS[bankName] || null,
+      logo: CHANNEL_LOGOS[bankLogoChannels[bankName]] || null,
     }));
     return res.json({ message: '✅ Daftar bank berhasil diambil', total: bankList.length, banks: bankList });
   } catch (error) {

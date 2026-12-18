@@ -296,7 +296,7 @@ export const validateForm = (formData, setError) => {
   return { isValid, errors: newErrors };
 };
 
-export const handleSubmit = async (e, { formData, setAlertConfig, setError, setIsLoading, validateForm, navigate, setFieldErrors }) => {
+export const handleSubmit = async (e, { formData, setError, setIsLoading, validateForm, navigate, setFieldErrors }) => {
   e.preventDefault();
 
   const { isValid, errors } = validateForm(formData, setError);
@@ -330,22 +330,15 @@ export const handleSubmit = async (e, { formData, setAlertConfig, setError, setI
       bankCode: formData.bankCode,
       accountHolderName: formData.accountHolderName,
       accountNumber: formData.accountNumber,
-    });
-    setAlertConfig({
-      icon: 'success',
-      title: 'Pendaftaran Berhasil',
-      text: 'Silakan verifikasi OTP yang telah dikirim ke email Anda. Periksa folder spam/junk jika tidak ditemukan di kotak masuk.',
-      confirmButtonText: 'OK',
-      timer: 3000,
-      timerProgressBar: true,
-      willClose: () =>
-        navigate('/verify-otp', {
-          state: {
-            email: formData.email,
-            mode: 'email',
-            name: formData.name,
-          },
-        }),
+    }, localStorage.getItem('captchaToken'));
+    navigate('/verify-otp', {
+      replace: true,
+      state: {
+        email: formData.email,
+        mode: 'email',
+        name: formData.name,
+        otpSent: response.otpSent !== false,
+      },
     });
   } catch (err) {
     let errorMsg = err.error || err.message || 'Pendaftaran seller gagal. Periksa data atau koneksi.';

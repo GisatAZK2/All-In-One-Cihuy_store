@@ -13,6 +13,7 @@ const FormAuth = ({
   isCaptchaValid,
   onCaptchaChange,
   wide = false,
+  showShowcase = true,
   className = '',
 }: any) => {
   useEffect(() => {
@@ -64,6 +65,7 @@ const FormAuth = ({
         title={title || 'Selamat Datang Seller'}
         subtitle={subtitle || 'KELOLA TOKO UMKM ANDA'}
         wide={wide || Boolean(className?.includes('max-w-3xl') || className?.includes('max-w-2xl'))}
+        showShowcase={showShowcase}
         highlights={[
           'Kelola produk, stok varian, flash sale, dan voucher toko dengan cepat',
           'Terima pembayaran QRIS & Midtrans serta pantau saldo pesanan',

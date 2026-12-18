@@ -116,12 +116,14 @@ export async function getBankCodes() {
       throw new Error('Invalid response format: banks array not found');
     }
 
+    // Bank directory entries can be valid even when the backend has no logo
+    // registered for that bank. The form already supports a text-only option.
     const bankCodes = data.banks
-      .filter((bank) => bank.code && bank.name && bank.logo)
+      .filter((bank) => bank && bank.code != null && String(bank.code).trim() && bank.name != null && String(bank.name).trim())
       .map((bank) => ({
-        value: bank.code,
-        label: bank.name,
-        logo: bank.logo,
+        value: String(bank.code).trim(),
+        label: String(bank.name).trim(),
+        logo: typeof bank.logo === 'string' && bank.logo.trim() ? bank.logo.trim() : null,
       }));
 
     if (bankCodes.length === 0) {

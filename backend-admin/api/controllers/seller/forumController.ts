@@ -1,4 +1,5 @@
 const path = require('path');
+const crypto = require('crypto');
 const axios = require('axios');
 const bcrypt = require('bcrypt');
 const sharp = require('sharp');
@@ -8,6 +9,8 @@ const SellerModel = require('../../models/SellerModel');
 const UserModel = require('../../models/UserModel');
 const { uploadFile } = require('../../services/storageService');
 const { getWilayahName } = require('../../services/wilayahService');
+
+const otpResendCooldowns = new Map();
 
 function generateUsername(email) {
   const base = email.split('@')[0];
@@ -89,7 +92,7 @@ async function registerSellerForum(req, res) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const finalUsername = username?.trim() ? username.trim() : generateUsername(email);
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpCode = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
 
     const newSeller = await SellerModel.create({
@@ -130,10 +133,17 @@ async function registerSellerForum(req, res) {
     if (accountNumber) balancePayload.account_number = accountNumber;
     await FinanceModel.upsertSellerBalance(newSeller.id, balancePayload);
 
-    if (process.env.SEND_SERVICE_URL) {
-      await axios.post(`${process.env.SEND_SERVICE_URL}/send-email`, { type: 'otp', email, code: otpCode }).catch(() => {});
+    const emailServiceUrl = process.env.SEND_SERVICE_URL || process.env.SEND_URL;
+    let otpSent = false;
+    if (emailServiceUrl) {
+      try {
+        await axios.post(`${emailServiceUrl}/send-email`, { type: 'otp', email, code: otpCode });
+        otpSent = true;
+      } catch (deliveryError) {
+        console.error('Seller registration OTP delivery failed:', deliveryError.response?.status || deliveryError.code || 'email service error');
+      }
       await axios
-        .post(`${process.env.SEND_SERVICE_URL}/send-email-seller-registration`, {
+        .post(`${emailServiceUrl}/send-email-seller-registration`, {
           email,
           sellerData: {
             name, businessName, phone, storeName, storeAddress, provinsi, kabupaten, kecamatan, kelurahan,
@@ -150,7 +160,10 @@ async function registerSellerForum(req, res) {
     }
 
     return res.status(201).json({
-      message: 'Seller berhasil didaftarkan. OTP dikirim ke email.',
+      message: otpSent
+        ? 'Seller berhasil didaftarkan. OTP dikirim ke email.'
+        : 'Seller berhasil didaftarkan, tetapi OTP belum terkirim. Silakan kirim ulang dari halaman verifikasi.',
+      otpSent,
       storeImageUrl,
       seller: newSeller,
       user: { email, username: finalUsername },
@@ -161,4 +174,52 @@ async function registerSellerForum(req, res) {
   }
 }
 
-module.exports = { registerSellerForum };
+async function resendSellerOtp(req, res) {
+  const email = String(req.body?.email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Email tidak valid.' });
+  }
+  const emailServiceUrl = process.env.SEND_SERVICE_URL || process.env.SEND_URL;
+  if (!emailServiceUrl) {
+    return res.status(503).json({ error: 'Layanan pengiriman OTP belum dikonfigurasi. Hubungi administrator.' });
+  }
+
+  const now = Date.now();
+  if (otpResendCooldowns.size >= 5000) {
+    for (const [ip, expiresAt] of otpResendCooldowns) {
+      if (expiresAt <= now) otpResendCooldowns.delete(ip);
+    }
+  }
+  const clientIp = req.socket?.remoteAddress || req.ip || 'unknown';
+  if ((otpResendCooldowns.get(clientIp) || 0) > now) {
+    return res.status(429).json({ error: 'Tunggu satu menit sebelum meminta OTP lagi.' });
+  }
+  if (otpResendCooldowns.size >= 5000 && !otpResendCooldowns.has(clientIp)) {
+    return res.status(429).json({ error: 'Permintaan kirim ulang OTP sedang dibatasi. Coba kembali sebentar lagi.' });
+  }
+  otpResendCooldowns.set(clientIp, now + 60 * 1000);
+
+  try {
+    const user = await UserModel.findByEmail(email, ['email', 'verified']);
+    if (user && !user.verified) {
+      const otpCode = crypto.randomInt(100000, 1000000).toString();
+      const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+      await UserModel.updateByEmail(user.email, { otp_code: otpCode, otp_expires_at: expiresAt });
+      await axios.post(`${emailServiceUrl}/send-email`, {
+        type: 'otp',
+        email: user.email,
+        code: otpCode,
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Jika email terdaftar dan belum diverifikasi, kode OTP baru telah dikirim.',
+    });
+  } catch (error) {
+    console.error('Seller OTP resend failed:', error.response?.status || error.code || 'email service error');
+    return res.status(502).json({ error: 'Kode OTP belum dapat dikirim. Silakan coba lagi nanti.' });
+  }
+}
+
+module.exports = { registerSellerForum, resendSellerOtp };

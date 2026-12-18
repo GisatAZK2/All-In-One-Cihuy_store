@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FaKey, FaSpinner } from 'react-icons/fa';
-import { verifyOtp, getSellerProfile } from '../../api/AuthGet';
+import { verifyOtp, getSellerProfile, resendSellerOtp } from '../../api/AuthGet';
 import FormAuth from '../../ui/FormAuth';
+import { invalidateCaptcha } from '@/components/shared-recaptcha';
 
 const VerifyOtp = () => {
   // State management for form inputs and status
@@ -11,11 +12,26 @@ const VerifyOtp = () => {
   const [captchaToken, setCaptchaToken] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [deliveryMessage, setDeliveryMessage] = useState('');
   const [isCaptchaValid, setIsCaptchaValid] = useState(false);
   const [alertConfig, setAlertConfig] = useState<any>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { email, mode = 'email', name = '' } = location.state || {};
+
+  useEffect(() => {
+    if (location.state?.otpSent === false) {
+      setDeliveryMessage('Pendaftaran berhasil, tetapi email OTP belum terkirim. Anda dapat meminta kode baru di sini.');
+    }
+  }, [location.state]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return undefined;
+    const timer = window.setTimeout(() => setResendCooldown((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendCooldown]);
 
   // Framer Motion variants for button animations
   const buttonVariants: any = {
@@ -84,13 +100,31 @@ const VerifyOtp = () => {
     setCaptchaToken(token);
     setIsCaptchaValid(!!token);
     if (!token) {
-      setError('Silakan verifikasi bahwa Anda bukan robot.');
-      setAlertConfig({
-        icon: 'error',
-        title: 'Verifikasi Gagal',
-        text: 'Silakan verifikasi bahwa Anda bukan robot.',
-        confirmButtonText: 'Coba Lagi',
-      });
+      setError('');
+    }
+  };
+
+  const resetCaptchaForRetry = () => {
+    if (captchaToken === 'test-dev-bypass') return;
+    setCaptchaToken('');
+    setIsCaptchaValid(false);
+    invalidateCaptcha();
+  };
+
+  const handleResendOtp = async () => {
+    if (!email || !captchaToken || isResending || resendCooldown > 0) return;
+    setIsResending(true);
+    setError('');
+    try {
+      const response = await resendSellerOtp(email, captchaToken);
+      setDeliveryMessage(response.message || 'Permintaan kirim ulang OTP berhasil diproses.');
+      setResendCooldown(60);
+      resetCaptchaForRetry();
+    } catch (err) {
+      setError(err.error || err.message || 'Kode OTP belum dapat dikirim. Silakan coba lagi.');
+      resetCaptchaForRetry();
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -254,6 +288,21 @@ const VerifyOtp = () => {
         >
           Tidak menerima OTP? Periksa folder spam/junk atau hubungi dukungan.
         </motion.p>
+
+        {deliveryMessage && (
+          <p role="status" className="rounded-lg border border-[#DDE5EA] bg-gray-50 px-3 py-2 text-sm text-gray-600">
+            {deliveryMessage}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={handleResendOtp}
+          disabled={!email || !isCaptchaValid || isResending || resendCooldown > 0}
+          className="w-full rounded-lg border border-[#24333C] px-4 py-2.5 font-semibold text-[#24333C] transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47321] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isResending ? 'Mengirim kode...' : resendCooldown > 0 ? `Kirim ulang dalam ${resendCooldown} detik` : 'Kirim ulang OTP'}
+        </button>
 
         {/* Submit button */}
         <motion.button

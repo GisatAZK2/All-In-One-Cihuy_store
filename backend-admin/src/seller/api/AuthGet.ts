@@ -84,7 +84,7 @@ export const getChats = async () => {
   }
 };
 
-export const registerSeller = async (formData, captchaToken?) => {
+export const registerSeller = async (formData, captchaToken?: string | null) => {
   try {
     const data = new FormData();
     Object.keys(formData).forEach((key) => {
@@ -92,7 +92,7 @@ export const registerSeller = async (formData, captchaToken?) => {
         data.append(key, formData[key]);
       }
     });
-    data.append('captchaToken', captchaToken);
+    if (captchaToken) data.append('captchaToken', captchaToken);
     if (formData.storeImage) {
       data.append('storeImage', formData.storeImage);
     }
@@ -102,11 +102,22 @@ export const registerSeller = async (formData, captchaToken?) => {
         'Content-Type': 'multipart/form-data',
       },
     });
-    setSellerInfoCookie(response.data);
     return response.data;
   } catch (error) {
     throw error.response?.data || {
       error: 'Pendaftaran seller gagal. Pastikan semua field terisi.',
+      status: error.response?.status || 500,
+    };
+  }
+};
+
+export const resendSellerOtp = async (email: string, captchaToken?: string) => {
+  try {
+    const response = await axiosInstance.post('/forum-pendaftaran/resend-otp', { email, captchaToken });
+    return response.data;
+  } catch (error) {
+    throw error.response?.data || {
+      error: 'Kode OTP belum dapat dikirim. Silakan coba lagi.',
       status: error.response?.status || 500,
     };
   }

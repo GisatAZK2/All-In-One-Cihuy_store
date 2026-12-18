@@ -87,7 +87,7 @@ const useRegister = () => {
           const formattedBanks = response.map((bank) => ({
             value: bank.value,
             label: bank.label,
-            logo: bank.logo || '/images/fallback-placeholder.png',
+            logo: bank.logo || null,
           }));
           setBankCodes(formattedBanks);
         } else {

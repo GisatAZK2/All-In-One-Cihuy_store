@@ -1,6 +1,8 @@
 const express = require('express');
 const multer = require('multer');
 const forumController = require('../../controllers/seller/forumController');
+const detectSpam = require('../../middleware/detectSpam');
+const verifyCaptcha = require('../../middleware/verifyCaptcha');
 
 const router = express.Router();
 const uploadStoreImage = multer({
@@ -11,6 +13,7 @@ const uploadStoreImage = multer({
   },
 });
 
-router.post('/seller', uploadStoreImage.single('storeImage'), forumController.registerSellerForum);
+router.post('/seller', uploadStoreImage.single('storeImage'), detectSpam, verifyCaptcha, forumController.registerSellerForum);
+router.post('/resend-otp', detectSpam, verifyCaptcha, forumController.resendSellerOtp);
 
 module.exports = router;
